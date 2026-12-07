@@ -1,0 +1,7 @@
+{
+  "extends": "@repo/typescript-config/worker.json",
+  "compilerOptions": {
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src"]
+}

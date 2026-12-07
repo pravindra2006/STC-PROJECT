@@ -1,0 +1,15 @@
+# Local secrets for `wrangler dev`. Copy to .dev.vars (gitignored).
+# Every key here must also exist in src/config/env.ts.
+
+DATABASE_URL="postgresql://user:password@ep-xxxx-pooler.region.aws.neon.tech/neondb?sslmode=require"
+
+# openssl rand -base64 32
+BETTER_AUTH_SECRET="replace-with-32+-char-random-string"
+
+# Optional — features degrade gracefully (mock providers / cache disabled) when unset.
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+UPSTASH_REDIS_REST_URL=""
+UPSTASH_REDIS_REST_TOKEN=""
+RESEND_API_KEY=""
+SENTRY_DSN=""

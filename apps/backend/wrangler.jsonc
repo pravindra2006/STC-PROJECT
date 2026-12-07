@@ -1,0 +1,54 @@
+// Cloudflare Worker config for the API.
+// SECRETS NEVER GO HERE. Local: .dev.vars (see .dev.vars.example).
+// Remote: `wrangler secret put NAME` (add `--env production` for prod).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stc-backend-dev",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // Non-secret configuration (development / default env)
+  "vars": {
+    "APP_ENV": "development",
+    "FRONTEND_URL": "http://localhost:3000",
+    "BETTER_AUTH_URL": "http://localhost:3000",
+    "CORS_ORIGINS": "http://localhost:3000",
+    "EMAIL_FROM": "STC <noreply@example.com>",
+    "CACHE_ENABLED": "false",
+  },
+
+  "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "stc-media-dev" }],
+
+  "queues": {
+    "producers": [{ "binding": "TASK_QUEUE", "queue": "stc-tasks-dev" }],
+    "consumers": [
+      { "queue": "stc-tasks-dev", "max_batch_size": 10, "max_batch_timeout": 5 },
+    ],
+  },
+
+  "triggers": { "crons": ["0 0 * * *"] },
+
+  "env": {
+    "production": {
+      "name": "stc-backend",
+      "vars": {
+        "APP_ENV": "production",
+        "FRONTEND_URL": "https://example.com",
+        "BETTER_AUTH_URL": "https://api.example.com",
+        "CORS_ORIGINS": "https://example.com,https://www.example.com",
+        "EMAIL_FROM": "STC <noreply@example.com>",
+        "CACHE_ENABLED": "true",
+      },
+      "r2_buckets": [{ "binding": "MEDIA_BUCKET", "bucket_name": "stc-media" }],
+      "queues": {
+        "producers": [{ "binding": "TASK_QUEUE", "queue": "stc-tasks" }],
+        "consumers": [
+          { "queue": "stc-tasks", "max_batch_size": 10, "max_batch_timeout": 5 },
+        ],
+      },
+      "triggers": { "crons": ["0 0 * * *"] },
+    },
+  },
+}

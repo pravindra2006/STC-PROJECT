@@ -1,0 +1,33 @@
+{
+  "name": "stc",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "check-types": "turbo run check-types",
+    "verify": "turbo run check-types lint build",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,jsonc,css,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,json,jsonc,css,md}\"",
+    "db:generate": "turbo run db:generate",
+    "db:migrate": "bun run --cwd packages/db db:migrate",
+    "db:studio": "bun run --cwd packages/db db:studio",
+    "deploy:dev": "turbo run deploy:dev",
+    "deploy:prod": "turbo run deploy:prod",
+    "postinstall": "bun run --cwd packages/db db:generate"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.14",
+    "typescript": "~6.0.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,17 @@
+// Static SPA hosting on Cloudflare Workers (static assets — no Worker code).
+// Recommended production topology: this Worker on example.com/*, the backend
+// Worker on the route example.com/api/* → same origin, first-party cookies, no CORS.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stc-web-dev",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+  },
+  "env": {
+    "production": {
+      "name": "stc-web",
+    },
+  },
+}

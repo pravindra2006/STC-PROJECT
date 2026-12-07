@@ -1,0 +1,26 @@
+# Dependencies
+node_modules
+
+# Env & secrets (examples are committed)
+.env
+.env.*
+!.env*.example
+.dev.vars
+.dev.vars.*
+!.dev.vars*.example
+
+# Build / tool output
+dist
+build
+coverage
+.turbo
+.wrangler
+*.tsbuildinfo
+
+# Generated code
+packages/db/src/generated
+
+# Misc
+.DS_Store
+*.pem
+npm-debug.log*

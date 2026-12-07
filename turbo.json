@@ -1,0 +1,37 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "tui",
+  "globalEnv": ["NODE_ENV"],
+  "tasks": {
+    "db:generate": {
+      "inputs": ["prisma/**", "prisma.config.ts"],
+      "outputs": ["src/generated/**"],
+      "env": ["DATABASE_URL", "DIRECT_URL"]
+    },
+    "build": {
+      "dependsOn": ["^build", "^db:generate", "db:generate", "check-types"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "env": ["VITE_*"],
+      "outputs": ["dist/**"]
+    },
+    "check-types": {
+      "dependsOn": ["^check-types", "^db:generate", "db:generate"]
+    },
+    "lint": {
+      "dependsOn": ["^db:generate", "db:generate"]
+    },
+    "dev": {
+      "dependsOn": ["^db:generate", "db:generate"],
+      "cache": false,
+      "persistent": true
+    },
+    "deploy:dev": {
+      "dependsOn": ["^db:generate", "db:generate", "check-types"],
+      "cache": false
+    },
+    "deploy:prod": {
+      "dependsOn": ["^db:generate", "db:generate", "check-types"],
+      "cache": false
+    }
+  }
+}
