@@ -1,0 +1,501 @@
+import clsx from "clsx";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useUiStore } from "@/stores/ui.store";
+import {
+  PERFUME_ITEMS,
+  PERFUME_OFFER,
+  PERFUME_SCENT_FILTERS,
+} from "../../data/perfume";
+import type { PerfumeId, PerfumeItem, PerfumeScentCategory, PerfumeSortBy } from "../../types";
+import { PerfumeEditorialSection } from "../PerfumeEditorialSection";
+import { PerfumeGridSection } from "../PerfumeGridSection";
+import { PerfumeHeroDiscovery } from "../PerfumeHeroDiscovery";
+import { PerfumeOffersFaq } from "../PerfumeOffersFaq";
+import styles from "./PerfumeCatalogView.module.css";
+
+function getInitialPickState(): { picking: boolean; pickedIds: PerfumeId[] } {
+  if (typeof window === "undefined") {
+    return { picking: false, pickedIds: [] };
+  }
+  const pickParam = new URLSearchParams(window.location.search).get("pick") ?? "";
+  if (!pickParam) {
+    return { picking: false, pickedIds: [] };
+  }
+  const validIds = new Set<PerfumeId>(PERFUME_ITEMS.map((item) => item.id));
+  const unique: PerfumeId[] = [];
+  for (const part of pickParam.split(",")) {
+    const trimmed = part.trim() as PerfumeId;
+    if (validIds.has(trimmed) && !unique.includes(trimmed)) {
+      unique.push(trimmed);
+      if (unique.length >= 3) break;
+    }
+  }
+  return { picking: unique.length > 0, pickedIds: unique };
+}
+
+function toCartItem(perfume: PerfumeItem) {
+  return {
+    id: perfume.variantId,
+    title: `${perfume.name} Body Perfume`,
+    subtitle: `${perfume.hindi} · 30 ml`,
+    price: PERFUME_OFFER.price,
+    compareAtPrice: PERFUME_OFFER.mrp,
+    image: perfume.cardImage,
+    rating: `${perfume.rating.toFixed(2)} (${perfume.reviewCount})`,
+    href: perfume.url,
+    isPerfume: true,
+  };
+}
+
+export function PerfumeCatalogView() {
+  const addToCart = useUiStore((s) => s.addToCart);
+  const openCart = useUiStore((s) => s.openCart);
+  const cartItems = useUiStore((s) => s.cartItems);
+
+  const initialPick = useMemo(() => getInitialPickState(), []);
+  const [selectedPersonaId, setSelectedPersonaId] = useState<PerfumeId | null>(null);
+  const [activeScent, setActiveScent] = useState<PerfumeScentCategory | null>(null);
+  const [editorialScent, setEditorialScent] = useState<PerfumeScentCategory | null>(null);
+  const [sortBy, setSortBy] = useState<PerfumeSortBy>("featured");
+  const [picking, setPicking] = useState(initialPick.picking);
+  const [pickedIds, setPickedIds] = useState<PerfumeId[]>(initialPick.pickedIds);
+  const [openSheet, setOpenSheet] = useState<"filter" | "sort" | null>(null);
+  const [snackState, setSnackState] = useState<{ title: string; sub: string } | null>(null);
+
+  const [isPastHero, setIsPastHero] = useState(false);
+  const [isStripVisible, setIsStripVisible] = useState(false);
+  const [isGridVisible, setIsGridVisible] = useState(false);
+
+  const firstFoldRef = useRef<HTMLDivElement>(null);
+  const browseSectionRef = useRef<HTMLElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const snackTimerRef = useRef<number | null>(null);
+
+  const showSnack = useCallback((title: string, sub: string) => {
+    setSnackState({ title, sub });
+    if (snackTimerRef.current !== null) {
+      window.clearTimeout(snackTimerRef.current);
+    }
+    snackTimerRef.current = window.setTimeout(() => {
+      setSnackState(null);
+      snackTimerRef.current = null;
+    }, 4200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (snackTimerRef.current !== null) {
+        window.clearTimeout(snackTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!initialPick.picking) return;
+    browseSectionRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
+  }, [initialPick.picking]);
+
+  useEffect(() => {
+    const checkPast = () => {
+      const el = firstFoldRef.current;
+      if (!el) return;
+      setIsPastHero(el.getBoundingClientRect().bottom < 96);
+    };
+    checkPast();
+    window.addEventListener("scroll", checkPast, { passive: true });
+    window.addEventListener("resize", checkPast, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", checkPast);
+      window.removeEventListener("resize", checkPast);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+    const observers: IntersectionObserver[] = [];
+
+    if (stripRef.current) {
+      const stripObs = new IntersectionObserver(
+        ([entry]) => setIsStripVisible(Boolean(entry?.isIntersecting)),
+        { rootMargin: "0px 0px -72px 0px" },
+      );
+      stripObs.observe(stripRef.current);
+      observers.push(stripObs);
+    }
+
+    if (gridRef.current) {
+      const gridObs = new IntersectionObserver(
+        ([entry]) => setIsGridVisible(Boolean(entry?.isIntersecting)),
+        { rootMargin: "-80px 0px -80px 0px" },
+      );
+      gridObs.observe(gridRef.current);
+      observers.push(gridObs);
+    }
+
+    return () => {
+      for (const observer of observers) observer.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!openSheet) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenSheet(null);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [openSheet]);
+
+  const scrollToBrowse = useCallback(() => {
+    browseSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
+  const gridPerfumes = useMemo(() => {
+    const filtered = activeScent
+      ? PERFUME_ITEMS.filter((item) => item.scents.includes(activeScent))
+      : [...PERFUME_ITEMS];
+
+    if (sortBy === "az") {
+      filtered.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sortBy === "za") {
+      filtered.sort((a, b) => b.name.localeCompare(a.name));
+    }
+    return filtered;
+  }, [activeScent, sortBy]);
+
+  const editorialPerfumes = useMemo(() => {
+    if (!editorialScent) return PERFUME_ITEMS;
+    return PERFUME_ITEMS.filter((item) => item.scents.includes(editorialScent));
+  }, [editorialScent]);
+
+  const scentCounts = useMemo(() => {
+    const counts = new Map<PerfumeScentCategory, number>();
+    for (const scent of PERFUME_SCENT_FILTERS) {
+      counts.set(
+        scent,
+        PERFUME_ITEMS.filter((item) => item.scents.includes(scent)).length,
+      );
+    }
+    return counts;
+  }, []);
+
+  const cartSummary = useMemo(() => {
+    let count = 0;
+    let total = 0;
+    let perfumeCount = 0;
+    for (const item of cartItems) {
+      count += item.quantity;
+      total += item.price * item.quantity;
+      if (item.isPerfume) perfumeCount += item.quantity;
+    }
+    const freePerfumes = Math.floor(perfumeCount / 3);
+    const adjustedTotal = Math.max(0, total - freePerfumes * PERFUME_OFFER.price);
+    const mod = perfumeCount % 3;
+    const nudge =
+      perfumeCount > 0 && mod === 1
+        ? "Add 2 more and pay for 2 (any three ₹1,999)"
+        : perfumeCount > 0 && mod === 2
+          ? "Add 1 more perfume free with your trio"
+          : "Free Panch Mukhi Rudraksh bracelet included";
+    return { count, total: adjustedTotal, nudge };
+  }, [cartItems]);
+
+  const handleAddOne = useCallback(
+    (perfume: PerfumeItem) => {
+      addToCart(toCartItem(perfume));
+      showSnack(`${perfume.name} added`, cartSummary.nudge);
+    },
+    [addToCart, cartSummary.nudge, showSnack],
+  );
+
+  const handleStartPickThree = useCallback(() => {
+    setPicking(true);
+    setActiveScent(null);
+    scrollToBrowse();
+  }, [scrollToBrowse]);
+
+  const handleTogglePick = useCallback((id: PerfumeId) => {
+    setPickedIds((prev) => {
+      if (prev.includes(id)) {
+        return prev.filter((entry) => entry !== id);
+      }
+      if (prev.length >= 3) {
+        return prev;
+      }
+      return [...prev, id];
+    });
+  }, []);
+
+  const handlePickAction = useCallback(() => {
+    if (pickedIds.length < 3) {
+      scrollToBrowse();
+      return;
+    }
+    for (const id of pickedIds) {
+      const found = PERFUME_ITEMS.find((item) => item.id === id);
+      if (found) addToCart(toCartItem(found));
+    }
+    setPicking(false);
+    setPickedIds([]);
+    openCart();
+  }, [addToCart, openCart, pickedIds, scrollToBrowse]);
+
+  const handleAddAllSix = useCallback(() => {
+    for (const perfume of PERFUME_ITEMS) {
+      addToCart(toCartItem(perfume));
+    }
+    openCart();
+  }, [addToCart, openCart]);
+
+  const pickCount = pickedIds.length;
+  const stickyPriceText = picking
+    ? pickCount === 3
+      ? `₹${PERFUME_OFFER.trioPrice.toLocaleString("en-IN")}`
+      : `${pickCount} of 3 chosen`
+    : cartSummary.count === 0
+      ? `₹${PERFUME_OFFER.price} each`
+      : `${cartSummary.count} in cart · ₹${cartSummary.total.toLocaleString("en-IN")}`;
+
+  const stickyNote = picking
+    ? pickCount === 3
+      ? "Third bottle free"
+      : "Buy two, the third is free"
+    : cartSummary.count === 0
+      ? `Any three for ₹${PERFUME_OFFER.trioPrice.toLocaleString("en-IN")}`
+      : cartSummary.nudge;
+
+  const stickyActionLabel = picking
+    ? pickCount === 3
+      ? "Add three"
+      : `Choose ${3 - pickCount} more`
+    : cartSummary.count === 0
+      ? "Pick any 3"
+      : "View cart";
+
+  const handleStickyAction = () => {
+    if (picking) {
+      handlePickAction();
+    } else if (cartSummary.count > 0) {
+      openCart();
+    } else {
+      handleStartPickThree();
+    }
+  };
+
+  return (
+    <div
+      className={clsx(
+        styles.pv5,
+        isPastHero && styles.past,
+        isStripVisible && styles.stripIn,
+        isGridVisible && styles.gridIn,
+        picking && styles.picking,
+      )}
+    >
+      <div className={styles.main}>
+        <div ref={firstFoldRef}>
+          <PerfumeHeroDiscovery
+            selectedId={selectedPersonaId}
+            onSelectPersona={setSelectedPersonaId}
+            onBrowseAll={scrollToBrowse}
+            onAddToCart={handleAddOne}
+          />
+        </div>
+
+        <PerfumeGridSection
+          sectionRef={browseSectionRef}
+          gridRef={gridRef}
+          stripRef={stripRef}
+          perfumes={gridPerfumes}
+          activeScent={activeScent}
+          sortBy={sortBy}
+          picking={picking}
+          pickedIds={pickedIds}
+          onOpenFilter={() => setOpenSheet("filter")}
+          onOpenSort={() => setOpenSheet("sort")}
+          onClearFilter={() => setActiveScent(null)}
+          onTogglePick={handleTogglePick}
+          onStopPicking={() => {
+            setPicking(false);
+            setPickedIds([]);
+          }}
+          onPickAction={handlePickAction}
+          onAddOne={handleAddOne}
+        />
+
+        <PerfumeEditorialSection
+          perfumes={editorialPerfumes}
+          activeScent={editorialScent}
+          onSelectScent={setEditorialScent}
+          onAddOne={handleAddOne}
+        />
+
+        <PerfumeOffersFaq
+          onStartPickThree={handleStartPickThree}
+          onAddAllSix={handleAddAllSix}
+        />
+      </div>
+
+      <div className={styles.sticky}>
+        <div>
+          <span className={styles.skPrice}>
+            {stickyPriceText}
+            {picking && pickCount === 3 ? (
+              <s>₹{(3 * PERFUME_OFFER.price).toLocaleString("en-IN")}</s>
+            ) : null}
+          </span>
+          <small className={styles.skNote}>{stickyNote}</small>
+          {picking ? (
+            <button
+              type="button"
+              className={styles.undo}
+              onClick={() => {
+                setPicking(false);
+                setPickedIds([]);
+              }}
+            >
+              Stop choosing
+            </button>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          className={clsx(styles.btn, styles.btnSolid)}
+          onClick={handleStickyAction}
+        >
+          {stickyActionLabel}
+        </button>
+      </div>
+
+      <div
+        className={clsx(styles.scrim, openSheet && styles.scrimOn)}
+        onClick={() => setOpenSheet(null)}
+        aria-hidden="true"
+      />
+
+      <div
+        className={clsx(styles.sheet, openSheet === "filter" && styles.sheetOn)}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pv5-f-sheet-h"
+        aria-hidden={openSheet !== "filter"}
+      >
+        <header>
+          <h2 id="pv5-f-sheet-h">Filter</h2>
+          <button
+            type="button"
+            className={styles.closeX}
+            aria-label="Close filter"
+            onClick={() => setOpenSheet(null)}
+          >
+            ×
+          </button>
+        </header>
+        <div className={styles.sheetBody}>
+          <p className={styles.shLabel} id="pv5-f-sheet-l">
+            Scent
+          </p>
+          <div className={styles.shChips} role="group" aria-labelledby="pv5-f-sheet-l">
+            {PERFUME_SCENT_FILTERS.map((scent) => {
+              const pressed = activeScent === scent;
+              return (
+                <button
+                  key={scent}
+                  type="button"
+                  aria-pressed={pressed}
+                  onClick={() => setActiveScent(pressed ? null : scent)}
+                >
+                  {scent}
+                  <small>{scentCounts.get(scent) ?? 0}</small>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <footer>
+          <button
+            type="button"
+            className={clsx(styles.btn, styles.btnLine)}
+            disabled={activeScent === null}
+            onClick={() => setActiveScent(null)}
+          >
+            Clear
+          </button>
+          <button
+            type="button"
+            className={clsx(styles.btn, styles.btnSolid)}
+            onClick={() => setOpenSheet(null)}
+          >
+            {activeScent
+              ? `Show ${gridPerfumes.length} perfume${gridPerfumes.length === 1 ? "" : "s"}`
+              : "Show all six"}
+          </button>
+        </footer>
+      </div>
+
+      <div
+        className={clsx(styles.sheet, openSheet === "sort" && styles.sheetOn)}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pv5-s-sheet-h"
+        aria-hidden={openSheet !== "sort"}
+      >
+        <header>
+          <h2 id="pv5-s-sheet-h">Sort by</h2>
+          <button
+            type="button"
+            className={styles.closeX}
+            aria-label="Close sort"
+            onClick={() => setOpenSheet(null)}
+          >
+            ×
+          </button>
+        </header>
+        <div className={styles.sheetBody} role="radiogroup" aria-labelledby="pv5-s-sheet-h">
+          {(
+            [
+              { id: "featured", label: "Featured" },
+              { id: "az", label: "Name: A to Z" },
+              { id: "za", label: "Name: Z to A" },
+            ] as const
+          ).map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={styles.shOpt}
+              role="radio"
+              aria-checked={sortBy === option.id}
+              onClick={() => {
+                setSortBy(option.id);
+                setOpenSheet(null);
+              }}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div
+        className={clsx(styles.snack, snackState && styles.snackOn)}
+        role="status"
+        aria-live="polite"
+      >
+        <div>
+          <span>{snackState?.title ?? ""}</span>
+          <small>{snackState?.sub ?? ""}</small>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setSnackState(null);
+            openCart();
+          }}
+        >
+          View cart
+        </button>
+      </div>
+    </div>
+  );
+}

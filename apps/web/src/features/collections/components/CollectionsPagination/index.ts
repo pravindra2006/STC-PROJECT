@@ -1,0 +1,1 @@
+export { CollectionsPagination } from "./CollectionsPagination";

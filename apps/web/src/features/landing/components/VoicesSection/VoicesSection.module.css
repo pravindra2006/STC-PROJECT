@@ -1,0 +1,160 @@
+.voices {
+  position: relative;
+  overflow: hidden;
+}
+
+.bg {
+  position: absolute;
+  inset: 0;
+}
+
+.bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  opacity: 0.55;
+  display: block;
+}
+
+.bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #17110df5 30%, #17110d99);
+}
+
+.wrap {
+  position: relative;
+}
+
+.stats {
+  display: flex;
+  gap: 40px;
+}
+
+.stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.statNum {
+  font-size: 44px;
+  line-height: 1;
+  color: var(--ink-light);
+}
+
+.stats > div span:last-child {
+  font-size: 14px;
+  color: var(--sdl-mut);
+}
+
+.quotes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.quote {
+  margin: 0;
+  padding: 28px 26px;
+  border-radius: 18px;
+  background: #241a14db;
+  border: 1px solid var(--line-dark);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.stars {
+  display: flex;
+  gap: 3px;
+  color: var(--accent-gold-soft);
+}
+
+.quote blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--font-display);
+  font-size: 23px;
+  line-height: 1.3;
+  color: var(--ink-light);
+}
+
+.quote figcaption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.initial {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-brown-cta);
+  color: var(--ink-light);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.quote figcaption b {
+  display: block;
+  font-size: 15px;
+  color: var(--ink-light);
+}
+
+.quote figcaption span span {
+  display: block;
+  font-size: 13px;
+  color: var(--sdl-mut);
+}
+
+@media (max-width: 989px) {
+  .quotes {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 12px;
+    scrollbar-width: none;
+  }
+
+  .quotes::-webkit-scrollbar {
+    display: none;
+  }
+
+  .quote {
+    flex: 0 0 260px;
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 749px) {
+  .stats {
+    gap: 24px;
+  }
+
+  .statNum {
+    font-size: 30px;
+  }
+
+  .quotes {
+    margin: 0 -16px;
+    padding: 0 16px;
+    scroll-padding-inline: 16px;
+  }
+
+  .quote {
+    padding: 22px 20px;
+    gap: 16px;
+  }
+
+  .quote blockquote {
+    font-size: 20px;
+  }
+}

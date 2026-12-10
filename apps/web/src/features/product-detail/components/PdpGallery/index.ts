@@ -1,0 +1,1 @@
+export { PdpGallery } from "./PdpGallery";

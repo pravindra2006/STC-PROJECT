@@ -1,0 +1,126 @@
+.pageShell {
+  width: 100%;
+  margin: 0 auto;
+  background: var(--sgf-bg);
+  color: var(--inc-ink);
+  font: 500 16px / 24px var(--font-ui);
+  overflow-x: clip;
+  padding-bottom: 148px;
+}
+
+.filterWrap {
+  margin-top: 4px;
+}
+
+.layout {
+  width: 100%;
+}
+
+.leftCol {
+  min-width: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 12px;
+  margin-top: 8px;
+}
+
+.gridFiltered .orderFilteredCard {
+  order: -1;
+}
+
+.highlightUnpicked {
+  outline: 3px solid var(--sgf-br);
+  outline-offset: 2px;
+}
+
+@media (max-width: 345px) {
+  .grid {
+    gap: 8px;
+    padding: 0 8px;
+  }
+}
+
+@media (min-width: 750px) {
+  .grid {
+    width: min(1240px, 100vw - 48px);
+    max-width: none;
+    margin-inline: auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 16px;
+    padding: 0;
+  }
+}
+
+.valueBox {
+  margin: 28px 16px;
+  padding: 18px;
+  border: 1px solid #d9b878;
+  border-radius: 12px;
+  background: #fff8e8;
+}
+
+.valueBox h2 {
+  font: 400 22px / 30px var(--font-serif);
+  text-align: center;
+  margin: 0 0 10px;
+  color: var(--inc-ink-deep);
+}
+
+.valueBox p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font: 500 16px / 34px var(--font-ui);
+  border-bottom: 1px solid #ead9b5;
+  margin: 0;
+}
+
+.valueTotal {
+  font-weight: 700 !important;
+  font-size: 20px !important;
+  border-bottom: 0 !important;
+  color: var(--color-primary-hover);
+}
+
+.valueBox small {
+  display: block;
+  margin-top: 6px;
+  text-align: center;
+  font: 600 16px / 24px var(--font-ui);
+  color: var(--color-primary-hover);
+}
+
+@media (min-width: 990px) {
+  .pageShell {
+    padding-bottom: 24px;
+  }
+
+  .filterWrap {
+    display: none;
+  }
+
+  .layout {
+    width: min(1240px, 100vw - 48px);
+    margin: 24px auto 0;
+    display: grid;
+    grid-template-columns: 1fr 304px;
+    gap: 32px;
+    align-items: start;
+  }
+
+  .grid {
+    width: 100%;
+    margin-inline: 0;
+    margin-top: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 16px;
+  }
+
+  .valueBox {
+    margin: 28px 0;
+  }
+}

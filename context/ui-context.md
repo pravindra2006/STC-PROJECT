@@ -1,28 +1,27 @@
 # UI Context
 
-> **TODO (owner):** brand palette, fonts and visual direction are placeholders.
-> Update `apps/web/src/styles/tokens.css` and this file together.
+Brand palette, typography, tokens, and component conventions aligned with `apps/web/src/styles/tokens.css`.
 
 ## Styling model
 
-- **Tokens** (`styles/tokens.css`) are the only place raw values live: colors, type scale, spacing, radius, shadow, motion, layout.
-- **Components** style themselves with a co-located `Component.module.css` using `var(--token)` only.
-- **Global CSS** is limited to `base.css` (reset/element defaults) and `utilities.css` (`.container`, `.visually-hidden`).
-- Dark mode via `prefers-color-scheme` overrides in `tokens.css`.
+- **Tokens** (`styles/tokens.css`) hold all raw palette colors, font families, type scale, spacing, radii, shadows, motion curves, and container widths.
+- **Fonts** (`styles/fonts.css`) self-host local `@font-face` declarations from `/assets/fonts/*` with `font-display: swap`.
+- **Components** style themselves with a co-located `Component.module.css` consuming `var(--token)` values.
+- **Global CSS** is limited to `fonts.css`, `tokens.css`, `base.css` (reset/element defaults), and `utilities.css` (`.container`, `.visually-hidden`).
 - Class composition with `clsx`.
 
-## Tokens (current placeholders)
+## Brand tokens
 
-| Group        | Tokens                                                                                                    |
-| ------------ | --------------------------------------------------------------------------------------------------------- |
-| Brand        | `--color-primary`, `--color-primary-hover`, `--color-primary-contrast`, `--color-accent`                  |
-| Surface/text | `--color-bg`, `--color-bg-alt`, `--color-surface`, `--color-text`, `--color-text-muted`, `--color-border` |
-| Status       | `--color-success`, `--color-warning`, `--color-danger`                                                    |
-| Type         | `--font-sans`, `--font-heading`, `--font-mono`, `--text-xs … --text-2xl`                                  |
-| Space        | `--space-1 … --space-16` (4px scale)                                                                      |
-| Shape        | `--radius-sm/md/lg/full`, `--shadow-sm/md`                                                                |
-| Motion       | `--ease`, `--duration`                                                                                    |
-| Layout       | `--container-max`, `--header-height`                                                                      |
+| Group           | Tokens                                                                                                                                                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Brand & Accents | `--color-primary` (`#9a6212`), `--color-primary-hover` (`#754807`), `--color-accent` (`#d8b48c`), `--color-gold` (`#c9a35a`), `--color-gold-light` (`#ecd49b`), `--color-gold-dark` (`#9c7a3c`), `--color-amber-cta` (`#6c4933`)                                                                                         |
+| Dark Surfaces   | `--surface-dark` (`#17110d`), `--surface-deep` (`#100b08`), `--surface-raised` (`#241a14`), `--surface-black` (`#0d0907`), `--surface-ribbon` (`#2a1d15`), `--surface-espresso` (`#24160d`), `--surface-espresso-deep` (`#180e07`)                                                                                       |
+| Cream Surfaces  | `--surface-cream` (`#fdf5ea`), `--surface-parchment` (`#fafaf2`), `--surface-beige` (`#f1dfc1`), `--surface-tile` (`#f4f0e6`), `--surface-card` (`#ffffff`)                                                                                                                                                              |
+| Text & Lines    | `--ink-light` (`#f5ebdd`), `--ink-light-muted` (`#c4b19e`), `--ink-warm` (`#f4ead8`), `--ink-warm-2` (`#d9c8aa`), `--ink-warm-3` (`#ab9675`), `--ink-cream` (`#2b1a12`), `--ink-cream-muted` (`#6b5646`), `--line-dark` (`#3a2c22`), `--frame-dark` (`#4a3829`), `--line-cream` (`#e7d9c6`), `--line-header` (`#ead9b5`) |
+| Collections     | `--collections-ink` (`#121212`), `--collections-ink-muted` (`rgba(18, 18, 18, 0.75)`), `--collections-card-bg` (`#fff7ed`), `--collections-card-border` (`rgba(0, 0, 0, 0.12)`), `--collections-card-shadow` (`0 3px 10px rgba(0, 0, 0, 0.08)`), `--collections-tile-gray` (`#f3f3f3`), `--collections-icon` (`#9c733f`), `--collections-footer-box` (`rgba(224, 167, 92, 0.78)`), `--collections-wholesale-bg` (`#ff6a00`) |
+| Typography      | `--font-display` (`Maharlika`), `--font-serif` (`SgcPrata` / `Prata`), `--font-sans` (`SgcLato` / `Lato`), `--font-collections-heading` (`Assistant`), `--font-ui` (`Mukta` / `SgcMuktaHi`), `--font-italic` (`Cormorant Garamond`), `--font-script` (`Sahitya`), `--font-mark` (`Marcellus`)                                                                        |
+| Space & Layout  | `--space-1 … --space-16`, `--container-max` (`1280px`), `--storefront-max` (`1320px`), `--header-height` (`64px`), `--storefront-pad` (`60px`, `40px` at `990px–1366px`)                                                                                                                                                 |
+| Motion          | `--ease` (`cubic-bezier(0.2, 0.7, 0.2, 1)`), `--ease-drawer` (`cubic-bezier(0.32, 0.72, 0, 1)`), `--duration` (`240ms`)                                                                                                                                                                                                  |
 
 ## Component conventions
 
@@ -33,15 +32,15 @@
 
 ## Performance & motion rules
 
-1. Wrap all `:hover` styles in `@media (hover: hover) and (pointer: fine)`.
-2. Disable infinite decorative animations under `900px` width.
-3. Continuous animations animate `transform`/`opacity` only, with `will-change: transform`.
-4. Respect `prefers-reduced-motion` (handled globally in `base.css`).
-5. Start entry animations with `IntersectionObserver` when the element enters the viewport.
-6. Animation libraries are imported only inside the feature that uses them (lazy), never globally.
+1. Wrap all `:hover` styles in `@media (hover: hover) and (pointer: fine)` so touch devices avoid sticky hover states.
+2. Animate `transform` and `opacity` only on continuous or transition animations; avoid animating `box-shadow` or layout properties.
+3. Pause decorative marquee animations automatically when scrolled offscreen via `IntersectionObserver`, and disable infinite animations when `prefers-reduced-motion: reduce` is active.
+4. Keep `will-change` scoped to actively animating/dragging layers rather than permanent cards to conserve GPU VRAM.
+5. Apply `content-visibility: auto` with `contain-intrinsic-size` on below-the-fold sections and `loading="lazy"` + `decoding="async"` on below-the-fold images; keep `fetchPriority="high"` and `loading="eager"` only on the hero media.
+6. Keep heavy overlays (mega-menu backdrops, mobile drawer, search dialog, cart drawer) unmounted or hidden without active `backdrop-filter` layers when closed.
 
 ## Accessibility
 
 - Semantic landmarks (`header`, `nav`, `main`, `footer`), one `h1` per page.
-- Visible `:focus-visible` outline (global). Interactive elements are real `<button>`/`<a>`.
-- Status/loading regions use `role="status"`.
+- Visible `:focus-visible` outline (`2px solid` gold/brand accent). Interactive elements are real `<button>`/`<a>`.
+- Status/loading regions use `role="status"` or `aria-live="polite"`.

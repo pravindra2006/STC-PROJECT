@@ -1,0 +1,110 @@
+.craftImg {
+  aspect-ratio: 5 / 4;
+  object-position: center 50%;
+}
+
+.badge {
+  position: absolute;
+  right: -12px;
+  bottom: 28px;
+  background: var(--ink-cream);
+  color: var(--ink-light);
+  border-radius: 16px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 12px 30px #2b1a1240;
+}
+
+.badge b {
+  font-family: var(--font-ui);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.badge span {
+  font-size: 14px;
+  color: var(--ink-light-muted);
+}
+
+.pillars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 28px;
+  padding-top: 6px;
+}
+
+.pillar {
+  display: flex;
+  gap: 14px;
+}
+
+.pillar svg {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: var(--accent-brown-cta);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pillar b {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sdl-ink);
+}
+
+.pillar span {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--sdl-mut);
+}
+
+@media (max-width: 749px) {
+  .badge {
+    right: 12px;
+    bottom: 12px;
+    padding: 12px 16px;
+    border-radius: 12px;
+  }
+
+  .badge b {
+    font-size: 22px;
+  }
+
+  .badge span {
+    font-size: 12px;
+  }
+
+  .pillars {
+    gap: 12px;
+  }
+
+  .pillar {
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 14px;
+    border-radius: 12px;
+    background: var(--surface-card);
+    border: 1px solid var(--sdl-line);
+  }
+
+  .pillar svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .pillar b {
+    font-size: 15px;
+  }
+
+  .pillar span {
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,1 @@
+export { RitualCategoriesSection } from "./RitualCategoriesSection";

@@ -1,0 +1,1 @@
+export { OffersHero } from "./OffersHero";

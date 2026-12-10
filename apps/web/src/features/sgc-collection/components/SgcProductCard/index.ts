@@ -1,0 +1,1 @@
+export { SgcProductCard } from "./SgcProductCard";

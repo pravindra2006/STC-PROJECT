@@ -1,0 +1,1 @@
+export { SgcOfferBanner } from "./SgcOfferBanner";

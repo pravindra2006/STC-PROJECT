@@ -1,0 +1,336 @@
+.sdl {
+  --sdl-bg: var(--surface-dark);
+  --sdl-ink: var(--ink-light);
+  --sdl-mut: var(--ink-light-muted);
+  --sdl-acc: var(--accent-gold-soft);
+  --sdl-line: var(--line-dark);
+  --sdl-frame: var(--frame-dark);
+  background: var(--sdl-bg);
+  color: var(--sdl-ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.sdl *,
+.sdl *::before,
+.sdl *::after {
+  box-sizing: border-box;
+}
+
+.sdl img {
+  max-width: 100%;
+  height: auto;
+}
+
+.sdl--deep {
+  --sdl-bg: var(--surface-deep);
+}
+
+.sdl--raised {
+  --sdl-bg: var(--surface-raised);
+}
+
+.sdl--black {
+  --sdl-bg: var(--surface-black);
+}
+
+.sdl--cream {
+  --sdl-bg: var(--surface-cream);
+  --sdl-ink: var(--ink-cream);
+  --sdl-mut: var(--ink-cream-muted);
+  --sdl-acc: var(--accent-gold-cream);
+  --sdl-line: var(--line-cream);
+  --sdl-frame: var(--line-cream);
+}
+
+.sdl--line {
+  border-top: 1px solid var(--line-dark);
+  border-bottom: 1px solid var(--line-dark);
+}
+
+.belowFold {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 640px;
+}
+
+.sdl-w {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 88px clamp(20px, 4vw, 48px);
+}
+
+.sdl-eb {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--sdl-acc);
+}
+
+.sdl-h {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--sdl-ink);
+  font-size: clamp(32px, 3.6vw, 52px);
+  line-height: 1.1;
+}
+
+.sdl-d {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+.sdl-p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.65;
+  color: var(--sdl-mut);
+  max-width: 520px;
+}
+
+.sdl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-bottom: 40px;
+}
+
+.sdl-head__t {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 680px;
+}
+
+.sdl-head--c {
+  justify-content: center;
+  text-align: center;
+}
+
+.sdl-head--c .sdl-head__t {
+  align-items: center;
+}
+
+.sdl-link {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sdl-acc);
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 3px;
+}
+
+.sdl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 30px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter 0.24s ease-out;
+}
+
+.sdl-btn--p {
+  background: var(--accent-gold-soft);
+  color: var(--ink-cream);
+}
+
+.sdl-btn--o {
+  background: transparent;
+  border-color: var(--accent-brown-border);
+  color: var(--sdl-ink);
+}
+
+.sdl a:focus-visible,
+.sdl button:focus-visible {
+  outline: 2px solid var(--accent-gold-soft);
+  outline-offset: 2px;
+}
+
+.sdl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+}
+
+.sdl-note {
+  font-size: 14px;
+  color: var(--sdl-mut);
+}
+
+.sdl-zoom {
+  transition: transform 0.28s ease-out;
+}
+
+.sdl-card {
+  position: relative;
+}
+
+.sdl-star {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  flex: none;
+}
+
+/* Split layout shared by Offer, Havan, Perfume, Craft */
+.sdl-split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 48px 80px;
+}
+
+.sdl-split--rev {
+  flex-direction: row-reverse;
+}
+
+.sdl-split__m,
+.sdl-split__t {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.sdl-split__t {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.sdl-split__m {
+  position: relative;
+}
+
+.sdl-split__m img {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 22px;
+}
+
+.sdl-split__m--arch {
+  border-radius: 999px 999px 22px 22px;
+  border: 1px solid var(--sdl-frame);
+  padding: 8px;
+  background: var(--surface-dark);
+}
+
+.sdl-split__m--arch img {
+  border-radius: 999px 999px 16px 16px;
+}
+
+.sdl-split .sdl-h {
+  font-size: clamp(30px, 2.9vw, 42px);
+}
+
+.sdl-split .sdl-h span {
+  display: block;
+}
+
+.sdl-pill {
+  align-self: flex-start;
+  display: inline-flex;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-brown-cta);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-gold-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sdl-btn:hover {
+    filter: brightness(1.08);
+  }
+
+  .sdl-card:hover .sdl-zoom {
+    transform: scale(1.045);
+  }
+}
+
+@media (max-width: 749px) {
+  .sdl-w {
+    padding: 44px 16px;
+  }
+
+  .sdl-eb {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+  }
+
+  .sdl-p {
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .sdl-head {
+    margin-bottom: 22px;
+    padding: 0 6px;
+  }
+
+  .sdl-btn {
+    width: 100%;
+    min-height: 52px;
+  }
+
+  .sdl-row {
+    gap: 10px;
+  }
+
+  .sdl-split {
+    gap: 26px;
+  }
+
+  .sdl-split--rev {
+    flex-direction: column;
+  }
+
+  .sdl-split__m,
+  .sdl-split__t {
+    flex-basis: 100%;
+  }
+
+  .sdl-split__t {
+    gap: 16px;
+    padding: 0 6px;
+  }
+
+  .sdl-split .sdl-h {
+    font-size: 32px;
+  }
+
+  .sdl-split__m img {
+    border-radius: 18px;
+  }
+
+  .sdl-split__m--arch {
+    padding: 6px;
+  }
+
+  .sdl-pill {
+    font-size: 11px;
+    padding: 6px 14px;
+  }
+}

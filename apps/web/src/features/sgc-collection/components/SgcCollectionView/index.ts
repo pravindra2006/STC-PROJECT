@@ -1,0 +1,1 @@
+export { SgcCollectionView } from "./SgcCollectionView";

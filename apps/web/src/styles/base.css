@@ -12,13 +12,19 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+@media (max-width: 989px) {
+  html {
+    scroll-padding-top: 72px;
+  }
+}
+
 body {
   min-height: 100dvh;
   font-family: var(--font-sans);
   font-size: var(--text-md);
   line-height: 1.6;
-  color: var(--color-text);
-  background: var(--color-bg);
+  color: var(--ink-light);
+  background: var(--surface-dark);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -47,11 +53,11 @@ h4 {
 }
 
 a {
-  color: var(--color-primary);
+  color: inherit;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--accent-gold-soft);
   outline-offset: 2px;
 }
 
@@ -60,6 +66,7 @@ a {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

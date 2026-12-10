@@ -1,0 +1,1 @@
+export { SgcComparisonSection } from "./SgcComparisonSection";

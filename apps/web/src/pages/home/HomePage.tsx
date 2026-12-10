@@ -1,18 +1,37 @@
 import { Seo } from "@/components/seo/Seo";
-import { ApiStatus } from "@/features/health";
-import styles from "./HomePage.module.css";
+import {
+  BestsellersSection,
+  CraftSection,
+  GiftingSection,
+  HavanSection,
+  HeroSection,
+  HouseOfferSection,
+  PerfumeSection,
+  PlacesSection,
+  RitualCategoriesSection,
+  ScentRibbon,
+  VoicesSection,
+} from "@/features/landing";
 
 export default function HomePage() {
   return (
-    <section className={styles.hero}>
-      <Seo title="Home" description="STC" />
-      <h1 className={styles.title}>STC</h1>
-      <p className={styles.lead}>
-        Project scaffold is running. Build features under src/features.
-      </p>
-      <div>
-        <ApiStatus />
-      </div>
-    </section>
+    <>
+      <Seo
+        title="Sadhna.co – Sadhna.co™"
+        exactTitle
+        description="Offer only what is pure. Bambooless incense, charcoal-free dhoop cones, handmade havan cups, and alcohol-free attar & body perfume from Sadhna.co."
+      />
+      <HeroSection />
+      <ScentRibbon />
+      <RitualCategoriesSection />
+      <HouseOfferSection />
+      <BestsellersSection />
+      <PlacesSection />
+      <HavanSection />
+      <PerfumeSection />
+      <CraftSection />
+      <VoicesSection />
+      <GiftingSection />
+    </>
   );
 }
