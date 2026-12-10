@@ -1,0 +1,193 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px 24px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-card);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  color: var(--ink-cream);
+}
+
+.imgBox {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  background: var(--surface-img-cream);
+  overflow: hidden;
+}
+
+.imgBox img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tag {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--ink-cream);
+  color: var(--ink-light);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+}
+
+.body {
+  padding: 18px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-grow: 1;
+}
+
+.rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-cream-muted);
+}
+
+.ratingStar {
+  width: 14px;
+  height: 14px;
+  color: var(--accent-gold-cream);
+}
+
+.rating strong {
+  color: var(--ink-cream);
+}
+
+.card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+.card h3 a {
+  color: var(--ink-cream);
+  text-decoration: none;
+}
+
+.meta {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink-cream-muted);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.price {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink-cream);
+}
+
+.unit {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-cream-muted);
+}
+
+.addBtn {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-brown-cta);
+  color: var(--surface-card);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.24s ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .addBtn:hover {
+    filter: brightness(1.12);
+  }
+}
+
+@media (max-width: 989px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 749px) {
+  .card {
+    border-radius: 12px;
+  }
+
+  .tag {
+    top: 8px;
+    left: 8px;
+    padding: 4px 9px;
+    font-size: 11px;
+  }
+
+  .body {
+    padding: 12px 12px 14px;
+    gap: 5px;
+  }
+
+  .rating {
+    font-size: 12px;
+  }
+
+  .card h3 {
+    font-size: 17px;
+    line-height: 1.2;
+  }
+
+  .meta {
+    font-size: 12px;
+  }
+
+  .foot {
+    gap: 6px;
+    padding-top: 6px;
+  }
+
+  .price {
+    font-size: 17px;
+  }
+
+  .unit {
+    font-size: 11px;
+  }
+
+  .addBtn {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+}

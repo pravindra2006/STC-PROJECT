@@ -18,6 +18,96 @@ export const router = createBrowserRouter([
         }),
       },
       {
+        path: "collections",
+        handle: {
+          surface: "light",
+          footer: "collections",
+        },
+        lazy: async () => ({
+          Component: (await import("@/pages/collections/CollectionsPage")).default,
+        }),
+      },
+      {
+        path: "collections/incense-sticks",
+        handle: {
+          surface: "parchment",
+          footer: "storefront",
+        },
+        lazy: async () => ({
+          Component: (await import("@/pages/incense/IncensePage")).default,
+        }),
+      },
+      {
+        path: "collections/organic-havan-cups",
+        handle: {
+          surface: "parchment",
+          footer: "storefront",
+        },
+        lazy: async () => ({
+          Component: (await import("@/pages/havan/HavanPage")).default,
+        }),
+      },
+      {
+        path: "collections/charcoal-free-dhoop-cones",
+        handle: {
+          surface: "parchment",
+          footer: "storefront",
+        },
+        lazy: async () => ({
+          Component: (await import("@/pages/dhoop/DhoopPage")).default,
+        }),
+      },
+      {
+        path: "collections/attar-spray",
+        handle: {
+          surface: "parchment",
+          footer: "storefront",
+        },
+        lazy: async () => ({
+          Component: (await import("@/pages/attar/AttarPage")).default,
+        }),
+      },
+      {
+        path: "collections/body-perfume",
+        handle: {
+          surface: "parchment",
+          footer: "storefront",
+        },
+        lazy: async () => ({
+          Component: (await import("@/pages/perfume/PerfumePage")).default,
+        }),
+      },
+      {
+        path: "collections/combos",
+        handle: {
+          surface: "parchment",
+          footer: "storefront",
+        },
+        lazy: async () => ({
+          Component: (await import("@/pages/combos/CombosPage")).default,
+        }),
+      },
+      {
+        path: "pages/999-combo-free-chandan-attar-spray",
+        handle: {
+          surface: "parchment",
+          footer: "storefront",
+        },
+        lazy: async () => ({
+          Component: (await import("@/pages/offers/OffersPage")).default,
+        }),
+      },
+      {
+        path: "products/guggal-havan-cup",
+        handle: {
+          surface: "parchment",
+          footer: "storefront",
+        },
+        lazy: async () => ({
+          Component: (await import("@/pages/product-detail/ProductDetailPage")).default,
+        }),
+      },
+      {
         path: "*",
         lazy: async () => ({
           Component: (await import("@/pages/not-found/NotFoundPage")).default,

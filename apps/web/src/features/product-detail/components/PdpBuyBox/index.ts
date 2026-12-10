@@ -1,0 +1,1 @@
+export { PdpBuyBox } from "./PdpBuyBox";

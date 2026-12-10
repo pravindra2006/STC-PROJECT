@@ -1,0 +1,1 @@
+export { OffersView } from "./OffersView";

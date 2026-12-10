@@ -1,0 +1,311 @@
+.ed {
+  --ed-bg: color-mix(in srgb, var(--now, #c96a14) 27%, #0c0706);
+  --ed-card: #0b0605;
+  --ed-ink: #f6eee3;
+  --ed-glow: color-mix(in srgb, var(--now, #c96a14) 38%, transparent);
+  --ed-pop: #d9a08a;
+  position: relative;
+  overflow: hidden;
+  padding: 32px 16px 30px;
+  background: var(--ed-bg);
+  color: var(--ed-ink);
+  transition: background-color 0.7s var(--ease);
+}
+
+.ed::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 380px;
+  background-color: var(--ed-glow);
+  -webkit-mask-image: radial-gradient(90% 100% at 50% 0, #000, transparent 72%);
+  mask-image: radial-gradient(90% 100% at 50% 0, #000, transparent 72%);
+  pointer-events: none;
+}
+
+.in {
+  position: relative;
+  max-width: 1248px;
+  margin: 0 auto;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ed-pop);
+  margin: 0;
+}
+
+.ed h2 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(30px, 8.4vw, 60px);
+  line-height: 1;
+  margin: 8px 0 0;
+}
+
+.ed h2 i {
+  display: inline-block;
+  width: 0.15em;
+  height: 0.15em;
+  margin-left: 0.07em;
+  border-radius: 50%;
+  background: var(--ed-pop);
+}
+
+.edNav {
+  display: none;
+}
+
+.edBy {
+  margin: 14px 0 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  opacity: 0.62;
+}
+
+.edTabs {
+  display: flex;
+  gap: 7px;
+  margin: 6px -16px 0;
+  padding: 2px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.edTabs::-webkit-scrollbar,
+.chaps::-webkit-scrollbar {
+  display: none;
+}
+
+.edTabs button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+  color: var(--ed-ink);
+  font: 500 13px / 1 var(--font-ui);
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px rgba(246, 238, 227, 0.28);
+  cursor: pointer;
+}
+
+.edTabs button[aria-pressed="true"] {
+  background: var(--ed-ink);
+  color: var(--ed-bg);
+  box-shadow: none;
+}
+
+.chaps {
+  display: flex;
+  gap: 10px;
+  margin: 10px -16px 0;
+  padding: 0 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+}
+
+.chap {
+  --acc-l: color-mix(in srgb, var(--acc) 50%, var(--mist));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 min(86%, 380px);
+  scroll-snap-align: start;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--ed-card);
+  color: var(--ed-ink);
+  box-shadow: inset 0 0 0 1px rgba(246, 238, 227, 0.09);
+}
+
+.cPic {
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+}
+
+.cPic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: lighten;
+  -webkit-mask-image: linear-gradient(#000 78%, transparent 97%);
+  mask-image: linear-gradient(#000 78%, transparent 97%);
+  transition: transform 0.9s var(--ease);
+}
+
+.chapNow .cPic img {
+  transform: scale(1.03);
+}
+
+.cNo {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--acc-l);
+}
+
+.cNo span {
+  color: var(--ed-ink);
+  opacity: 0.45;
+}
+
+.cTxt {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  margin-top: -19%;
+  padding: 0 18px 18px;
+}
+
+.cTxt h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(33px, 9.8vw, 44px);
+  line-height: 1;
+}
+
+.cTxt h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cSub {
+  display: flex;
+  align-items: baseline;
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--acc-l);
+}
+
+.dot {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 7px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+.cLine {
+  margin: 11px 0 0;
+  font-family: var(--font-serif);
+  font-size: clamp(16.5px, 4.6vw, 19px);
+  line-height: 1.24;
+}
+
+.cNotes {
+  display: flex;
+  align-items: center;
+  margin: 10px 0 14px;
+  font-size: 12px;
+  opacity: 0.66;
+}
+
+.cAdd {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ed-ink);
+  color: #170b08;
+  font: 700 14px / 1 var(--font-ui);
+  cursor: pointer;
+}
+
+.cAdd svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.cAdd circle {
+  fill: currentColor;
+  stroke: none;
+}
+
+@media (min-width: 900px) {
+  .ed {
+    padding: 56px 56px;
+  }
+
+  .edTop {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 40px;
+  }
+
+  .edNav {
+    display: flex;
+    gap: 10px;
+    padding-bottom: 8px;
+  }
+
+  .edNav button {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--ed-ink);
+    box-shadow: inset 0 0 0 1px rgba(246, 238, 227, 0.3);
+    cursor: pointer;
+  }
+
+  .edNav button:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  .edNav svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+  }
+
+  .edTabs {
+    margin: 10px 0 0;
+    padding: 2px 0;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .chaps {
+    gap: 20px;
+    margin: 16px 0 0;
+    padding: 0;
+  }
+
+  .chap {
+    flex-basis: 350px;
+  }
+}

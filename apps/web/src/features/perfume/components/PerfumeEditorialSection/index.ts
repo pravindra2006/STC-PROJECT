@@ -1,0 +1,1 @@
+export { PerfumeEditorialSection } from "./PerfumeEditorialSection";

@@ -1,0 +1,137 @@
+.shade {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(43, 26, 21, 0.45);
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 51;
+  max-height: 85vh;
+  overflow: auto;
+  padding: 16px 16px 20px;
+  background: var(--bg);
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -6px 24px rgba(43, 26, 21, 0.2);
+}
+
+.sheet h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 10px;
+  font: 400 21px / 1.2 var(--font-serif);
+}
+
+.closeX {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  font: 400 28px / 1 var(--font-ui);
+  color: var(--br2);
+  cursor: pointer;
+}
+
+.wc {
+  margin: 2px 0 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--band);
+}
+
+.wch {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.wcl {
+  margin: 2px 0 6px;
+  color: var(--mu);
+  font-weight: 600;
+}
+
+.wc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wc li {
+  position: relative;
+  padding: 5px 0 5px 24px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.wc li::before {
+  content: "✓";
+  position: absolute;
+  left: 2px;
+  top: 5px;
+  color: var(--br2);
+  font-weight: 700;
+}
+
+.whyl {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.whyl li {
+  padding: 9px 0;
+  border-top: 1px solid var(--ln);
+  font-weight: 600;
+}
+
+.whyl li:first-child {
+  border-top: 0;
+}
+
+.gold {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1.5px solid var(--gd);
+  border-radius: 12px;
+  background: #fbebc8;
+  text-align: center;
+}
+
+.gold p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 54px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--br);
+  color: #fff;
+  font: 700 18px / 1 var(--font-ui);
+  cursor: pointer;
+}
+
+@media (min-width: 750px) {
+  .sheet {
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    top: 50%;
+    width: 440px;
+    transform: translate(-50%, -50%);
+    border-radius: 18px;
+  }
+}

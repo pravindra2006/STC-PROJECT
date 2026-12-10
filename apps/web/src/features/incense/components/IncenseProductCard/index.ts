@@ -1,0 +1,1 @@
+export { IncenseProductCard } from "./IncenseProductCard";

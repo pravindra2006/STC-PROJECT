@@ -1,0 +1,119 @@
+.bar {
+  position: relative;
+  z-index: 61;
+  background: var(--sgf-br);
+  color: var(--bar-mobile-ink);
+}
+
+.inner {
+  width: 100%;
+  max-width: var(--storefront-max);
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+.slider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bar-mobile-ink);
+  cursor: pointer;
+}
+
+.arrowPrev svg {
+  transform: rotate(90deg);
+}
+
+.arrowNext svg {
+  transform: rotate(-90deg);
+}
+
+.arrowIcon {
+  width: 10px;
+  height: 6px;
+  transition: transform 0.2s var(--ease);
+}
+
+.viewport {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin: 0;
+  padding: 8px 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0;
+  color: var(--bar-mobile-ink);
+  text-align: center;
+  text-wrap: balance;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arrowPrev:hover .arrowIcon {
+    transform: rotate(90deg) scale(1.1);
+  }
+  .arrowNext:hover .arrowIcon {
+    transform: rotate(-90deg) scale(1.1);
+  }
+}
+
+@media (min-width: 750px) {
+  .inner {
+    padding-inline: 32px;
+  }
+
+  .slider {
+    max-width: 60%;
+    margin-inline: auto;
+  }
+}
+
+@media (min-width: 990px) {
+  .bar {
+    background: var(--dk-dp3);
+    color: var(--dk-gdl);
+    border-bottom: 1px solid var(--dk-bar-border);
+  }
+
+  .inner {
+    padding-inline: var(--storefront-pad);
+  }
+
+  .arrow {
+    height: 32px;
+    color: var(--dk-gdl);
+  }
+
+  .message {
+    min-height: 32px;
+    padding: 6px 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--dk-gdl);
+  }
+}

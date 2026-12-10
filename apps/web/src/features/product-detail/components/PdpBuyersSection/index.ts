@@ -1,0 +1,1 @@
+export { PdpBuyersSection } from "./PdpBuyersSection";

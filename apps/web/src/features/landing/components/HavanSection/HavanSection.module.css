@@ -1,0 +1,31 @@
+.havanImg {
+  aspect-ratio: 4 / 3.8;
+  object-position: center 60%;
+}
+
+.pts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 16px;
+  color: var(--sdl-ink);
+}
+
+.pts li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.pts li::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-gold-soft);
+  transform: translateY(-3px);
+}

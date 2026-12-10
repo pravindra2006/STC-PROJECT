@@ -1,0 +1,1 @@
+export { SgcGallerySection } from "./SgcGallerySection";

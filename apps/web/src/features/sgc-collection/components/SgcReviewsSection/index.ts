@@ -1,0 +1,1 @@
+export { SgcReviewsSection } from "./SgcReviewsSection";

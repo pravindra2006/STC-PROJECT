@@ -1,0 +1,1 @@
+export { PerfumeOffersFaq } from "./PerfumeOffersFaq";

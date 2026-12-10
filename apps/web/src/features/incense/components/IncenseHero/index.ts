@@ -1,0 +1,1 @@
+export { IncenseHero } from "./IncenseHero";
