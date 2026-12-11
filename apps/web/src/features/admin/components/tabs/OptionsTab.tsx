@@ -7,10 +7,10 @@ import {
 import clsx from "clsx";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  SgcFilterBar,
-  SgcFinderSection,
-  type SgcFinderConfig,
-} from "@/features/sgc-collection";
+  CatalogFilterBar,
+  CatalogFinderSection,
+  type CatalogFinderGroup,
+} from "@/features/catalog";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import { toAdminErrorMessage, useAdminOptions, useOptionMutations } from "../../api";
 import { useDebounce } from "../../hooks/useDebounce";
@@ -218,22 +218,20 @@ export function OptionsTab({
     ];
   }, [previewEntityId, values]);
 
-  const finderPreviewConfig: SgcFinderConfig = {
-    heading: "Scent Finder Preview",
-    groups: [
-      {
-        key: "w",
-        heading: name.trim() || "Which mood or fragrance do you love?",
-        kind: displayKind === "TILE" ? "tiles" : "pills",
-        equalWidthOnDesktop,
-        options: previewOptions.map((o) => ({
-          value: o.value,
-          label: o.label,
-          image: o.image,
-        })),
-      },
-    ],
-  };
+  const finderPreviewGroups: CatalogFinderGroup[] = [
+    {
+      key: "w",
+      heading: name.trim() || "Which mood or fragrance do you love?",
+      kind: displayKind === "TILE" ? "tiles" : "pills",
+      equalWidthOnDesktop,
+      visualSize: "cover",
+      options: previewOptions.map((o) => ({
+        value: o.value,
+        label: o.label,
+        image: o.image,
+      })),
+    },
+  ];
 
   return (
     <div className={s.tabContainer}>
@@ -385,8 +383,9 @@ export function OptionsTab({
         preview={
           <div className={s.storePreviewFrame}>
             {displayKind === "TILE" || displayKind === "PILL" ? (
-              <SgcFinderSection
-                finder={finderPreviewConfig}
+              <CatalogFinderSection
+                heading="Scent Finder Preview"
+                groups={finderPreviewGroups}
                 products={[]}
                 onJumpToProduct={() => {}}
               />
@@ -395,7 +394,7 @@ export function OptionsTab({
                 <div className={s.fieldHint} style={{ marginBottom: "0.5rem" }}>
                   {name.trim() || "Filter Group"} &mdash; Click any tab below to test
                 </div>
-                <SgcFilterBar
+                <CatalogFilterBar
                   filters={[
                     { key: "", label: "All" },
                     ...previewOptions.map((o) => ({ key: o.key, label: o.label })),

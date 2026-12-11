@@ -16,58 +16,60 @@ export function GiftingSection({
 
   const primaryBtn = section.buttons[0];
   const whatsappBtn = section.buttons.find((b) => b.actionType === "WHATSAPP");
-  const heroImg = resolveDisplayMediaUrl(
-    section.desktopImageUrl ?? "/assets/landing/shri-ram-uphaar.jpg",
-    "pages",
-    "home",
-  );
+  const heroImg = section.desktopImageUrl
+    ? resolveDisplayMediaUrl(section.desktopImageUrl, "pages", "home")
+    : "";
 
   return (
     <section className={clsx(base.sdl, base["sdl--cream"], base.belowFold)}>
       <div className={base["sdl-w"]}>
         <div className={styles.gift}>
-          <StoreLink
-            className={clsx(styles.hero, base["sdl-card"])}
-            href={primaryBtn?.href ?? "/products/shri-ram-uphaar-gift-box"}
-          >
-            {heroImg ? (
-              <img
-                src={heroImg}
-                alt={
-                  section.desktopImageAlt ?? "Shri Ram Uphaar luxury pooja gift box"
-                }
-                width={967}
-                height={1200}
-                loading="lazy"
-                decoding="async"
-                className={base["sdl-zoom"]}
-                sizes="(min-width: 990px) 720px, 100vw"
-              />
-            ) : null}
-            <span className={styles.heroContent}>
-              <span className={clsx(base["sdl-eb"], styles.heroEb)}>The gift box</span>
-              <span className={clsx(base["sdl-d"], styles.heroTitle)}>
-                Shri Ram Uphaar
+          {primaryBtn ? (
+            <StoreLink
+              className={clsx(styles.hero, base["sdl-card"])}
+              href={primaryBtn.href}
+            >
+              {heroImg ? (
+                <img
+                  src={heroImg}
+                  alt={section.desktopImageAlt ?? section.title ?? ""}
+                  width={967}
+                  height={1200}
+                  loading="lazy"
+                  decoding="async"
+                  className={base["sdl-zoom"]}
+                  sizes="(min-width: 990px) 720px, 100vw"
+                />
+              ) : null}
+              <span className={styles.heroContent}>
+                {section.eyebrow ? (
+                  <span className={clsx(base["sdl-eb"], styles.heroEb)}>
+                    {section.eyebrow}
+                  </span>
+                ) : null}
+                {section.title ? (
+                  <span className={clsx(base["sdl-d"], styles.heroTitle)}>
+                    {section.title}
+                  </span>
+                ) : null}
+                {section.subtitle ? <span>{section.subtitle}</span> : null}
+                <span className={clsx(base["sdl-btn"], base["sdl-btn--p"], styles.heroCta)}>
+                  {primaryBtn.label}
+                </span>
               </span>
-              <span>
-                A luxury pooja gift box for the people who matter. ★ 4.9 from 87 reviews.
-              </span>
-              <span className={clsx(base["sdl-btn"], base["sdl-btn--p"], styles.heroCta)}>
-                {primaryBtn?.label ?? "Gift it for ₹1,999"}
-              </span>
-            </span>
-          </StoreLink>
+            </StoreLink>
+          ) : null}
 
           <div className={styles.side}>
             <div className={base["sdl-head__t"]}>
-              <p className={base["sdl-eb"]}>
-                {section.eyebrow ?? "Gifts & pooja sets"}
-              </p>
-              <h2 className={base["sdl-h"]}>
-                {section.titleHighlight ??
-                  section.title ??
-                  "A pooja set for every occasion"}
-              </h2>
+              {section.eyebrow ? (
+                <p className={base["sdl-eb"]}>{section.eyebrow}</p>
+              ) : null}
+              {(section.titleHighlight || section.title) ? (
+                <h2 className={base["sdl-h"]}>
+                  {section.titleHighlight ?? section.title}
+                </h2>
+              ) : null}
             </div>
 
             {section.items.length > 0 && (
@@ -79,10 +81,7 @@ export function GiftingSection({
                   const price =
                     item.badgeOverride ??
                     (item.product ? `₹${item.product.price}` : "");
-                  const href =
-                    item.hrefOverride ??
-                    item.product?.href ??
-                    "/collections/combos";
+                  const href = item.hrefOverride ?? item.product?.href ?? "#";
                   const thumb = resolveDisplayMediaUrl(
                     item.imageOverrideUrl ?? item.product?.primaryImageUrl ?? "",
                     "products",
@@ -116,25 +115,28 @@ export function GiftingSection({
               </div>
             )}
 
-            {(whatsappBtn?.href || bulkWhatsappUrl) && (
+            {(whatsappBtn?.href || bulkWhatsappUrl) ? (
               <div className={styles.bulk}>
-                <span className={clsx(base["sdl-d"], styles.bulkTitle)}>
-                  {section.bulkCtaTitle ?? "Gifting for your team or a wedding?"}
-                </span>
-                <span>
-                  {section.bulkCtaDescription ??
-                    "Tell us the occasion and the count, and we will put the boxes together for you."}
-                </span>
-                <a
-                  className={clsx(base["sdl-btn"], base["sdl-btn--o"], styles.bulkBtn)}
-                  href={whatsappBtn?.href ?? bulkWhatsappUrl ?? "#"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {whatsappBtn?.label ?? "Plan bulk gifting on WhatsApp"}
-                </a>
+                {section.bulkCtaTitle ? (
+                  <span className={clsx(base["sdl-d"], styles.bulkTitle)}>
+                    {section.bulkCtaTitle}
+                  </span>
+                ) : null}
+                {section.bulkCtaDescription ? (
+                  <span>{section.bulkCtaDescription}</span>
+                ) : null}
+                {whatsappBtn?.label ? (
+                  <a
+                    className={clsx(base["sdl-btn"], base["sdl-btn--o"], styles.bulkBtn)}
+                    href={whatsappBtn.href ?? bulkWhatsappUrl ?? "#"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {whatsappBtn.label}
+                  </a>
+                ) : null}
               </div>
-            )}
+            ) : null}
           </div>
         </div>
       </div>

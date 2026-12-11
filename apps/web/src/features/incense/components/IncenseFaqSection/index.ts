@@ -1,1 +1,0 @@
-export { IncenseFaqSection } from "./IncenseFaqSection";

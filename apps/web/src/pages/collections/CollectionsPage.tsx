@@ -5,7 +5,7 @@ export default function CollectionsPage() {
   return (
     <>
       <Seo
-        title="Collections – Sadhna.co™"
+        title="Collections – STC™"
         exactTitle
         description="Pooja Samagri & Vidhi"
       />

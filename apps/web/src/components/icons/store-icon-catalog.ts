@@ -109,7 +109,7 @@ export const STORE_ICON_OPTIONS: readonly StoreIconOption[] = [
     key: "shield",
     label: "Purity Seal",
     category: "Delivery & Trust",
-    description: "Guaranteed genuine Sadhna batch",
+    description: "Guaranteed genuine STC batch",
   },
   {
     key: "swap",

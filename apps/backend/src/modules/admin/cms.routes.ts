@@ -16,6 +16,7 @@ import {
 } from "@repo/shared";
 import { Hono } from "hono";
 import { z } from "zod";
+import { CACHE_NAMESPACES } from "../../lib/cache-namespaces.ts";
 import { ok, validate } from "../../lib/http.ts";
 import type { AppEnv } from "../../types.ts";
 import {
@@ -72,7 +73,7 @@ export const adminCmsRoutes = new Hono<AppEnv>()
   .put("/settings", validate("json", updateSiteSettingsSchema), async (c) => {
     const input = c.req.valid("json");
     const updated = await updateSiteSettings(c.var.services.db, input);
-    await c.var.services.cache.invalidate("settings", "cms", "navigation", "pages", "products");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.SETTINGS);
     return ok(c, updated);
   })
 
@@ -85,7 +86,7 @@ export const adminCmsRoutes = new Hono<AppEnv>()
   .post("/announcements", validate("json", upsertAnnouncementSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createAnnouncement(c.var.services.db, input);
-    await c.var.services.cache.invalidate("announcements", "cms", "navigation");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.ANNOUNCEMENT);
     return ok(c, created, 201);
   })
   .put(
@@ -96,7 +97,7 @@ export const adminCmsRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const updated = await updateAnnouncement(c.var.services.db, id, input);
-      await c.var.services.cache.invalidate("announcements", "cms", "navigation");
+      await c.var.services.cache.invalidate(...CACHE_NAMESPACES.ANNOUNCEMENT);
       return ok(c, updated);
     },
   )
@@ -108,14 +109,14 @@ export const adminCmsRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const { isActive } = c.req.valid("json");
       const updated = await patchAnnouncementQuick(c.var.services.db, id, isActive);
-      await c.var.services.cache.invalidate("announcements", "cms", "navigation");
+      await c.var.services.cache.invalidate(...CACHE_NAMESPACES.ANNOUNCEMENT);
       return ok(c, updated);
     },
   )
   .delete("/announcements/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deleteAnnouncement(c.var.services.db, id);
-    await c.var.services.cache.invalidate("announcements", "cms", "navigation");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.ANNOUNCEMENT);
     return ok(c, result);
   })
 
@@ -128,7 +129,7 @@ export const adminCmsRoutes = new Hono<AppEnv>()
   .post("/marquees", validate("json", upsertMarqueeItemSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createMarqueeItem(c.var.services.db, input);
-    await c.var.services.cache.invalidate("cms", "pages", "categories");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.MARQUEE);
     return ok(c, created, 201);
   })
   .put(
@@ -139,14 +140,14 @@ export const adminCmsRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const updated = await updateMarqueeItem(c.var.services.db, id, input);
-      await c.var.services.cache.invalidate("cms", "pages", "categories");
+      await c.var.services.cache.invalidate(...CACHE_NAMESPACES.MARQUEE);
       return ok(c, updated);
     },
   )
   .delete("/marquees/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deleteMarqueeItem(c.var.services.db, id);
-    await c.var.services.cache.invalidate("cms", "pages", "categories");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.MARQUEE);
     return ok(c, result);
   })
 
@@ -159,7 +160,7 @@ export const adminCmsRoutes = new Hono<AppEnv>()
   .post("/trust-facts", validate("json", upsertTrustFactSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createTrustFact(c.var.services.db, input);
-    await c.var.services.cache.invalidate("cms", "settings", "navigation", "pages", "categories");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.TRUST_AND_SOCIAL);
     return ok(c, created, 201);
   })
   .put(
@@ -170,14 +171,14 @@ export const adminCmsRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const updated = await updateTrustFact(c.var.services.db, id, input);
-      await c.var.services.cache.invalidate("cms", "settings", "navigation", "pages", "categories");
+      await c.var.services.cache.invalidate(...CACHE_NAMESPACES.TRUST_AND_SOCIAL);
       return ok(c, updated);
     },
   )
   .delete("/trust-facts/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deleteTrustFact(c.var.services.db, id);
-    await c.var.services.cache.invalidate("cms", "settings", "navigation", "pages", "categories");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.TRUST_AND_SOCIAL);
     return ok(c, result);
   })
 
@@ -189,7 +190,7 @@ export const adminCmsRoutes = new Hono<AppEnv>()
   .post("/social-links", validate("json", upsertSocialLinkSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createSocialLink(c.var.services.db, input);
-    await c.var.services.cache.invalidate("cms", "settings", "navigation", "pages", "categories");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.TRUST_AND_SOCIAL);
     return ok(c, created, 201);
   })
   .put(
@@ -200,14 +201,14 @@ export const adminCmsRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const updated = await updateSocialLink(c.var.services.db, id, input);
-      await c.var.services.cache.invalidate("cms", "settings", "navigation", "pages", "categories");
+      await c.var.services.cache.invalidate(...CACHE_NAMESPACES.TRUST_AND_SOCIAL);
       return ok(c, updated);
     },
   )
   .delete("/social-links/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deleteSocialLink(c.var.services.db, id);
-    await c.var.services.cache.invalidate("cms", "settings", "navigation", "pages", "categories");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.TRUST_AND_SOCIAL);
     return ok(c, result);
   })
 
@@ -219,7 +220,7 @@ export const adminCmsRoutes = new Hono<AppEnv>()
   .post("/pages", validate("json", upsertPageConfigSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createPageConfig(c.var.services.db, input);
-    await c.var.services.cache.invalidate("pages", "cms");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.PAGE);
     return ok(c, created, 201);
   })
   .put(
@@ -230,20 +231,20 @@ export const adminCmsRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const updated = await updatePageConfig(c.var.services.db, id, input);
-      await c.var.services.cache.invalidate("pages", "cms");
+      await c.var.services.cache.invalidate(...CACHE_NAMESPACES.PAGE);
       return ok(c, updated);
     },
   )
   .delete("/pages/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deletePageConfig(c.var.services.db, id);
-    await c.var.services.cache.invalidate("pages", "cms");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.PAGE);
     return ok(c, result);
   })
   .post("/sections", validate("json", upsertPageSectionSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createPageSection(c.var.services.db, input);
-    await c.var.services.cache.invalidate("pages", "cms");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.PAGE);
     return ok(c, created, 201);
   })
   .put(
@@ -254,14 +255,14 @@ export const adminCmsRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const updated = await updatePageSection(c.var.services.db, id, input);
-      await c.var.services.cache.invalidate("pages", "cms");
+      await c.var.services.cache.invalidate(...CACHE_NAMESPACES.PAGE);
       return ok(c, updated);
     },
   )
   .delete("/sections/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deletePageSection(c.var.services.db, id);
-    await c.var.services.cache.invalidate("pages", "cms");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.PAGE);
     return ok(c, result);
   })
 
@@ -273,7 +274,7 @@ export const adminCmsRoutes = new Hono<AppEnv>()
   .post("/carousel", validate("json", upsertCarouselSlideSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createCarouselSlide(c.var.services.db, input);
-    await c.var.services.cache.invalidate("pages", "cms");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.PAGE);
     return ok(c, created, 201);
   })
   .put(
@@ -284,14 +285,14 @@ export const adminCmsRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const updated = await updateCarouselSlide(c.var.services.db, id, input);
-      await c.var.services.cache.invalidate("pages", "cms");
+      await c.var.services.cache.invalidate(...CACHE_NAMESPACES.PAGE);
       return ok(c, updated);
     },
   )
   .delete("/carousel/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deleteCarouselSlide(c.var.services.db, id);
-    await c.var.services.cache.invalidate("pages", "cms");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.PAGE);
     return ok(c, result);
   })
 
@@ -304,7 +305,7 @@ export const adminCmsRoutes = new Hono<AppEnv>()
   .post("/navigation", validate("json", upsertNavMenuGroupSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createNavMenuGroup(c.var.services.db, input);
-    await c.var.services.cache.invalidate("navigation", "cms", "pages");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.NAVIGATION);
     return ok(c, created, 201);
   })
   .put(
@@ -315,13 +316,13 @@ export const adminCmsRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const updated = await updateNavMenuGroup(c.var.services.db, id, input);
-      await c.var.services.cache.invalidate("navigation", "cms", "pages");
+      await c.var.services.cache.invalidate(...CACHE_NAMESPACES.NAVIGATION);
       return ok(c, updated);
     },
   )
   .delete("/navigation/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deleteNavMenuGroup(c.var.services.db, id);
-    await c.var.services.cache.invalidate("navigation", "cms", "pages");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.NAVIGATION);
     return ok(c, result);
   });

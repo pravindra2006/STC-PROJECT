@@ -504,6 +504,10 @@ export const storefrontShellSchema = z.object({
   marqueeItems: z.array(storefrontMarqueeItemSchema),
   cartCrossSells: z.array(storefrontProductSummarySchema),
   refillScents: z.array(storefrontRefillScentSchema),
+  cartEmptySection: z
+    .lazy(() => storefrontPageSectionSchema)
+    .nullable()
+    .optional(),
 });
 export type StorefrontShell = z.infer<typeof storefrontShellSchema>;
 
@@ -653,8 +657,21 @@ export const storefrontHomeSchema = z.object({
   reviews: z.array(storefrontReviewSchema),
   bestsellers: z.array(storefrontProductSummarySchema),
   categories: z.array(storefrontCategorySummarySchema),
+  availableSectionKeys: z.array(z.string()).optional(),
 });
 export type StorefrontHome = z.infer<typeof storefrontHomeSchema>;
+
+export const storefrontHomeSectionsResponseSchema = z.object({
+  sections: z.array(storefrontPageSectionSchema),
+  marqueeItems: z.array(storefrontMarqueeItemSchema),
+  trustFacts: z.array(storefrontTrustFactSchema),
+  reviews: z.array(storefrontReviewSchema),
+  bestsellers: z.array(storefrontProductSummarySchema),
+  categories: z.array(storefrontCategorySummarySchema),
+});
+export type StorefrontHomeSectionsResponse = z.infer<
+  typeof storefrontHomeSectionsResponseSchema
+>;
 
 export const storefrontPaginationSchema = z.object({
   page: z.number().int(),
@@ -914,6 +931,37 @@ export const storefrontReviewUploadResultSchema = z.object({
 });
 export type StorefrontReviewUploadResult = z.infer<
   typeof storefrontReviewUploadResultSchema
+>;
+
+export const storefrontCategorySecondarySchema = z.object({
+  sections: z.array(storefrontPageSectionSchema),
+  trustFacts: z.array(storefrontTrustFactSchema),
+  reviews: z.array(storefrontReviewSchema),
+  faqs: z.array(storefrontFaqSchema),
+  seeWhyConfig: storefrontSeeWhyConfigSchema.nullable(),
+  offers: z.array(storefrontOfferSummarySchema),
+});
+export type StorefrontCategorySecondary = z.infer<
+  typeof storefrontCategorySecondarySchema
+>;
+
+export const storefrontProductSecondarySchema = z.object({
+  ingredients: z.array(storefrontProductIngredientSchema),
+  craftNotes: z.array(storefrontProductCraftNoteSchema),
+  usageSteps: z.array(storefrontProductUsageStepSchema),
+  goesWellWith: z.array(
+    storefrontProductSummarySchema.extend({
+      relationHeading: z.string().nullable(),
+      relationDescription: z.string().nullable(),
+      relationCtaLabel: z.string().nullable(),
+    }),
+  ),
+  reviews: z.array(storefrontReviewSchema),
+  faqs: z.array(storefrontFaqSchema),
+  trustFacts: z.array(storefrontTrustFactSchema),
+});
+export type StorefrontProductSecondary = z.infer<
+  typeof storefrontProductSecondarySchema
 >;
 
 export const createStorefrontReviewResponseSchema = z.object({

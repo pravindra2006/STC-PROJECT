@@ -398,11 +398,11 @@
     background-size: 300% 100%;
     background-position: 100% 0;
     -webkit-mask:
-      url("/assets/brand/sgd-lockup.webp") center top / 240px 80px no-repeat,
-      url("/assets/brand/sgd-tagline.webp") center bottom / 250px 14px no-repeat;
+      url("/assets/brand/stc-lockup.svg") center top / 240px 80px no-repeat,
+      url("/assets/brand/stc-tagline.svg") center bottom / 250px 14px no-repeat;
     mask:
-      url("/assets/brand/sgd-lockup.webp") center top / 240px 80px no-repeat,
-      url("/assets/brand/sgd-tagline.webp") center bottom / 250px 14px no-repeat;
+      url("/assets/brand/stc-lockup.svg") center top / 240px 80px no-repeat,
+      url("/assets/brand/stc-tagline.svg") center bottom / 250px 14px no-repeat;
   }
 
   .footer::after {
@@ -415,8 +415,8 @@
     top: 420px;
     opacity: 0.05;
     background: var(--dk-gd);
-    -webkit-mask: url("/assets/brand/sgd-emblem-line.webp") center / contain no-repeat;
-    mask: url("/assets/brand/sgd-emblem-line.webp") center / contain no-repeat;
+    -webkit-mask: url("/assets/brand/stc-emblem-line.svg") center / contain no-repeat;
+    mask: url("/assets/brand/stc-emblem-line.svg") center / contain no-repeat;
     pointer-events: none;
   }
 

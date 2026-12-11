@@ -1,1 +1,0 @@
-export { SgcMarquee } from "./SgcMarquee";

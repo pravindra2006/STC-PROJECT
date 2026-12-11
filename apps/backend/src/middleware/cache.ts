@@ -16,7 +16,8 @@ function isBypass(headers: Headers): boolean {
 
 /**
  * Response cache for PUBLIC, non-personalized GET endpoints only.
- * Never put this on routes whose output depends on the signed-in user.
+ * Protected by per-isolate single-flight + distributed Redis SET NX EX lock
+ * and deterministic TTL jitter.
  * Admin panel requests send `X-No-Cache: 1` to always read fresh data.
  */
 export const cacheResponse = ({ namespace, ttlSeconds = 300 }: CacheOptions) =>
@@ -34,17 +35,31 @@ export const cacheResponse = ({ namespace, ttlSeconds = 300 }: CacheOptions) =>
     const url = new URL(c.req.url);
     const key = `${url.pathname}${url.search}`;
 
-    const hit = await cache.get<unknown>(namespace, key);
-    if (hit !== null) {
-      c.header("X-Cache", "HIT");
-      return c.json(hit);
+    let handlerRan = false;
+    const { value, status } = await cache.getOrLoad<unknown>(
+      namespace,
+      key,
+      ttlSeconds,
+      async () => {
+        handlerRan = true;
+        await next();
+        if (c.res.status >= 200 && c.res.status < 300) {
+          const body: unknown = await c.res.clone().json();
+          return { cacheable: true, value: body };
+        }
+        return { cacheable: false, value: null };
+      },
+    );
+
+    if (handlerRan) {
+      c.header("X-Cache", status);
+      if (c.res.status >= 200 && c.res.status < 300) {
+        c.header("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+      }
+      return;
     }
 
-    await next();
-    c.header("X-Cache", "MISS");
-
-    if (c.res.status >= 200 && c.res.status < 300) {
-      const body: unknown = await c.res.clone().json();
-      c.executionCtx.waitUntil(cache.set(namespace, key, body, ttlSeconds));
-    }
+    c.header("X-Cache", status);
+    c.header("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    return c.json(value);
   });

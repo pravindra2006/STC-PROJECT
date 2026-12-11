@@ -8,10 +8,17 @@ import type {
   StorefrontSeeWhyConfig,
   StorefrontTrustFact,
 } from "@repo/shared";
+import type {
+  CatalogComparisonConfig,
+  CatalogFinderGroup,
+  CatalogFinderProductItem,
+  CatalogReviewEntry,
+} from "@/features/catalog";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import type {
   BuyerReviewEntry,
   IncenseBoxDialogConfig,
+  IncenseComparisonConfig,
   IncenseFaqItem,
   IncenseFilterOption,
   IncenseFinderConfig,
@@ -286,7 +293,7 @@ export function buildReorderPhotos(
       image: resolveDisplayMediaUrl(item.imageOverrideUrl ?? "", "sections", item.id),
       alt: item.imageAlt ?? item.titleOverride ?? "Verified buyer ritual",
       quote: item.descriptionOverride ?? item.subtitleOverride ?? undefined,
-      author: item.titleOverride ?? "Sadhna Buyer",
+      author: item.titleOverride ?? "STC Buyer",
     }));
 
   if (sectionItems.length > 0) {
@@ -358,9 +365,8 @@ export function buildSeeWhyData(options: {
     noMaterialsNote: sw?.noMaterialsNote ?? "No bamboo inside. No charcoal.",
     materialsImageUrl: sw?.materialsImageUrl
       ? resolveDisplayMediaUrl(sw.materialsImageUrl, "seewhy", sw.id)
-      : "/assets/incense/sgc-mat.webp",
-    materialsImageAlt:
-      sw?.materialsImageAlt ?? "Wood, herbs, powder and resin beside a stack of sticks",
+      : "",
+    materialsImageAlt: sw?.materialsImageAlt ?? "",
     purposeLabels,
     priceQuotes,
     familyQuotes,
@@ -399,17 +405,17 @@ export function buildBoxDialogConfig(
     unitPriceText: perStick,
     freeAttarImage: giftAttar?.imageUrl
       ? resolveDisplayMediaUrl(giftAttar.imageUrl, "offers", giftAttar.id)
-      : "/assets/menu/sgc-x-at-chandan-1.webp",
-    freeAttarAlt: giftAttar?.imageAlt ?? giftAttar?.title ?? "Free 100 ml Chandan attar spray",
-    freeAttarLabel: giftAttar?.title ?? "100 ml attar",
+      : "",
+    freeAttarAlt: giftAttar?.imageAlt ?? giftAttar?.title ?? "",
+    freeAttarLabel: giftAttar?.title ?? "",
     freeStandsImage: giftStands?.imageUrl
       ? resolveDisplayMediaUrl(giftStands.imageUrl, "offers", giftStands.id)
-      : "/assets/brand/sgc-x-stand-free.webp",
+      : "",
     freeStandsAlt: giftStands?.imageAlt ?? giftStands?.title ?? "",
-    freeStandsLabel: giftStands?.title ?? "2 stands",
+    freeStandsLabel: giftStands?.title ?? "",
     boxImage: offer?.heroImageUrl
       ? resolveDisplayMediaUrl(offer.heroImageUrl, "offers", offer.id)
-      : "/assets/menu/sgc-home-any3.webp",
+      : "",
     heroHref: offer
       ? `/pages/${offer.slug}`
       : "/pages/999-combo-free-chandan-attar-spray",
@@ -474,8 +480,8 @@ export function mapStorefrontCategoryToIncenseCatalog(
       ctaLabel: primaryOffer?.ctaLabel || catalog.bannerCtaLabel || "Choose my 3",
       imageUrl: catalog.bannerImageUrl
         ? resolveDisplayMediaUrl(catalog.bannerImageUrl, "categories", catalog.id)
-        : "/assets/incense/sgc-pk-hand.webp",
-      imageAlt: catalog.bannerImageAlt || "Hand holding the Chandan attar spray",
+        : "",
+      imageAlt: catalog.bannerImageAlt || "",
     },
     reorderHeading: reorder.heading,
     reorderPhotos: reorder.items,
@@ -506,4 +512,91 @@ export function mapStorefrontCategoryToIncenseCatalog(
       catalog.stickyIdleSubtitle || "+ a free attar spray + 2 free stands",
     stickyIdleCtaLabel: catalog.stickyIdleCtaLabel || "Choose my 3",
   };
+}
+
+export function mapIncenseFinderToCatalog(
+  finder: IncenseFinderConfig,
+  products: readonly IncenseProduct[],
+): {
+  heading: string;
+  groups: CatalogFinderGroup[];
+  products: CatalogFinderProductItem[];
+} {
+  return {
+    heading: finder.heading,
+    groups: [
+      {
+        key: "aroma",
+        heading: finder.aromaHeading,
+        kind: "tiles",
+        visualSize: "contain",
+        options: finder.aromaOptions,
+      },
+      {
+        key: "purpose",
+        heading: finder.purposeHeading,
+        kind: "pills",
+        options: finder.purposeOptions,
+      },
+      {
+        key: "time",
+        heading: finder.timeHeading,
+        kind: "pills",
+        equalWidthOnDesktop: true,
+        options: finder.timeOptions,
+      },
+    ],
+    products: products.map((p) => ({
+      id: p.id,
+      name: p.name,
+      href: p.href,
+      image: p.image,
+      summary: p.description,
+      finderTokens: {
+        aroma: p.aromaFacets.join(","),
+        purpose: p.purposeFacets.join(","),
+        time: p.timeFacets.join(","),
+      },
+    })),
+  };
+}
+
+export function mapIncenseComparisonToCatalog(
+  c: IncenseComparisonConfig,
+): CatalogComparisonConfig {
+  return {
+    heading: c.heading,
+    left: { price: c.leftPrice, lines: c.leftLines },
+    right: { price: c.rightPrice, lines: c.rightLines },
+  };
+}
+
+export function mapIncenseReviewsToCatalog(
+  reviewsByScent: Readonly<Record<string, readonly BuyerReviewEntry[]>>,
+  reviewTabs: readonly string[],
+): CatalogReviewEntry[] {
+  const scentOrder = reviewTabs.filter((tab) => tab !== "All");
+  const maxLen = scentOrder.reduce(
+    (max, scent) => Math.max(max, reviewsByScent[scent]?.length ?? 0),
+    0,
+  );
+  const entries: CatalogReviewEntry[] = [];
+  for (let i = 0; i < maxLen; i += 1) {
+    for (const scent of scentOrder) {
+      const r = reviewsByScent[scent]?.[i];
+      if (!r) continue;
+      entries.push({
+        id: r.id ?? `${scent}-${r.author}-${i}`,
+        author: r.author,
+        quote: r.quote,
+        rating: r.rating,
+        productLabel: r.scent,
+        dateLabel: r.dateLabel,
+        isVerified: r.isVerified,
+        roleLabel: r.roleLabel,
+        photoImage: r.photoImage,
+      });
+    }
+  }
+  return entries;
 }

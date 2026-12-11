@@ -185,7 +185,7 @@ export const PAGE_SECTION_TYPE_META: Record<
   },
   COMPARISON: {
     label: "Purity Comparison Table",
-    description: "Side-by-side comparison of Sadhna crafts vs ordinary charcoal incense.",
+    description: "Side-by-side comparison of STC crafts vs ordinary charcoal incense.",
     whereItShows: "Product comparison section",
   },
   VALUE_BREAKDOWN: {

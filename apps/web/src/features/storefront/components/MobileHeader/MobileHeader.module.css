@@ -91,41 +91,18 @@
   color: inherit;
 }
 
-.logoMasks {
+.logoMark {
   position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
-.logoLayer {
-  position: absolute;
-  width: 211.831px;
-  height: 79.4366px;
-  left: -12.5775px;
-  top: -0.662px;
-  -webkit-mask: url("/assets/brand/sgc-ka.png") 0 0 / 100% 100%;
-  mask: url("/assets/brand/sgc-ka.png") 0 0 / 100% 100%;
-}
-
-.logoTop {
-  background: #4f2f1c;
-  clip-path: inset(0px 0px 64.6085px 0px);
-}
-
-.logoLeft {
-  background: #8a5a14;
-  clip-path: inset(14.8282px 139.4113px 18.5352px 0px);
-}
-
-.logoRight {
-  background: #8a5a14;
-  clip-path: inset(14.8282px 0px 18.5352px 72.4197px);
+  inset: 2px 10px;
+  background: linear-gradient(110deg, #4f2f1c 0%, #8a5a14 55%, #4f2f1c 100%);
+  -webkit-mask: url("/assets/brand/stc-lockup.svg") center / contain no-repeat;
+  mask: url("/assets/brand/stc-lockup.svg") center / contain no-repeat;
 }
 
 .reg {
   position: absolute;
-  left: 187.735px;
-  top: 39.1887px;
+  left: 162px;
+  top: 22px;
   font:
     600 8px / 1 var(--font-mark),
     Georgia,

@@ -5,6 +5,7 @@ import { createTaskQueue, type TaskQueue } from "../queue/producer.ts";
 import { createAuth, type Auth } from "./auth.ts";
 import { createCache, type Cache } from "./cache.ts";
 import { createLogger, type Logger } from "./logger.ts";
+import { createRateLimiter, type RateLimiter } from "./rate-limit.ts";
 
 /**
  * Everything a handler needs, built from the Worker `env` — no globals, no
@@ -17,6 +18,7 @@ export type Services = {
   logger: Logger;
   db: Database;
   cache: Cache;
+  rateLimiter: RateLimiter;
   auth: Auth;
   email: EmailProvider;
   tasks: TaskQueue;
@@ -34,6 +36,12 @@ export function getServices(env: Bindings): Services {
   const logger = createLogger({ env: config.APP_ENV }, isDev ? "debug" : "info");
   const db = getDb({ databaseUrl: config.DATABASE_URL });
   const tasks = createTaskQueue(env.TASK_QUEUE);
+  const cache = createCache({
+    enabled: config.CACHE_ENABLED,
+    redisUrl: config.UPSTASH_REDIS_REST_URL,
+    redisToken: config.UPSTASH_REDIS_REST_TOKEN,
+    logger,
+  });
 
   const services: Services = {
     config,
@@ -42,12 +50,8 @@ export function getServices(env: Bindings): Services {
     tasks,
     media: env.MEDIA_BUCKET,
     email: createEmailProvider(config, logger),
-    cache: createCache({
-      enabled: config.CACHE_ENABLED,
-      redisUrl: config.UPSTASH_REDIS_REST_URL,
-      redisToken: config.UPSTASH_REDIS_REST_TOKEN,
-      logger,
-    }),
+    cache,
+    rateLimiter: createRateLimiter(cache.redis),
     auth: createAuth({ config, db, tasks }),
   };
 

@@ -31,7 +31,7 @@ function SkeletonBox({
 export function StoreHomeSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading homepage">
-      <span className="visually-hidden">Loading Sadhna.co storefront</span>
+      <span className="visually-hidden">Loading STC storefront</span>
       <div style={{ background: "#2b1a15", padding: "36px 20px 52px" }}>
         <div style={{ maxWidth: 1200, margin: "0 auto", display: "grid", gap: 24 }}>
           <SkeletonBox dark height={420} borderRadius={16} />
@@ -239,6 +239,39 @@ export function ReviewCardsSkeleton({ count = 4 }: { count?: number }) {
           <SkeletonBox width="84%" height={14} />
         </div>
       ))}
+    </div>
+  );
+}
+
+export function StoreSectionBandSkeleton({
+  dark = false,
+  cards = 4,
+}: {
+  dark?: boolean;
+  cards?: number;
+}) {
+  return (
+    <div
+      style={dark ? { background: "#17110d", padding: "36px 20px" } : { paddingBlock: 18 }}
+      aria-busy="true"
+    >
+      <div className={styles.wrap}>
+        <div className={styles.centerHeader}>
+          <SkeletonBox dark={dark} width="26%" height={14} />
+          <SkeletonBox dark={dark} width="54%" height={28} />
+        </div>
+        <div className={styles.cardGrid}>
+          {Array.from({ length: cards }).map((_, i) => (
+            <div key={i} className={styles.cardSkeleton}>
+              <SkeletonBox dark={dark} aspectRatio="4 / 5" />
+              <div className={styles.cardSkeletonBody}>
+                <SkeletonBox dark={dark} width="70%" height={16} />
+                <SkeletonBox dark={dark} width="45%" height={13} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

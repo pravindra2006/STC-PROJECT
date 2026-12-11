@@ -1,5 +1,6 @@
 import clsx from "clsx";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { ModalDialog, ModalDialogClose } from "@/components/ui/ModalDialog";
 import type {
   BuyerReviewEntry,
   IncensePackVariant,
@@ -47,23 +48,6 @@ export function SeeWhyDialog({
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!product || !pack) return;
-    if (bodyRef.current) bodyRef.current.scrollTop = 0;
-
-    document.documentElement.style.overflow = "hidden";
-    const t = window.setTimeout(() => closeBtnRef.current?.focus(), 20);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      window.clearTimeout(t);
-      document.documentElement.style.overflow = "";
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [product, pack, onClose]);
-
   const scentBuyerPhotos = useMemo(() => {
     return buyerReviews
       .filter((r): r is BuyerReviewEntry & { photoImage: string } =>
@@ -87,24 +71,28 @@ export function SeeWhyDialog({
   };
 
   return (
-    <div className={styles.overlay}>
-      <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
-      <section
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="see-why-title"
-      >
+    <ModalDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={`${product.name}, ${pack.quantity} sticks: ₹${pack.price}`}
+      variant="custom"
+      overlayClassName={styles.backdrop}
+      contentClassName={styles.overlay}
+      cardClassName={styles.dialog}
+    >
         <div className={styles.grab} aria-hidden="true" />
-        <button
-          ref={closeBtnRef}
-          type="button"
-          className={styles.closeBtn}
-          aria-label="Close"
-          onClick={onClose}
-        >
-          ×
-        </button>
+        <ModalDialogClose asChild>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            className={styles.closeBtn}
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </ModalDialogClose>
 
         <div className={styles.header}>
           <h2 id="see-why-title">
@@ -408,7 +396,7 @@ export function SeeWhyDialog({
                   onClick={() => toggleSection("trust")}
                 >
                   <span className={styles.accTitleWrap}>
-                    <b>Can I trust Sadhna.co?</b>
+                    <b>Can I trust STC?</b>
                     <small>Cash on delivery. Easy help if it breaks</small>
                   </span>
                 </button>
@@ -455,7 +443,6 @@ export function SeeWhyDialog({
             </button>
           ) : null}
         </div>
-      </section>
-    </div>
+    </ModalDialog>
   );
 }

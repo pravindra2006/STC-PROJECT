@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { APP_LOCALE, APP_TIMEZONE } from "@repo/shared";
+import { formatInr, getDeliveryEstimate } from "@repo/shared";
+import { ModalDialog, ModalDialogClose } from "@/components/ui/ModalDialog";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useUiStore } from "@/stores/ui.store";
 import { useStorefrontShell } from "../../api";
@@ -18,51 +19,6 @@ import {
 import { StoreLink } from "../StoreLink";
 import styles from "./CartDrawer.module.css";
 
-function formatInr(amount: number) {
-  return `₹${amount.toLocaleString(APP_LOCALE, { maximumFractionDigits: 2 })}`;
-}
-
-function getDeliveryDates() {
-  const now = new Date();
-  const addDays = (days: number) => {
-    const d = new Date(now.getTime() + days * 86_400_000);
-    const dayStr = new Intl.DateTimeFormat("en-US", {
-      weekday: "short",
-      timeZone: APP_TIMEZONE,
-    }).format(d);
-    if (dayStr === "Sun") {
-      return new Date(d.getTime() + 86_400_000);
-    }
-    return d;
-  };
-  const fmt = (d: Date, withMonth: boolean) =>
-    new Intl.DateTimeFormat("en-IN", {
-      weekday: "short",
-      day: "numeric",
-      ...(withMonth ? { month: "short" } : {}),
-      timeZone: APP_TIMEZONE,
-    }).format(d);
-
-  const a = addDays(3);
-  const b = addDays(4);
-  const monthA = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    timeZone: APP_TIMEZONE,
-  }).format(a);
-  const monthB = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    timeZone: APP_TIMEZONE,
-  }).format(b);
-
-  return {
-    today: fmt(now, true),
-    window:
-      a.getDate() === b.getDate()
-        ? fmt(b, true)
-        : `${fmt(a, monthA !== monthB)} – ${fmt(b, true)}`,
-  };
-}
-
 export function CartDrawer() {
   const isCartOpen = useUiStore((s) => s.isCartOpen);
   const closeCart = useUiStore((s) => s.closeCart);
@@ -79,7 +35,15 @@ export function CartDrawer() {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const { data: shell } = useStorefrontShell();
 
-  const deliveryDates = useMemo(() => getDeliveryDates(), []);
+  const settings = shell?.settings;
+  const deliveryDates = useMemo(
+    () =>
+      getDeliveryEstimate(
+        settings?.minDispatchDays ?? 3,
+        settings?.maxDispatchDays ?? 4,
+      ),
+    [settings?.minDispatchDays, settings?.maxDispatchDays],
+  );
 
   const handleClose = () => {
     setCheckoutNotice(false);
@@ -88,21 +52,9 @@ export function CartDrawer() {
 
   useEffect(() => {
     if (!isCartOpen) return;
-    document.documentElement.style.overflow = "hidden";
     const t = window.setTimeout(() => closeBtnRef.current?.focus(), 30);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setCheckoutNotice(false);
-        closeCart();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      window.clearTimeout(t);
-      document.documentElement.style.overflow = "";
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [isCartOpen, closeCart]);
+    return () => window.clearTimeout(t);
+  }, [isCartOpen]);
 
   useEffect(() => {
     if (!lastAddedId) return;
@@ -112,8 +64,13 @@ export function CartDrawer() {
 
   if (!isCartOpen) return null;
 
-  const settings = shell?.settings;
-  const whatsappUrl = settings?.whatsappUrl ?? "#";
+  const emptySection = shell?.cartEmptySection ?? null;
+  const emptyHeroUrl = emptySection?.desktopImageUrl
+    ? resolveDisplayMediaUrl(emptySection.desktopImageUrl, "sections", emptySection.id)
+    : "";
+  const emptyPrimaryCta = emptySection?.buttons[0] ?? null;
+  const emptySecondaryCta = emptySection?.buttons[1] ?? null;
+  const whatsappUrl = settings?.whatsappUrl ?? "";
   const refillScentOptions = shell?.refillScents ?? [];
 
   const totalCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -158,62 +115,65 @@ export function CartDrawer() {
     .filter((candidate) => !cartItems.some((item) => item.id === candidate.id));
 
   return (
-    <div className={styles.root}>
-      <div className={styles.dim} onClick={handleClose} aria-hidden="true" />
-      <section
-        className={styles.sheet}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Your cart"
-        tabIndex={-1}
-      >
-        <div className={styles.grab} aria-hidden="true" />
-        <div className={styles.head}>
-          <h2>Your cart</h2>
+    <ModalDialog
+      open={isCartOpen}
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
+      title="Your cart"
+      variant="custom"
+      overlayClassName={styles.dim}
+      contentClassName={styles.sheet}
+    >
+      <div className={styles.grab} aria-hidden="true" />
+      <div className={styles.head}>
+        <h2>Your cart</h2>
+        <ModalDialogClose asChild>
           <button
             ref={closeBtnRef}
             type="button"
             className={styles.closeBtn}
             aria-label="Close"
-            onClick={handleClose}
           >
             ×
           </button>
-        </div>
+        </ModalDialogClose>
+      </div>
 
-        <div className={styles.body}>
-          {totalCount === 0 ? (
-            <div className={styles.empty}>
+      <div className={styles.body}>
+        {totalCount === 0 ? (
+          <div className={styles.empty}>
+            {emptyHeroUrl ? (
               <img
-                src="/assets/brand/sgc-gp-attar.webp"
-                alt="3 incense packs, Chandan attar spray and 2 ceramic stands"
+                src={emptyHeroUrl}
+                alt={emptySection?.desktopImageAlt ?? emptySection?.title ?? ""}
                 loading="lazy"
                 width={320}
                 height={240}
               />
-              <h4>Your cart is empty</h4>
-              <p>
-                Start with a box: any 3 incense
-                <br />
-                packs for ₹1,099. Attar spray
-                <br />+ 2 stands come free.
-              </p>
+            ) : null}
+            {emptySection?.title ? <h4>{emptySection.title}</h4> : null}
+            {emptySection?.subtitle ? <p>{emptySection.subtitle}</p> : null}
+            {emptyPrimaryCta ? (
               <StoreLink
                 className={styles.emptyCta}
-                href="/collections/incense-sticks#box"
+                href={emptyPrimaryCta.href}
                 onClick={handleClose}
               >
-                Make my box of 3
+                {emptyPrimaryCta.label}
               </StoreLink>
+            ) : null}
+            {emptySecondaryCta ? (
               <StoreLink
                 className={styles.emptySecondary}
-                href="/collections/incense-sticks"
+                href={emptySecondaryCta.href}
                 onClick={handleClose}
               >
-                See all incense →
+                {emptySecondaryCta.label}
               </StoreLink>
-            </div>
-          ) : (
+            ) : null}
+          </div>
+        ) : (
             <>
               <section className={styles.delivery} aria-label="Delivery dates">
                 <ol>
@@ -382,10 +342,12 @@ export function CartDrawer() {
               ) : null}
 
               <div className={styles.helpLink}>
+              {whatsappUrl ? (
                 <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
                   <WhatsAppIcon />
-                  Questions? WhatsApp us, 10–6
+                  Questions? WhatsApp us
                 </a>
+              ) : null}
               </div>
             </>
           )}
@@ -394,15 +356,20 @@ export function CartDrawer() {
         <div className={styles.footer}>
           {totalCount === 0 ? (
             <div className={styles.trustBadges}>
-              <span>
-                <TruckIcon />
-                {settings?.shipsInLabel ?? "Ships in 24 hours"} ·{" "}
-                {settings?.deliveryWindowLabel ?? "Delivered in 3–4 days"}
-              </span>
-              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                <WhatsAppIcon />
-                WhatsApp help
-              </a>
+              {(settings?.shipsInLabel || settings?.deliveryWindowLabel) ? (
+                <span>
+                  <TruckIcon />
+                  {[settings.shipsInLabel, settings.deliveryWindowLabel]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              ) : null}
+              {whatsappUrl ? (
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                  <WhatsAppIcon />
+                  WhatsApp help
+                </a>
+              ) : null}
             </div>
           ) : (
             <>
@@ -431,19 +398,26 @@ export function CartDrawer() {
                   checkout coming soon.
                 </p>
               ) : null}
-              <p className={styles.trustLine}>
-                {settings?.prepaidShippingLabel ?? "Pay online: free delivery"} ·{" "}
-                {settings?.codShippingLabel ?? `Cash on delivery ₹${settings?.codFee ?? 50} extra`}
-              </p>
+              {(settings?.prepaidShippingLabel || settings?.codShippingLabel) ? (
+                <p className={styles.trustLine}>
+                  {[settings.prepaidShippingLabel, settings.codShippingLabel]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              ) : null}
               <div className={clsx(styles.trustBadges, styles.trustBadgesThree)}>
-                <span>
-                  <SwapIcon />
-                  Exchange in {settings?.exchangeWindowHours ?? 24} hrs
-                </span>
-                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                  <WhatsAppIcon />
-                  WhatsApp 10–6
-                </a>
+                {settings?.exchangeWindowHours ? (
+                  <span>
+                    <SwapIcon />
+                    Exchange in {settings.exchangeWindowHours} hrs
+                  </span>
+                ) : null}
+                {whatsappUrl ? (
+                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                    <WhatsAppIcon />
+                    WhatsApp help
+                  </a>
+                ) : null}
                 <span>
                   <IndiaFlagIcon />
                   Made in India
@@ -452,7 +426,6 @@ export function CartDrawer() {
             </>
           )}
         </div>
-      </section>
-    </div>
+    </ModalDialog>
   );
 }

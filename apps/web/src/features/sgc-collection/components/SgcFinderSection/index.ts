@@ -1,1 +1,0 @@
-export { SgcFinderSection } from "./SgcFinderSection";

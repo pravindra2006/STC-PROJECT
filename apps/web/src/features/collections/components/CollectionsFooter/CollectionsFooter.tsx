@@ -1,6 +1,8 @@
 import clsx from "clsx";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { useInView } from "react-intersection-observer";
 import { StoreLink, useStorefrontShell } from "@/features/storefront";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import { CollectionArrowIcon } from "../CollectionArrowIcon";
 import {
@@ -11,65 +13,33 @@ import {
 import styles from "./CollectionsFooter.module.css";
 
 export function CollectionsFooter() {
-  const marqueeRef = useRef<HTMLDivElement>(null);
+  const { ref: marqueeRef, inView: marqueeInView } = useInView({
+    threshold: 0,
+    initialInView: true,
+    fallbackInView: true,
+  });
   const { data: shell } = useStorefrontShell();
   const settings = shell?.settings;
   const footerColumns = (shell?.navGroups ?? [])
     .filter((g) => g.location === "FOOTER_COLLECTIONS")
     .sort((a, b) => a.sortOrder - b.sortOrder);
   const socialLinks = shell?.socialLinks ?? [];
-  const mantraText =
-    settings?.mantraText ??
-    "ॐ भूर् भुवः स्वः। तत् सवितुर्वरेण्यं। भर्गो देवस्य धीमहि। धियो यो नः प्रचोदयात् ॥";
-  const signupUrl =
-    settings?.newsletterSignupUrl ??
-    "https://app.powerfulform.com/share/f1xegw-fe/92300?locale=en";
-  const wholesaleUrl =
-    settings?.wholesaleInquiryUrl ??
-    "https://app.powerfulform.com/share/f1xegw-fe/101344?locale=en";
-  const whatsappUrl = settings?.whatsappUrl ?? "#";
-  const supportEmailRaw = settings?.supportEmail ?? "support@sadhna.co";
-  const supportEmailHref = supportEmailRaw.startsWith("mailto:")
-    ? supportEmailRaw
-    : `mailto:${supportEmailRaw}`;
+  const mantraText = settings?.mantraText ?? "";
+  const signupUrl = settings?.newsletterSignupUrl ?? "";
+  const wholesaleUrl = settings?.wholesaleInquiryUrl ?? "";
+  const whatsappUrl = settings?.whatsappUrl ?? "";
+  const supportEmailRaw = settings?.supportEmail ?? "";
+  const supportEmailHref = supportEmailRaw
+    ? supportEmailRaw.startsWith("mailto:")
+      ? supportEmailRaw
+      : `mailto:${supportEmailRaw}`
+    : "";
   const supportEmailLabel = supportEmailRaw.replace(/^mailto:/, "");
-  const footerLogoUrl = resolveDisplayMediaUrl(
-    settings?.footerLogoUrl ??
-      "/assets/collections/Logo_1200_X_630_6436f73c-1e97-4ce7-a9f8-d6fe67ad947a.png",
-    "settings",
-    "default",
-  );
-  const [marqueeInView, setMarqueeInView] = useState(true);
+  const footerLogoUrl = settings?.footerLogoUrl
+    ? resolveDisplayMediaUrl(settings.footerLogoUrl, "settings", "default")
+    : "";
   const [openColumnIds, setOpenColumnIds] = useState<Record<string, boolean>>({});
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(max-width: 768px)").matches
-      : false,
-  );
-
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 768px)");
-    const onChange = () => setIsMobile(mq.matches);
-    onChange();
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
-  useEffect(() => {
-    const el = marqueeRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) setMarqueeInView(entry.isIntersecting);
-      },
-      { threshold: 0 },
-    );
-
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  const isMobile = useMediaQuery("(max-width: 768px)", false);
 
   const toggleColumn = (id: string) => {
     setOpenColumnIds((prev) => ({
@@ -80,49 +50,54 @@ export function CollectionsFooter() {
 
   return (
     <footer className={styles.customFooter} role="contentinfo">
-      <div ref={marqueeRef} className={styles.customFooterBottom}>
-        <div className={styles.scrollingContainer}>
-          <div className={clsx(styles.scrollWrapper, !marqueeInView && styles.paused)}>
-            <div className={styles.scrollingText} lang="sa">
-              {mantraText}
-            </div>
-            <div className={styles.scrollingText} lang="sa" aria-hidden="true">
-              {mantraText}
+      {mantraText ? (
+        <div ref={marqueeRef} className={styles.customFooterBottom}>
+          <div className={styles.scrollingContainer}>
+            <div className={clsx(styles.scrollWrapper, !marqueeInView && styles.paused)}>
+              <div className={styles.scrollingText} lang="sa">
+                {mantraText}
+              </div>
+              <div className={styles.scrollingText} lang="sa" aria-hidden="true">
+                {mantraText}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       <div className={styles.footerContainer}>
         <div className={styles.footerTopBox}>
           <div className={styles.footerNewsletter}>
-            <h3>
-              {settings?.collectionsFooterHeading ??
-                "Stay Connected to Daily Pooja Essentials"}
-            </h3>
+            {settings?.collectionsFooterHeading ? (
+              <h3>{settings.collectionsFooterHeading}</h3>
+            ) : null}
 
-            <a
-              href={signupUrl}
-              className={styles.signUpBtn}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span className={styles.signUpText}>Sign up for updates</span>
-              <span className={styles.signUpArrowWrap}>
-                <CollectionArrowIcon className={styles.signUpArrowIcon} />
-              </span>
-            </a>
-
-            <span className={styles.wholesaleWrap}>
+            {signupUrl ? (
               <a
-                href={wholesaleUrl}
+                href={signupUrl}
+                className={styles.signUpBtn}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={styles.wholesaleBtn}
               >
-                Wholesale/ Bulk / B2B
+                <span className={styles.signUpText}>Sign up for updates</span>
+                <span className={styles.signUpArrowWrap}>
+                  <CollectionArrowIcon className={styles.signUpArrowIcon} />
+                </span>
               </a>
-            </span>
+            ) : null}
+
+            {wholesaleUrl ? (
+              <span className={styles.wholesaleWrap}>
+                <a
+                  href={wholesaleUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.wholesaleBtn}
+                >
+                  Wholesale/ Bulk / B2B
+                </a>
+              </span>
+            ) : null}
           </div>
 
           <div className={styles.footerLinksGrid}>
@@ -188,24 +163,25 @@ export function CollectionsFooter() {
               aria-label="Back to top"
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             >
-              <img
-                src={footerLogoUrl}
-                alt={settings?.brandName ?? "Sadhna.co logo"}
-                width={170}
-                height={100}
-                loading="lazy"
-                decoding="async"
-              />
+              {footerLogoUrl ? (
+                <img
+                  src={footerLogoUrl}
+                  alt={settings?.brandName ? `${settings.brandName} logo` : "Brand logo"}
+                  width={170}
+                  height={100}
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : null}
             </button>
           </div>
 
           <div className={styles.footerAddress}>
             <p className={styles.addsPara}>Address:</p>
             <span className={styles.address}>
-              {settings?.legalEntityName ?? "Ashtaveda Wellness LLP (Sadhna.co)"}
+              {settings?.legalEntityName ?? ""}
               <br />
-              {settings?.registeredAddress ??
-                "Ground Floor, Graphix Tower, A-13A, Sector 62, Noida, Uttar Pradesh – 201301"}
+              {settings?.registeredAddress ?? ""}
               <br />
               {settings?.llpin ? `LLPIN: ${settings.llpin}` : ""}
               {settings?.llpin && settings?.gstin ? " | " : ""}

@@ -1,21 +1,10 @@
 import { createMiddleware } from "hono/factory";
-import {
-  ForbiddenError,
-  PayloadTooLargeError,
-  TooManyRequestsError,
-} from "../errors/app-error.ts";
+import { ForbiddenError, PayloadTooLargeError } from "../errors/app-error.ts";
 import type { AppEnv } from "../types.ts";
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const JSON_BODY_MAX_BYTES = 1024 * 1024; // 1 MB
 const MEDIA_BODY_MAX_BYTES = 18 * 1024 * 1024; // 18 MB
-
-const RATE_WINDOW_MS = 60_000;
-const WRITE_LIMIT_PER_MIN = 150;
-const UPLOAD_LIMIT_PER_MIN = 40;
-
-type RateBucket = { count: number; resetAt: number };
-const rateBuckets = new Map<string, RateBucket>();
 
 function extractOrigin(raw: string | undefined): string | null {
   if (!raw) return null;
@@ -23,13 +12,6 @@ function extractOrigin(raw: string | undefined): string | null {
     return new URL(raw).origin;
   } catch {
     return null;
-  }
-}
-
-function pruneExpiredBuckets(now: number) {
-  if (rateBuckets.size < 250) return;
-  for (const [k, bucket] of rateBuckets) {
-    if (bucket.resetAt <= now) rateBuckets.delete(k);
   }
 }
 
@@ -89,27 +71,16 @@ export const adminBodyLimit = createMiddleware<AppEnv>(async (c, next) => {
   await next();
 });
 
-/** Sliding per-minute write rate limiter scoped per admin user inside the Worker isolate. */
+/** Distributed sliding-window write rate limiter scoped per admin user. */
 export const adminRateLimit = createMiddleware<AppEnv>(async (c, next) => {
   if (MUTATING_METHODS.has(c.req.method)) {
-    const now = Date.now();
-    pruneExpiredBuckets(now);
-
     const userId = c.var.user?.id ?? "anonymous";
     const isUpload = c.req.path.endsWith("/media/upload");
-    const bucketKey = `${userId}:${isUpload ? "upload" : "write"}`;
-    const limit = isUpload ? UPLOAD_LIMIT_PER_MIN : WRITE_LIMIT_PER_MIN;
-
-    const current = rateBuckets.get(bucketKey);
-    if (!current || current.resetAt <= now) {
-      rateBuckets.set(bucketKey, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    } else if (current.count >= limit) {
-      const retryAfterSec = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
-      c.header("Retry-After", String(retryAfterSec));
-      throw new TooManyRequestsError();
-    } else {
-      current.count += 1;
-    }
+    await c.var.services.rateLimiter.enforce(
+      c,
+      isUpload ? "adminUpload" : "adminWrite",
+      userId,
+    );
   }
 
   await next();

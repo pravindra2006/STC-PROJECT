@@ -1,1 +1,0 @@
-export { SgcSeeWhyModal } from "./SgcSeeWhyModal";

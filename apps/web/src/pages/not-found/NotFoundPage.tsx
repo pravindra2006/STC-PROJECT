@@ -11,7 +11,7 @@ export default function NotFoundPage() {
         color: "var(--ink-light)",
       }}
     >
-      <Seo title="Page not found" />
+      <Seo title="Page not found" noIndex />
       <h1
         style={{
           fontFamily: "var(--font-display)",
@@ -30,7 +30,7 @@ export default function NotFoundPage() {
             textUnderlineOffset: "4px",
           }}
         >
-          Return to Sadhna.co
+          Return to STC
         </Link>
       </p>
     </section>

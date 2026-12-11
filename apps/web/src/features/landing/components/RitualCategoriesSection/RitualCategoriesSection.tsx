@@ -44,12 +44,12 @@ export function RitualCategoriesSection({
       <div className={base["sdl-w"]}>
         <div className={base["sdl-head"]}>
           <div className={base["sdl-head__t"]}>
-            <p className={base["sdl-eb"]}>
-              {section?.eyebrow ?? "Shop by ritual"}
-            </p>
-            <h2 className={base["sdl-h"]}>
-              {section?.title ?? "Everything your pooja asks for"}
-            </h2>
+            {section?.eyebrow ? (
+              <p className={base["sdl-eb"]}>{section.eyebrow}</p>
+            ) : null}
+            {section?.title ? (
+              <h2 className={base["sdl-h"]}>{section.title}</h2>
+            ) : null}
           </div>
           <StoreLink className={base["sdl-link"]} href="/collections">
             Shop all

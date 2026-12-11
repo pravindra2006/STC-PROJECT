@@ -1879,7 +1879,7 @@ async function seedAllCatalogProducts(db: Database, maps: IdMaps) {
 
   await upsertCategorySeeWhy("incense-sticks", {
     title: "Why ₹599 for 100 sticks?",
-    heading: "What goes into every Sadhna stick",
+    heading: "What goes into every STC stick",
     subline: "Zero bamboo core, zero charcoal, sun-dried by hand with IFRA oils.",
     checks: [...D.incense.stickBenefits],
     benefitsHeading: "Inside the refill pack",
@@ -1904,7 +1904,7 @@ async function seedAllCatalogProducts(db: Database, maps: IdMaps) {
   });
 
   await upsertCategorySeeWhy("charcoal-free-dhoop-cones", {
-    title: "Why Sadhna dhoop cones cost ₹399",
+    title: "Why STC dhoop cones cost ₹399",
     heading: "Pure botanical resins, zero coal",
     subline: "Hand-shaped charcoal-free cones that leave gentle fragrant ash.",
     checks: ["No coal dust", "IFRA compliant essential oils", "Free cone stand inside every box"],
@@ -2248,12 +2248,17 @@ async function seedHomeAndExtraPages(db: Database, maps: IdMaps) {
     create: {
       pageKey: "home",
       title: "Home",
-      seoTitle: "Sadhna.co – Sadhna.co™",
+      seoTitle: "STC – STC™",
       seoDescription:
-        "Offer only what is pure. Bambooless incense, charcoal-free dhoop cones, handmade havan cups, and alcohol-free attar & body perfume from Sadhna.co.",
+        "Offer only what is pure. Bambooless incense, charcoal-free dhoop cones, handmade havan cups, and alcohol-free attar & body perfume from STC.",
       exactTitle: true,
     },
-    update: { isActive: true },
+    update: {
+      seoTitle: "STC – STC™",
+      seoDescription:
+        "Offer only what is pure. Bambooless incense, charcoal-free dhoop cones, handmade havan cups, and alcohol-free attar & body perfume from STC.",
+      isActive: true,
+    },
   });
 
   async function upsertSection(
@@ -2558,14 +2563,19 @@ async function seedHomeAndExtraPages(db: Database, maps: IdMaps) {
     create: {
       pageKey: "collections",
       title: "Collections",
-      seoTitle: "Collections – Sadhna.co™",
-      seoDescription: "Explore all Sadhna collections — incense, havan cups, dhoop cones, attar sprays, perfumes & gift boxes.",
+      seoTitle: "Collections – STC™",
+      seoDescription: "Explore all STC collections — incense, havan cups, dhoop cones, attar sprays, perfumes & gift boxes.",
       heading: "Collections",
       subtitle: "Bambooless incense, dhoop, havan cups & fine fragrances",
       itemsPerPage: 12,
       isActive: true,
     },
-    update: { itemsPerPage: 12, isActive: true },
+    update: {
+      seoTitle: "Collections – STC™",
+      seoDescription: "Explore all STC collections — incense, havan cups, dhoop cones, attar sprays, perfumes & gift boxes.",
+      itemsPerPage: 12,
+      isActive: true,
+    },
   });
 
   // Seed Gallery Photo Sections on Category Pages so REORDER_PHOTOS & SGC UGC Photos live in Postgres!
@@ -2662,6 +2672,53 @@ async function seedHomeAndExtraPages(db: Database, maps: IdMaps) {
       quote: r.quote,
     })),
   );
+
+  // Cart Drawer Empty-State Copy (DB-managed so frontend holds zero hardcoded strings)
+  const cartPage = await db.pageConfig.upsert({
+    where: { pageKey: "cart" },
+    create: {
+      pageKey: "cart",
+      title: "Your Bag",
+      seoTitle: "Your Bag – STC™",
+      seoDescription: "Your STC sacred essentials bag.",
+      heading: "Your Bag",
+      isActive: true,
+    },
+    update: {
+      seoTitle: "Your Bag – STC™",
+      seoDescription: "Your STC sacred essentials bag.",
+      isActive: true,
+    },
+  });
+  const cartEmptySec = await db.pageSection.upsert({
+    where: { pageId_sectionKey: { pageId: cartPage.id, sectionKey: "cart_empty" } },
+    create: {
+      pageId: cartPage.id,
+      sectionKey: "cart_empty",
+      sectionType: PageSectionType.CART_EMPTY,
+      title: "Your bag is empty.",
+      subtitle: "Pick a sacred scent to begin your daily ritual.",
+      sortOrder: 0,
+      isActive: true,
+    },
+    update: {
+      sectionType: PageSectionType.CART_EMPTY,
+      title: "Your bag is empty.",
+      subtitle: "Pick a sacred scent to begin your daily ritual.",
+      isActive: true,
+    },
+  });
+  await db.actionButton.deleteMany({ where: { sectionId: cartEmptySec.id } });
+  await db.actionButton.create({
+    data: {
+      sectionId: cartEmptySec.id,
+      label: "Shop Incense Sticks",
+      href: "/collections/incense-sticks",
+      variant: ButtonVariant.PRIMARY,
+      actionType: ButtonActionType.NAVIGATE,
+      sortOrder: 0,
+    },
+  });
 }
 
 async function seedOffersComplete(db: Database, maps: IdMaps) {
@@ -2697,12 +2754,13 @@ async function seedOffersComplete(db: Database, maps: IdMaps) {
       valueSummaryHeading: "What is inside this ₹1,099 box",
       valueSummaryFootnote: "Ships in 24h · Prepaid free delivery",
       ctaLabel: "Add 3-pack box to bag · ₹1,099",
-      seoTitle: "Any 3 Refill Packs for ₹1,099 + Free Attar Spray – Sadhna.co",
+      seoTitle: "Any 3 Refill Packs for ₹1,099 + Free Attar Spray – STC",
       seoDescription: "Pick any 3 bambooless 100-stick refill packs for ₹1,099 and get Chandan Attar Spray & 2 stands free.",
       isActive: true,
       sortOrder: 0,
     },
     update: {
+      seoTitle: "Any 3 Refill Packs for ₹1,099 + Free Attar Spray – STC",
       offerPrice: D.offer999.config.price,
       compareAtPrice: D.offer999.config.compareAtPrice,
       heroImageUrl: D.offer999.config.heroImage,

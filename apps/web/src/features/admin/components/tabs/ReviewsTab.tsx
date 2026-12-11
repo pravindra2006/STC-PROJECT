@@ -234,7 +234,7 @@ export function ReviewsTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
         steps={[
           "Pick human-friendly locations like 'Homepage Customer Voices' or 'Product Page Reviews'.",
           "Link the matching Product, Category, or Offer when scoping a review cleanly.",
-          "Inspect the real Sadhna quote card live preview below while editing.",
+          "Inspect the real STC quote card live preview below while editing.",
         ]}
       />
 

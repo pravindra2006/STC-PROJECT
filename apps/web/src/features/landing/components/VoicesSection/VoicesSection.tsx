@@ -44,18 +44,24 @@ export function TestimonialQuoteCard({
 
 export function VoicesSection({
   testimonials = [],
-  eyebrow = "In their words",
-  featuredQuote = "“Home feels like a temple.”",
-  featuredQuoteAuthor = "MohanaVamsi, verified buyer",
-  backgroundImageUrl = "/assets/landing/sd-home-mandir.png",
+  eyebrow,
+  featuredQuote,
+  featuredQuoteAuthor,
+  backgroundImageUrl,
+  happyCustomersLabel,
+  repeatCustomersLabel,
 }: {
   testimonials?: readonly TestimonialCardProps[];
   eyebrow?: string;
   featuredQuote?: string;
   featuredQuoteAuthor?: string;
   backgroundImageUrl?: string;
+  happyCustomersLabel?: string | null;
+  repeatCustomersLabel?: string | null;
 } = {}) {
-  const bgUrl = resolveDisplayMediaUrl(backgroundImageUrl, "pages", "home");
+  const bgUrl = backgroundImageUrl
+    ? resolveDisplayMediaUrl(backgroundImageUrl, "pages", "home")
+    : "";
 
   return (
     <section className={clsx(base.sdl, styles.voices, base.belowFold)}>
@@ -77,20 +83,32 @@ export function VoicesSection({
       <div className={clsx(base["sdl-w"], styles.wrap)}>
         <div className={base["sdl-head"]}>
           <div className={base["sdl-head__t"]}>
-            <p className={base["sdl-eb"]}>{eyebrow}</p>
-            <h2 className={base["sdl-h"]}>{featuredQuote}</h2>
-            <span className={base["sdl-note"]}>{featuredQuoteAuthor}</span>
+            {eyebrow ? <p className={base["sdl-eb"]}>{eyebrow}</p> : null}
+            {featuredQuote ? <h2 className={base["sdl-h"]}>{featuredQuote}</h2> : null}
+            {featuredQuoteAuthor ? (
+              <span className={base["sdl-note"]}>{featuredQuoteAuthor}</span>
+            ) : null}
           </div>
-          <div className={styles.stats}>
-            <div>
-              <span className={clsx(base["sdl-d"], styles.statNum)}>5 lakh+</span>
-              <span className={styles.statLbl}>happy customers</span>
+          {(happyCustomersLabel || repeatCustomersLabel) ? (
+            <div className={styles.stats}>
+              {happyCustomersLabel ? (
+                <div>
+                  <span className={clsx(base["sdl-d"], styles.statNum)}>
+                    {happyCustomersLabel}
+                  </span>
+                  <span className={styles.statLbl}>happy customers</span>
+                </div>
+              ) : null}
+              {repeatCustomersLabel ? (
+                <div>
+                  <span className={clsx(base["sdl-d"], styles.statNum)}>
+                    {repeatCustomersLabel}
+                  </span>
+                  <span className={styles.statLbl}>bought more than once</span>
+                </div>
+              ) : null}
             </div>
-            <div>
-              <span className={clsx(base["sdl-d"], styles.statNum)}>55,000+</span>
-              <span className={styles.statLbl}>bought more than once</span>
-            </div>
-          </div>
+          ) : null}
         </div>
 
         <div className={styles.quotes}>

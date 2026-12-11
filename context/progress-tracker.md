@@ -2,9 +2,32 @@
 
 ## Current phase
 
-**Phase 6 — Structured Reviews System, Visual Shimmer Skeletons & Full UI State Validation (`dev` branch)** ✅ (2026-12-11)
+**Phase 7 — Architecture Modularization, STC Rebrand, SEO, Resilient Redis Caching & Progressive Loading (`dev` branch)** ✅ (2026-12-11)
 
 ## Done
+
+- **Phase 7 — Codified Standards & Architecture (`AGENTS.md`, `CLAUDE.md`, `context/architecture.md`, `context/code-standards.md`, `context/ui-context.md`, `context/ai-workflow-rules.md`)**:
+  - Codified **Library-First ("Build vs. Adopt for Future Scale")**, **Zero Duplication & Dead-Code Hygiene**, **DB Sole Source of Truth (zero hardcoded `DEFAULT_*` fallback data)**, **Strict Determinism (zero `Math.random()`, deterministic `orderBy` tie-breakers, FNV-1a hash TTL jitter)**, **STC Brand Identity**, and **Resilient Caching & Progressive Loading** rules across all agent context files.
+- **Phase 7 — Local Docker Infrastructure & Proven Libraries (`docker-compose.yml`, `apps/backend/.dev.vars.example`, `packages/db`, `apps/web`)**:
+  - Added `redis:7-alpine` (`:6379`) and `ghcr.io/hiett/serverless-redis-http` (`:8079`) alongside `postgres:17-alpine` (`:5432`) and `local-neon-http-proxy` (`:4444`) in `docker-compose.yml` for consistent multi-session local Redis + Postgres development.
+  - Adopted `@upstash/ratelimit`, `@radix-ui/react-dialog`, `react-intersection-observer`, `browser-image-compression`, `vite-plugin-compression2`, and `hono/etag`.
+- **Phase 7 — Backend Resilience, Compression & Progressive Storefront API (`apps/backend`, `packages/shared`)**:
+  - Upgraded `apps/backend/src/lib/cache.ts` with deterministic FNV-1a TTL jitter (avalanche prevention), per-isolate `inFlight` coalescing, distributed Redis `SET NX EX` lock + owner-checked Lua `EVAL` unlock (`acquireDistributedLock` / `releaseDistributedLock`, stampede prevention), and deterministic poll backoff for lock waiters.
+  - Replaced hand-rolled per-IP rate limiting in `rate-limit.ts` with `@upstash/ratelimit` (Redis-backed across isolates when Redis is configured, deterministic fixed-window fallback locally).
+  - Enabled `etag({ weak: true })` (`304 Not Modified`) while relying on Cloudflare Workers / `workerd` native HTTP gzip/br compression (avoiding `hono/compress` double-compression); added deterministic `orderBy` tie-breakers and shared pure formatters (`formatInr`, `formatDate`, `formatDateTime`, `getDeliveryEstimate`) in `packages/shared`.
+  - Added progressive storefront endpoints & Zod schemas: `GET /api/storefront/home?band=above|all`, `GET /api/storefront/home/sections?keys=...`, `GET /api/storefront/collections?page=&limit=`, `GET /api/storefront/categories/:slug?part=core|all` + `/secondary`, and `GET /api/storefront/products/:slug?part=core|all` + `/secondary`.
+- **Phase 7 — STC Rebrand, Favicons, OpenGraph & SEO (`apps/web`, `packages/db/prisma/seed*.ts`)**:
+  - Replaced all legacy `sadhna.co` brand copy, logos, CSS identifiers (`sd-*`, `sgd-*`), loading placeholders, and seed metadata with **STC** (keeping traditional Sanskrit ritual terms such as `bhairav-sadhna`, `ganesha-sadhna`, and `devi-sadhna`).
+  - Added STC vector brand logos (`apps/web/public/assets/brand/stc-{lockup,emblem,emblem-line,tagline,footer-logo}.svg`), OpenGraph JPEG (`stc-og.jpg`, `1200×630`), PWA icons (`favicon.svg`, `apple-touch-icon.png`, `icon-512.png`, `site.webmanifest`), updated `robots.txt` / `index.html`, and extended `<Seo>` with full OpenGraph, Twitter summary cards, canonical URLs, and JSON-LD structured data.
+  - Updated `packages/db/prisma/seed.ts`, `seed-storefront.ts`, and `seed-data.ts` (including `"cart"` `PageConfig` + `cart_empty` DB section and `upsert` `.update` blocks) and re-seeded Postgres.
+- **Phase 7 — Frontend Modularization, Zero Static Fallbacks & Dead Code Removal (`apps/web`)**:
+  - Removed obsolete/unused modules (`components/ui/Button/`, `components/ui/index.ts`, `features/health/`, `CollectionsPagination`, and 20 duplicated `features/incense/components/*` + `features/sgc-collection/components/*` subfolders) and consolidated catalog UI + CSS modules into `features/catalog/*` (`CatalogHero`, `CatalogFilterBar`, `CatalogMarquee`, `CatalogComparisonSection`, `CatalogGallerySection`, `CatalogReviewsSection`, `CatalogFaqSection`, `CatalogStickyBar`, `CatalogFinderSection`, `CatalogOfferBanner`, `CatalogSeeWhyModal`).
+  - Built accessible shared `ModalDialog` (`@radix-ui/react-dialog`) replacing custom modal/drawer overlays across `AdminDialog`, `ReviewPhotoDialog`, `CartDrawer`, `SearchDialog`, `MobileMenuDrawer`, `BoxBuilderDialog`, `SeeWhyDialog`, and `PdpSeeWhyModal`.
+  - Extracted shared hooks/utilities (`useMediaQuery`, `useScrolledPast`, `ViewportLazy`, `image-compression.ts` using `browser-image-compression`, shared `admin/utils/slug.ts`) and eliminated hardcoded storefront fallbacks across shell, headers/footers, cart empty state, landing sections, and catalog views.
+- **Phase 7 — Scroll-Driven Lazy Loading, Request Compaction, Load Priority & Vite Build Optimization (`apps/web`)**:
+  - Implemented `ViewportLazy` (`react-intersection-observer` with `rootMargin: "450px 0px"`–`"500px 0px"`), `StoreSectionBandSkeleton`, `React.lazy` section chunks, `useInfiniteStorefrontCollections`, split `Core` + `Secondary` TanStack queries (`useStorefrontCategoryCore`/`Secondary`, `useStorefrontProductCore`/`Secondary`), and `16 ms` home section batching (`fetchBatchedHomeSection` → `/storefront/home/sections?keys=...`).
+  - Enforced LCP load priorities (`fetchPriority="high"` + `loading="eager"` reserved for above-the-fold hero & primary PDP image; `loading="lazy"` + `fetchPriority="low"` below the fold).
+  - Configured `vite.config.ts` with `vite-plugin-compression2` (`.gz` + `.br` output) and Vite 8 `manualChunks(id)` vendor chunk splitting (`vendor-react`, `vendor-query`, `vendor-radix`, `vendor-shared`).
 
 - **UI State & Input Validation Standard (`AGENTS.md`, `CLAUDE.md`, `context/ai-workflow-rules.md`, `context/ui-context.md`)**: codified mandatory state enumeration prior to UI changes (visual shimmer skeletons replacing raw `"Loading..."` strings, empty, populated, valid/invalid, near-limit/exceeded, upload lifecycle, rate-limit, and normal vs. exaggerated state prominence hierarchy).
 - **Structured Customer Reviews System (End-to-End)**:

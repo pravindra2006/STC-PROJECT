@@ -1,0 +1,138 @@
+.section {
+  padding: 40px 12px 0;
+  position: relative;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
+.section h2 {
+  text-align: center;
+  font: 400 24px / 30px var(--font-serif);
+  color: var(--inc-ink);
+  margin: 0 0 16px;
+}
+
+.section details {
+  border-top: 1px solid var(--inc-border-gold-strong);
+  padding: 0;
+}
+
+.section details[open] {
+  padding-bottom: 16px;
+}
+
+.section summary {
+  font-weight: 600;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.section summary::-webkit-details-marker {
+  display: none;
+}
+
+.section summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: 0 6px 4px 0;
+  border: solid var(--inc-brand-gold);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.section details[open] summary::after {
+  transform: rotate(-135deg);
+  margin: 4px 6px 0 0;
+}
+
+.section details p {
+  margin: 6px 0 0;
+}
+
+@media (min-width: 750px) {
+  .section {
+    max-width: 820px;
+    margin-inline: auto;
+    padding-top: 64px;
+  }
+
+  .section h2 {
+    font-size: 30px;
+    line-height: 38px;
+    margin-bottom: 24px;
+  }
+}
+
+@media (min-width: 990px) {
+  .section {
+    width: auto;
+    max-width: calc(var(--storefront-max) + 2 * var(--storefront-pad));
+    margin: 0 auto;
+    padding: 96px var(--storefront-pad) 96px;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--storefront-gutter);
+    align-items: start;
+  }
+
+  .section::before {
+    content: "";
+    grid-column: 1 / -1;
+    display: block;
+    width: 100%;
+    height: 31px;
+    margin: 0 auto 40px;
+    max-width: 420px;
+    background:
+      linear-gradient(var(--inc-line-2), var(--inc-line-2)) left center / calc(50% - 37px) 1px
+        no-repeat,
+      linear-gradient(var(--inc-line-2), var(--inc-line-2)) right center / calc(50% - 37px) 1px
+        no-repeat;
+  }
+
+  .section::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 96px;
+    width: 30px;
+    height: 31px;
+    margin-left: -15px;
+    background: var(--inc-brand);
+    -webkit-mask: url("/assets/brand/stc-emblem.svg") center / contain no-repeat;
+    mask: url("/assets/brand/stc-emblem.svg") center / contain no-repeat;
+  }
+
+  .section h2 {
+    grid-column: 1 / 5;
+    grid-row: 2 / span 30;
+    text-align: left;
+    margin: 0;
+    position: sticky;
+    top: 110px;
+    font: 400 34px / 1.2 var(--font-serif);
+    color: var(--inc-ink);
+  }
+
+  .section details {
+    grid-column: 6 / 13;
+    border-color: var(--inc-line);
+  }
+
+  .section summary {
+    font: 600 16px / 1.4 var(--font-ui);
+    color: var(--inc-ink);
+  }
+
+  .section details p {
+    max-width: 62ch;
+    color: var(--inc-ink-2);
+  }
+}

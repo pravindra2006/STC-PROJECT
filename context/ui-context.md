@@ -2,11 +2,18 @@
 
 Brand palette, typography, tokens, and component conventions aligned with `apps/web/src/styles/tokens.css`.
 
+## Brand Identity — STC
+
+- Storefront & admin brand identity is **STC** across all visible UI, brand lockups/emblems (`/assets/brand/stc-*.svg` / `.png`), favicons (`/favicon.svg`, `/apple-touch-icon.png`), OpenGraph preview (`/assets/brand/stc-og.png`), web manifest (`/site.webmanifest`), and CSS keyframes (`stcShimmer`, `stcStatePop`, `stcMarquee`).
+- Never retain legacy `sadhna.co` branding in UI copy, placeholders, assets, or metadata.
+
 ## Styling model
 
 - **Tokens** (`styles/tokens.css`) hold all raw palette colors, font families, type scale, spacing, radii, shadows, motion curves, and container widths.
 - **Fonts** (`styles/fonts.css`) self-host local `@font-face` declarations from `/assets/fonts/*` with `font-display: swap`.
-- **Components** style themselves with a co-located `Component.module.css` consuming `var(--token)` values.
+- **Shared Modules & Zero CSS Duplication:**
+  - Reusable storefront catalog sections live once in `src/features/catalog/` with one canonical `*.module.css` per section (never duplicate identical/near-identical CSS modules across routes).
+  - Accessible modal/sheet overlays share `src/components/ui/ModalDialog/` (`@radix-ui/react-dialog`) and shared modal overlay/sheet keyframes.
 - **Global CSS** is limited to `fonts.css`, `tokens.css`, `base.css` (reset/element defaults), and `utilities.css` (`.container`, `.visually-hidden`).
 - Class composition with `clsx`.
 
@@ -25,25 +32,28 @@ Brand palette, typography, tokens, and component conventions aligned with `apps/
 
 ## Component conventions
 
-- `components/ui/<Name>/{Name.tsx, Name.module.css, index.ts}`; props extend the native element's props.
-- Buttons: `variant` = `primary | secondary | ghost`, `size` = `sm | md | lg`.
+- `components/ui/<Name>/{Name.tsx, Name.module.css, index.ts}`; props extend the native element's props where applicable.
 - Missing media (`resolveMediaUrl` returned `""`): render a `var(--color-bg-alt)` placeholder block, never a fake image.
-- Icons: inline SVG components (16 / 24 / 40 px). No icon fonts.
+- Icons: inline SVG components (16 / 24 / 40 px) in `src/components/icons/` (and storefront SVG icons in `features/storefront/components/Icons.tsx`). No icon fonts.
 
-## Performance & motion rules
+## Performance, Viewport Lazy Loading & Load Priority rules
 
 1. Wrap all `:hover` styles in `@media (hover: hover) and (pointer: fine)` so touch devices avoid sticky hover states.
 2. Animate `transform` and `opacity` only on continuous or transition animations; avoid animating `box-shadow` or layout properties.
-3. Pause decorative marquee animations automatically when scrolled offscreen via `IntersectionObserver`, and disable infinite animations when `prefers-reduced-motion: reduce` is active.
+3. Pause decorative marquee animations automatically when scrolled offscreen via `react-intersection-observer`, and disable infinite animations when `prefers-reduced-motion: reduce` is active.
 4. Keep `will-change` scoped to actively animating/dragging layers rather than permanent cards to conserve GPU VRAM.
-5. Apply `content-visibility: auto` with `contain-intrinsic-size` on below-the-fold sections and `loading="lazy"` + `decoding="async"` on below-the-fold images; keep `fetchPriority="high"` and `loading="eager"` only on the hero media.
-6. Keep heavy overlays (mega-menu backdrops, mobile drawer, search dialog, cart drawer) unmounted or hidden without active `backdrop-filter` layers when closed.
+5. **Load Priority & Below-Fold Deferred Loading:**
+   - Only the single above-the-fold hero visual uses `fetchPriority="high"`, `loading="eager"`, `decoding="sync"`.
+   - Below-the-fold sections sit behind `<ViewportLazy>` (`rootMargin: "450px 0px"`–`"500px 0px"`) with layout-matched skeleton fallbacks, triggering both `React.lazy` JS chunk fetch and API data fetch only as the user scrolls within viewport + buffer.
+   - Below-the-fold images use `loading="lazy"`, `decoding="async"`, `fetchPriority="low"`, and `content-visibility: auto` with `contain-intrinsic-size` on section containers.
+6. Keep heavy overlays (mega-menu backdrops, mobile drawer, search dialog, cart drawer, modals) unmounted when closed via `@radix-ui/react-dialog` and without active `backdrop-filter` layers when closed.
 
 ## Accessibility
 
 - Semantic landmarks (`header`, `nav`, `main`, `footer`), one `h1` per page.
 - Visible `:focus-visible` outline (`2px solid` gold/brand accent). Interactive elements are real `<button>`/`<a>`.
 - Status/loading regions use `role="status"` or `aria-live="polite"`.
+- Modals and drawers provide focus trapping, Escape dismissal, backdrop click dismissal, and scroll lock via `@radix-ui/react-dialog`.
 
 ## Mandatory UI & Validation States
 

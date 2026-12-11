@@ -1,1 +1,0 @@
-export { SgcFilterBar } from "./SgcFilterBar";

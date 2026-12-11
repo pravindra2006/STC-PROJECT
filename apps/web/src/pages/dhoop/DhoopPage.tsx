@@ -4,7 +4,7 @@ export default function DhoopPage() {
   return (
     <SgcCategoryPage
       slug="charcoal-free-dhoop-cones"
-      fallbackTitle="Charcoal-Free Dhoop Cones – Sadhna.co™"
+      fallbackTitle="Charcoal-Free Dhoop Cones – STC™"
     />
   );
 }

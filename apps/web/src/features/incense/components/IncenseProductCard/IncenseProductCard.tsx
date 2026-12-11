@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { StoreLink } from "@/features/storefront";
 import type { IncensePackVariant, IncenseProduct, ScentName } from "../../types";
 import styles from "./IncenseProductCard.module.css";
@@ -19,7 +19,7 @@ interface IncenseProductCardProps {
   className?: string;
   boxSelection?: BoxSelectionProps;
   articleRef?: (el: HTMLElement | null) => void;
-  firstAtcRef?: RefObject<HTMLButtonElement | null>;
+  firstAtcRef?: Ref<HTMLButtonElement>;
   onOpenReviews: (scent: ScentName) => void;
   onOpenSeeWhy: (product: IncenseProduct, pack: IncensePackVariant) => void;
   onOpenBoxBuilder?: (scent: ScentName) => void;

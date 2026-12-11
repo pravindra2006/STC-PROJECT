@@ -2,6 +2,7 @@ import clsx from "clsx";
 import type { MouseEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
+import { ModalDialog, ModalDialogClose } from "@/components/ui/ModalDialog";
 import { useUiStore } from "@/stores/ui.store";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useStorefrontShell } from "../../api";
@@ -41,20 +42,19 @@ export function MobileMenuDrawer() {
     .flatMap((g) => g.columns)
     .filter((c) => c.kind === "MOBILE_POOJA_CHIPS")
     .flatMap((c) => c.links);
-  const primaryOfferHref =
-    settings?.primaryOfferUrl ?? "/pages/999-combo-free-chandan-attar-spray";
-  const whatsappUrl = settings?.whatsappUrl ?? "#";
-  const trackUrl = settings?.whatsappTrackUrl ?? "#";
+  const primaryOfferHref = settings?.primaryOfferUrl ?? "";
+  const whatsappUrl = settings?.whatsappUrl ?? "";
+  const trackUrl = settings?.whatsappTrackUrl ?? "";
   const accountUrl = settings?.accountUrl ?? "/account";
-  const supportEmailRaw = settings?.supportEmail ?? "support@sadhna.co";
-  const supportEmailHref = supportEmailRaw.startsWith("mailto:")
-    ? supportEmailRaw
-    : `mailto:${supportEmailRaw}`;
-  const headerLogoUrl = resolveDisplayMediaUrl(
-    settings?.headerLogoUrl ?? "/assets/brand/sgd-lockup.webp",
-    "settings",
-    "default",
-  );
+  const supportEmailRaw = settings?.supportEmail ?? "";
+  const supportEmailHref = supportEmailRaw
+    ? supportEmailRaw.startsWith("mailto:")
+      ? supportEmailRaw
+      : `mailto:${supportEmailRaw}`
+    : "";
+  const headerLogoUrl = settings?.headerLogoUrl
+    ? resolveDisplayMediaUrl(settings.headerLogoUrl, "settings", "default")
+    : "";
 
   const handleClose = () => {
     setActiveSub(null);
@@ -70,25 +70,10 @@ export function MobileMenuDrawer() {
   };
 
   useEffect(() => {
-    if (!isNavOpen) {
-      document.documentElement.style.overflow = "";
-      return;
+    if (isNavOpen && l1Ref.current) {
+      l1Ref.current.scrollTop = 0;
     }
-    document.documentElement.style.overflow = "hidden";
-    if (l1Ref.current) l1Ref.current.scrollTop = 0;
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setActiveSub(null);
-        closeNav();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.documentElement.style.overflow = "";
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [isNavOpen, closeNav]);
+  }, [isNavOpen]);
 
   useEffect(() => {
     if (activeSub && l2Ref.current) {
@@ -101,51 +86,58 @@ export function MobileMenuDrawer() {
     : null;
 
   return (
-    <div
-      className={clsx(styles.dialog, isNavOpen && styles.in)}
-      role="dialog"
-      aria-modal={isNavOpen ? "true" : undefined}
-      aria-hidden={!isNavOpen}
-      aria-label="Menu"
-      inert={!isNavOpen}
+    <ModalDialog
+      open={isNavOpen}
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
+      title="Menu"
+      variant="custom"
+      overlayClassName={styles.backdrop}
+      contentClassName={clsx(styles.dialog, styles.in)}
     >
-      <div className={styles.backdrop} onClick={handleClose} aria-hidden="true" />
-
       <div className={clsx(styles.scr, activeSub && styles.hasSub)}>
         <div ref={l1Ref} className={clsx(styles.panel, styles.l1)}>
           <div className={styles.hd}>
             <StoreLink
               href="/"
-              aria-label="Sadhna.co home"
+              aria-label={settings?.brandName ? `${settings.brandName} home` : "Home"}
               className={styles.logoLink}
               onClick={handleLogoClick}
             >
-              <img
-                className={styles.logoImg}
-                src={headerLogoUrl}
-                alt={settings?.brandName ?? "Sadhna.co"}
-                width={150}
-                height={30}
-              />
+              {headerLogoUrl ? (
+                <img
+                  className={styles.logoImg}
+                  src={headerLogoUrl}
+                  alt={settings?.brandName ?? "STC"}
+                  width={150}
+                  height={30}
+                />
+              ) : null}
             </StoreLink>
-            <button
-              type="button"
-              className={styles.closeBtn}
-              aria-label="Close menu"
-              onClick={handleClose}
-            >
-              <CloseIcon />
-            </button>
+            <ModalDialogClose asChild>
+              <button
+                type="button"
+                className={styles.closeBtn}
+                aria-label="Close menu"
+              >
+                <CloseIcon />
+              </button>
+            </ModalDialogClose>
           </div>
 
-          <div className={styles.mtop}>
-            <div className={styles.sanskrit} lang="sa">
-              {settings?.sanskritMotto ?? "शुद्धं समर्पयामि।"}
+          {(settings?.sanskritMotto || settings?.mottoTranslation) ? (
+            <div className={styles.mtop}>
+              {settings.sanskritMotto ? (
+                <div className={styles.sanskrit} lang="sa">
+                  {settings.sanskritMotto}
+                </div>
+              ) : null}
+              {settings.mottoTranslation ? (
+                <div className={styles.quote}>{settings.mottoTranslation}</div>
+              ) : null}
             </div>
-            <div className={styles.quote}>
-              {settings?.mottoTranslation ?? "Śuddhaṁ Samarpayāmi · “I offer that which is pure.”"}
-            </div>
-          </div>
+          ) : null}
 
           <button
             type="button"
@@ -156,29 +148,43 @@ export function MobileMenuDrawer() {
             }}
           >
             <SearchIcon />
-            {settings?.searchPlaceholder ?? "Search Chandan, havan cups, gifts…"}
+            {settings?.searchPlaceholder ?? ""}
           </button>
 
-          <div className={styles.heroStat}>
-            <div>
-              <b>{settings?.happyCustomersLabel ?? "5 lakh+"}</b>
-              <span className={styles.heroStatLabel}>
-                happy customers ·{" "}
-                <span className={styles.hi} lang="hi">
-                  खुश ग्राहक
+          {settings?.happyCustomersLabel ? (
+            <div className={styles.heroStat}>
+              <div>
+                <b>{settings.happyCustomersLabel}</b>
+                <span className={styles.heroStatLabel}>
+                  happy customers ·{" "}
+                  <span className={styles.hi} lang="hi">
+                    खुश ग्राहक
+                  </span>
                 </span>
-              </span>
+              </div>
             </div>
-          </div>
+          ) : null}
 
-          <div className={styles.trust}>
-            <span>{settings?.prepaidShippingLabel ?? "Free delivery on prepaid"}</span>
-            <span>{settings?.codShippingLabel ?? "Cash on delivery"}</span>
-            <span>
-              {settings?.shipsInLabel ?? "Ships in 24 hours"} ·{" "}
-              {settings?.deliveryWindowLabel ?? "Delivered in 3–4 days"}
-            </span>
-          </div>
+          {(settings?.prepaidShippingLabel ||
+            settings?.codShippingLabel ||
+            settings?.shipsInLabel ||
+            settings?.deliveryWindowLabel) ? (
+            <div className={styles.trust}>
+              {settings.prepaidShippingLabel ? (
+                <span>{settings.prepaidShippingLabel}</span>
+              ) : null}
+              {settings.codShippingLabel ? (
+                <span>{settings.codShippingLabel}</span>
+              ) : null}
+              {(settings.shipsInLabel || settings.deliveryWindowLabel) ? (
+                <span>
+                  {[settings.shipsInLabel, settings.deliveryWindowLabel]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className={styles.label}>
             Shop by type
@@ -554,6 +560,6 @@ export function MobileMenuDrawer() {
           </div>
         ) : null}
       </div>
-    </div>
+    </ModalDialog>
   );
 }

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { APP_LOCALE, STOREFRONT_REVIEW_LIMITS } from "@repo/shared";
+import { formatInr, STOREFRONT_REVIEW_LIMITS } from "@repo/shared";
+import { ModalDialog } from "@/components/ui/ModalDialog";
 import {
   SearchDialogRowsSkeleton,
   StateBanner,
@@ -11,10 +12,6 @@ import { useStorefrontSearch, useStorefrontShell } from "../../api";
 import { ArrowRightIcon, BackArrowIcon, CloseIcon, SearchIcon } from "../Icons";
 import { StoreLink } from "../StoreLink";
 import styles from "./SearchDialog.module.css";
-
-function formatInr(amount: number) {
-  return `₹${amount.toLocaleString(APP_LOCALE, { maximumFractionDigits: 2 })}`;
-}
 
 function HighlightMatch({ text, query }: { text: string; query: string }) {
   const q = query.trim();
@@ -43,18 +40,9 @@ export function SearchDialog() {
 
   useEffect(() => {
     if (!isSearchOpen) return;
-    document.documentElement.style.overflow = "hidden";
     const t = window.setTimeout(() => inputRef.current?.focus(), 20);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeSearch();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      window.clearTimeout(t);
-      document.documentElement.style.overflow = "";
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [isSearchOpen, closeSearch]);
+    return () => window.clearTimeout(t);
+  }, [isSearchOpen]);
 
   const navigate = useNavigate();
   const trimmed = query.trim();
@@ -70,8 +58,7 @@ export function SearchDialog() {
   } = useStorefrontSearch(trimmed, isSearchOpen && !isOverLimit);
 
   const popularTerms = shell?.settings.popularSearchTerms ?? [];
-  const placeholder =
-    shell?.settings.searchPlaceholder ?? "Search Chandan, havan cups, gifts…";
+  const placeholder = shell?.settings.searchPlaceholder ?? "";
 
   const matchingCollections = trimmed
     ? [
@@ -107,7 +94,16 @@ export function SearchDialog() {
     matchingProducts.length === 0;
 
   return (
-    <div className={styles.dialog} role="dialog" aria-modal="true" aria-label="Search">
+    <ModalDialog
+      open={isSearchOpen}
+      onOpenChange={(open) => {
+        if (!open) closeSearch();
+      }}
+      title="Search"
+      variant="custom"
+      overlayClassName="visually-hidden"
+      contentClassName={styles.dialog}
+    >
       <div className={styles.top}>
         <button
           type="button"
@@ -294,6 +290,6 @@ export function SearchDialog() {
           )}
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

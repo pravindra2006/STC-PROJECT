@@ -1,1 +1,0 @@
-export { SgcHero } from "./SgcHero";

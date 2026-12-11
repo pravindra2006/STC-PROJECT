@@ -80,6 +80,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { api, ApiError, toUserMessage } from "@/lib/api";
+import { compressImageForUpload } from "@/lib/image-compression";
 
 const NO_CACHE_HEADERS = { "X-No-Cache": "1" } as const;
 
@@ -156,66 +157,6 @@ export function validateAdminImageFile(file: File): {
   return { valid: true, isSvg };
 }
 
-async function compressToWebP(file: File, quality = 0.82, maxDim = 1920): Promise<File> {
-  if (file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg")) {
-    return file;
-  }
-  if (file.type === "image/webp" && file.size < 300 * 1024) {
-    return file;
-  }
-
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      let { width, height } = img;
-      if (width > maxDim || height > maxDim) {
-        if (width > height) {
-          height = Math.round((height * maxDim) / width);
-          width = maxDim;
-        } else {
-          width = Math.round((width * maxDim) / height);
-          height = maxDim;
-        }
-      }
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        reject(new Error("Canvas 2D context unavailable"));
-        return;
-      }
-      ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) {
-            reject(new Error("Failed to encode WebP image"));
-            return;
-          }
-          const cleanName = file.name
-            .replace(/\.[^/.]+$/, "")
-            .replace(/[^a-zA-Z0-9_-]/g, "-");
-          resolve(
-            new File([blob], `${cleanName || "image"}.webp`, { type: "image/webp" }),
-          );
-        },
-        "image/webp",
-        quality,
-      );
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("Could not read image file"));
-    };
-
-    img.src = url;
-  });
-}
-
 export async function uploadAdminMedia(
   entity: string,
   entityId: string,
@@ -224,7 +165,7 @@ export async function uploadAdminMedia(
   const check = validateAdminImageFile(rawFile);
   if (!check.valid) throw new Error(check.error || "Invalid image file");
 
-  const processed = await compressToWebP(rawFile);
+  const processed = await compressImageForUpload(rawFile);
   const formData = new FormData();
   formData.append("file", processed);
   formData.append("entity", entity);

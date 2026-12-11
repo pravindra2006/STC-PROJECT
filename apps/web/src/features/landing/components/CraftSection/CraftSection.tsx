@@ -24,12 +24,13 @@ export function CraftPillarCard({ iconKey, title, description }: CraftPillarCard
 
 export function CraftSection({
   pillars = [],
-  eyebrow = "What goes in, what stays out",
-  heading = "Not your regular incense.",
-  description = "No bamboo core, no charcoal, no shortcuts. What reaches your mandir is only the fragrance, made to be offered.",
-  badgeNumber = "55,000+",
-  badgeLabel = "customers ordered again",
-  imageUrl = "/assets/landing/sd-home-craft.png",
+  eyebrow,
+  heading,
+  description,
+  badgeNumber,
+  badgeLabel,
+  imageUrl,
+  imageAlt,
 }: {
   pillars?: readonly {
     id: string;
@@ -43,8 +44,9 @@ export function CraftSection({
   badgeNumber?: string;
   badgeLabel?: string;
   imageUrl?: string;
+  imageAlt?: string;
 } = {}) {
-  const resolvedImg = resolveDisplayMediaUrl(imageUrl, "pages", "home");
+  const resolvedImg = imageUrl ? resolveDisplayMediaUrl(imageUrl, "pages", "home") : "";
 
   return (
     <section className={clsx(base.sdl, base["sdl--cream"], base.belowFold)}>
@@ -54,7 +56,7 @@ export function CraftSection({
             {resolvedImg ? (
               <img
                 src={resolvedImg}
-                alt="Hands rolling incense paste beside sticks drying on jute trays"
+                alt={imageAlt ?? heading ?? ""}
                 width={1400}
                 height={1750}
                 loading="lazy"
@@ -63,18 +65,22 @@ export function CraftSection({
                 className={styles.craftImg}
               />
             ) : null}
-            <div className={styles.badge}>
-              <b>{badgeNumber}</b>
-              <span>{badgeLabel}</span>
-            </div>
+            {(badgeNumber || badgeLabel) ? (
+              <div className={styles.badge}>
+                {badgeNumber ? <b>{badgeNumber}</b> : null}
+                {badgeLabel ? <span>{badgeLabel}</span> : null}
+              </div>
+            ) : null}
           </div>
 
           <div className={base["sdl-split__t"]}>
-            <p className={base["sdl-eb"]}>{eyebrow}</p>
-            <h2 className={base["sdl-h"]}>
-              <span>{heading}</span>
-            </h2>
-            <p className={base["sdl-p"]}>{description}</p>
+            {eyebrow ? <p className={base["sdl-eb"]}>{eyebrow}</p> : null}
+            {heading ? (
+              <h2 className={base["sdl-h"]}>
+                <span>{heading}</span>
+              </h2>
+            ) : null}
+            {description ? <p className={base["sdl-p"]}>{description}</p> : null}
             <div className={styles.pillars}>
               {pillars.map((pillar) => (
                 <CraftPillarCard

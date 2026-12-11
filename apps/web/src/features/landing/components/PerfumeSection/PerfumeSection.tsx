@@ -13,11 +13,9 @@ export function PerfumeSection({
   if (!section) return null;
 
   const ctaBtn = section.buttons[0];
-  const imgUrl = resolveDisplayMediaUrl(
-    section.desktopImageUrl ?? "/assets/landing/sd-home-kavach.png",
-    "pages",
-    "home",
-  );
+  const imgUrl = section.desktopImageUrl
+    ? resolveDisplayMediaUrl(section.desktopImageUrl, "pages", "home")
+    : "";
 
   return (
     <section
@@ -26,19 +24,18 @@ export function PerfumeSection({
       <div className={base["sdl-w"]}>
         <div className={base["sdl-split"]}>
           <div className={base["sdl-split__m"]}>
-            <img
-              src={imgUrl}
-              alt={
-                section.desktopImageAlt ??
-                "Kavach body perfume on black stone with copper light and drifting smoke"
-              }
-              width={1400}
-              height={1750}
-              loading="lazy"
-              decoding="async"
-              sizes="(min-width: 990px) 600px, 100vw"
-              className={styles.kavachImg}
-            />
+            {imgUrl ? (
+              <img
+                src={imgUrl}
+                alt={section.desktopImageAlt ?? section.title ?? ""}
+                width={1400}
+                height={1750}
+                loading="lazy"
+                decoding="async"
+                sizes="(min-width: 990px) 600px, 100vw"
+                className={styles.kavachImg}
+              />
+            ) : null}
           </div>
 
           <div className={base["sdl-split__t"]}>
@@ -55,15 +52,17 @@ export function PerfumeSection({
               </p>
             )}
             <div className={base["sdl-row"]}>
-              <StoreLink
-                className={clsx(base["sdl-btn"], base["sdl-btn--p"])}
-                href={ctaBtn?.href ?? "/collections/body-perfume"}
-              >
-                {ctaBtn?.label ?? "Find your scent"}
-              </StoreLink>
-              <span className={base["sdl-note"]}>
-                {section.footnote ?? "₹999 a bottle"}
-              </span>
+              {ctaBtn ? (
+                <StoreLink
+                  className={clsx(base["sdl-btn"], base["sdl-btn--p"])}
+                  href={ctaBtn.href}
+                >
+                  {ctaBtn.label}
+                </StoreLink>
+              ) : null}
+              {section.footnote ? (
+                <span className={base["sdl-note"]}>{section.footnote}</span>
+              ) : null}
             </div>
           </div>
         </div>

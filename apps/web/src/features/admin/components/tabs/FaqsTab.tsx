@@ -1,7 +1,7 @@
 import { FAQ_SCOPES, type AdminFaq, type UpsertFaqInput } from "@repo/shared";
 import clsx from "clsx";
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { SgcFaqSection } from "@/features/sgc-collection";
+import { CatalogFaqSection } from "@/features/catalog";
 import {
   toAdminErrorMessage,
   useAdminCategories,
@@ -335,13 +335,13 @@ export function FaqsTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
         preview={
           <div className={s.storePreviewFrame}>
             <div className={s.storePreviewPad}>
-              <SgcFaqSection
+              <CatalogFaqSection
                 heading="Live FAQ Preview"
                 items={[
                   {
                     question:
                       question.trim() ||
-                      "Are Sadhna incense sticks free from bamboo & black charcoal?",
+                      "Are STC incense sticks free from bamboo & black charcoal?",
                     answer:
                       answer.trim() ||
                       "Yes. Every stick is hand-rolled from temple botanicals and natural wood resins with zero bamboo core and zero black charcoal.",
@@ -466,7 +466,7 @@ export function FaqsTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
             className={s.input}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Are Sadhna incense sticks free from bamboo & black charcoal?"
+            placeholder="Are STC incense sticks free from bamboo & black charcoal?"
             required
           />
         </div>

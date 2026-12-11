@@ -1,30 +1,64 @@
 import clsx from "clsx";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { StateBanner } from "@/components/ui/StateFeedback";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type Ref } from "react";
+import { useInView } from "react-intersection-observer";
+import {
+  CatalogFilterBar,
+  CatalogFinderSection,
+  CatalogHero,
+  CatalogMarquee,
+  CatalogOfferBanner,
+  CatalogStickyBar,
+  type CatalogFinderGroup,
+  type CatalogFinderProductItem,
+  type CatalogReviewEntry,
+} from "@/features/catalog";
+import {
+  ReviewCardsSkeleton,
+  StateBanner,
+  StoreSectionBandSkeleton,
+} from "@/components/ui/StateFeedback";
 import { useUiStore } from "@/stores/ui.store";
 import type { SgcCollectionConfig, SgcProduct, SgcVariant } from "../../types";
-import { SgcComparisonSection } from "../SgcComparisonSection";
-import { SgcFaqSection } from "../SgcFaqSection";
-import { SgcFilterBar } from "../SgcFilterBar";
-import { SgcFinderSection } from "../SgcFinderSection";
-import { SgcGallerySection } from "../SgcGallerySection";
-import { SgcHero } from "../SgcHero";
-import { SgcMarquee } from "../SgcMarquee";
-import { SgcOfferBanner } from "../SgcOfferBanner";
 import { SgcProductCard } from "../SgcProductCard";
-import { SgcReviewsSection } from "../SgcReviewsSection";
-import { SgcStickyBar } from "../SgcStickyBar";
 import styles from "./SgcCollectionView.module.css";
 
 const LazySeeWhyModal = lazy(() =>
-  import("../SgcSeeWhyModal").then((m) => ({ default: m.SgcSeeWhyModal })),
+  import("@/features/catalog").then((m) => ({
+    default: m.CatalogSeeWhyModal<SgcProduct, SgcVariant>,
+  })),
+);
+const LazyCatalogGallerySection = lazy(() =>
+  import("@/features/catalog/components/CatalogGallerySection/CatalogGallerySection").then(
+    (m) => ({ default: m.CatalogGallerySection }),
+  ),
+);
+const LazyCatalogComparisonSection = lazy(() =>
+  import("@/features/catalog/components/CatalogComparisonSection/CatalogComparisonSection").then(
+    (m) => ({ default: m.CatalogComparisonSection }),
+  ),
+);
+const LazyCatalogReviewsSection = lazy(() =>
+  import("@/features/catalog/components/CatalogReviewsSection/CatalogReviewsSection").then(
+    (m) => ({ default: m.CatalogReviewsSection }),
+  ),
+);
+const LazyCatalogFaqSection = lazy(() =>
+  import("@/features/catalog/components/CatalogFaqSection/CatalogFaqSection").then(
+    (m) => ({ default: m.CatalogFaqSection }),
+  ),
 );
 
 interface SgcCollectionViewProps {
   config: SgcCollectionConfig;
+  secondarySentinelRef?: Ref<HTMLDivElement>;
+  isSecondaryLoading?: boolean;
 }
 
-export function SgcCollectionView({ config }: SgcCollectionViewProps) {
+export function SgcCollectionView({
+  config,
+  secondarySentinelRef,
+  isSecondaryLoading = false,
+}: SgcCollectionViewProps) {
   const addToCart = useUiStore((s) => s.addToCart);
 
   const [activeFilter, setActiveFilter] = useState("");
@@ -34,30 +68,25 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
     product: SgcProduct;
     variant: SgcVariant;
   } | null>(null);
-  const [scrolledPastFirstCta, setScrolledPastFirstCta] = useState(false);
+  const { ref: firstAtcInViewRef, inView: firstAtcVisible, entry: firstAtcEntry } =
+    useInView({
+      threshold: 0,
+      initialInView: true,
+      fallbackInView: true,
+    });
+  const scrolledPastFirstCta =
+    !firstAtcVisible &&
+    Boolean(firstAtcEntry && firstAtcEntry.boundingClientRect.bottom <= 0);
 
-  const firstAtcRef = useRef<HTMLButtonElement>(null);
+  const assignFirstAtcRef = useCallback(
+    (el: HTMLButtonElement | null) => {
+      firstAtcInViewRef(el);
+    },
+    [firstAtcInViewRef],
+  );
   const reviewsSectionRef = useRef<HTMLElement>(null);
   const articleRefs = useRef<Partial<Record<string, HTMLElement | null>>>({});
   const highlightTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const el = firstAtcRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        const passedAbove = !entry.isIntersecting && entry.boundingClientRect.bottom <= 0;
-        setScrolledPastFirstCta(passedAbove);
-      },
-      { threshold: 0 },
-    );
-
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
 
   useEffect(() => {
     return () => {
@@ -137,6 +166,31 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
   }, []);
 
   const hasFinderCustomSpot = config.finderAfterIndex !== undefined;
+  const finderGroups: CatalogFinderGroup[] = config.finder.groups.map((g) => ({
+    ...g,
+    visualSize: "cover",
+  }));
+  const finderProducts: CatalogFinderProductItem[] = config.products.map((p) => ({
+    id: p.name,
+    name: p.name,
+    href: p.href,
+    image: p.image,
+    summary: (p.variants[p.variants.length - 1]?.description ?? "").replace(/\n/g, " "),
+    finderTokens: p.finderTokens ?? {},
+  }));
+  const reviewEntries: CatalogReviewEntry[] = config.reviews.items.map((r) => ({
+    id: r.id,
+    author: r.author,
+    quote: r.quote,
+    rating: r.rating,
+    productLabel: r.productName,
+    dateLabel: r.dateLabel,
+    isVerified: r.isVerified,
+    roleLabel: r.roleLabel,
+    photoImage: r.photo,
+  }));
+  const reviewTabs = ["All", ...config.reviews.categories];
+
   const visibleProductCount =
     activeFilter === ""
       ? config.products.length
@@ -163,7 +217,7 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
         articleRef={(el) => {
           articleRefs.current[product.name] = el;
         }}
-        firstAtcRef={index === 0 ? firstAtcRef : undefined}
+        firstAtcRef={index === 0 ? assignFirstAtcRef : undefined}
         onOpenReviews={handleOpenReviews}
         onOpenSeeWhy={handleOpenSeeWhy}
         onAddToCart={handleAddVariantToCart}
@@ -171,12 +225,12 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
     );
 
     if (index === config.marqueeAfterIndex && config.marqueeItems.length > 0) {
-      elements.push(<SgcMarquee key="marquee" items={config.marqueeItems} />);
+      elements.push(<CatalogMarquee key="marquee" items={config.marqueeItems} />);
     }
 
     if (index === config.bannerAfterIndex && config.banner.title) {
       elements.push(
-        <SgcOfferBanner
+        <CatalogOfferBanner
           key="banner"
           banner={config.banner}
           className={!config.preserveGridFlow ? styles.orderBanner : undefined}
@@ -193,13 +247,14 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
     if (
       hasFinderCustomSpot &&
       index === config.finderAfterIndex &&
-      config.finder.groups.length > 0
+      finderGroups.length > 0
     ) {
       elements.push(
-        <SgcFinderSection
+        <CatalogFinderSection
           key="finder"
-          finder={config.finder}
-          products={config.products}
+          heading={config.finder.heading}
+          groups={finderGroups}
+          products={finderProducts}
           className={!config.preserveGridFlow ? styles.orderFinder : undefined}
           onJumpToProduct={handleJumpToProduct}
         />,
@@ -211,10 +266,14 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
 
   return (
     <div className={styles.pageShell}>
-      <SgcHero hero={config.hero} />
+      <CatalogHero
+        eyebrow={config.hero.eyebrow}
+        titleMain={config.hero.lineMain}
+        titleEm={config.hero.lineEm}
+      />
 
       {config.filters.length > 1 ? (
-        <SgcFilterBar
+        <CatalogFilterBar
           filters={config.filters}
           activeFilter={activeFilter}
           onSelectFilter={setActiveFilter}
@@ -243,42 +302,65 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
       >
         {gridItems}
 
-        {!hasFinderCustomSpot && config.finder.groups.length > 0 ? (
-          <SgcFinderSection
-            finder={config.finder}
-            products={config.products}
+        {!hasFinderCustomSpot && finderGroups.length > 0 ? (
+          <CatalogFinderSection
+            heading={config.finder.heading}
+            groups={finderGroups}
+            products={finderProducts}
             className={styles.orderFinder}
             onJumpToProduct={handleJumpToProduct}
           />
         ) : null}
       </div>
 
-      {config.gallery.items.length > 0 ? (
-        <SgcGallerySection heading={config.gallery.heading} items={config.gallery.items} />
-      ) : null}
+      <div ref={secondarySentinelRef}>
+        {isSecondaryLoading ? (
+          <>
+            <StoreSectionBandSkeleton cards={3} />
+            <ReviewCardsSkeleton count={4} />
+          </>
+        ) : (
+          <Suspense fallback={<StoreSectionBandSkeleton cards={3} />}>
+            {config.gallery.items.length > 0 ? (
+              <LazyCatalogGallerySection
+                heading={config.gallery.heading}
+                items={config.gallery.items}
+              />
+            ) : null}
 
-      {config.comparison ? <SgcComparisonSection comparison={config.comparison} /> : null}
+            {config.comparison ? (
+              <LazyCatalogComparisonSection comparison={config.comparison} />
+            ) : null}
 
-      {config.reviews.items.length > 0 || config.slug ? (
-        <SgcReviewsSection
-          heading={config.reviews.heading}
-          categorySlug={config.slug}
-          categories={config.reviews.categories}
-          items={config.reviews.items}
-          activeCategory={activeReviewCategory}
-          onSelectCategory={setActiveReviewCategory}
-          sectionRef={reviewsSectionRef}
-        />
-      ) : null}
+            {reviewEntries.length > 0 || config.slug ? (
+              <LazyCatalogReviewsSection
+                heading={config.reviews.heading}
+                categorySlug={config.slug}
+                subjectLabel={config.hero.eyebrow}
+                tabs={reviewTabs}
+                reviews={reviewEntries}
+                activeTab={activeReviewCategory}
+                onSelectTab={setActiveReviewCategory}
+                sectionRef={reviewsSectionRef}
+              />
+            ) : null}
 
-      {config.faqs.items.length > 0 ? (
-        <SgcFaqSection heading={config.faqs.heading} items={config.faqs.items} />
-      ) : null}
+            {config.faqs.items.length > 0 ? (
+              <LazyCatalogFaqSection
+                heading={config.faqs.heading}
+                items={config.faqs.items}
+              />
+            ) : null}
+          </Suspense>
+        )}
+      </div>
 
       {config.stickyBar.idleTitle ? (
-        <SgcStickyBar
+        <CatalogStickyBar
           visible={scrolledPastFirstCta}
-          config={config.stickyBar}
+          idleTitle={config.stickyBar.idleTitle}
+          idleSubtitle={config.stickyBar.idleSubtitle}
+          idleCtaLabel={config.stickyBar.idleCtaLabel}
           onIdleAction={() =>
             handleAddTargetProduct(
               config.stickyBar.idleTargetProductName,

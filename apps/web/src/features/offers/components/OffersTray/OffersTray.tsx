@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { formatInr } from "@repo/shared";
 import type { IncenseProduct } from "@/features/incense";
 import styles from "./OffersTray.module.css";
 
@@ -34,9 +35,9 @@ export function OffersTray({
   previewMode = false,
 }: OffersTrayProps) {
   const requiredSlots = Math.max(1, config?.requiredSlots ?? 3);
-  const offerPrice = config?.offerPrice ?? 1099;
-  const freeAttarImg = config?.freeAttarImage || "/assets/menu/sgc-x-at-chandan-1.webp";
-  const freeStandsImg = config?.freeStandsImage || "/assets/brand/sgc-x-stand-free.webp";
+  const offerPrice = config?.offerPrice ?? 0;
+  const freeAttarImg = config?.freeAttarImage ?? "";
+  const freeStandsImg = config?.freeStandsImage ?? "";
   const remaining = Math.max(0, requiredSlots - picks.length);
   const isFull = remaining === 0;
   const pct = (picks.length / requiredSlots) * 100;
@@ -120,29 +121,33 @@ export function OffersTray({
           +
         </i>
 
-        <span className={styles.gift}>
-          <img
-            src={freeAttarImg}
-            alt={config?.freeAttarAlt ?? "Free attar spray"}
-            width={66}
-            height={66}
-            loading="lazy"
-            decoding="async"
-          />
-          <em>Free</em>
-        </span>
+        {freeAttarImg ? (
+          <span className={styles.gift}>
+            <img
+              src={freeAttarImg}
+              alt={config?.freeAttarAlt ?? "Free gift"}
+              width={66}
+              height={66}
+              loading="lazy"
+              decoding="async"
+            />
+            <em>Free</em>
+          </span>
+        ) : null}
 
-        <span className={styles.gift}>
-          <img
-            src={freeStandsImg}
-            alt={config?.freeStandsAlt ?? "Free 2 ceramic stands"}
-            width={66}
-            height={66}
-            loading="lazy"
-            decoding="async"
-          />
-          <em>Free</em>
-        </span>
+        {freeStandsImg ? (
+          <span className={styles.gift}>
+            <img
+              src={freeStandsImg}
+              alt={config?.freeStandsAlt ?? "Free stands"}
+              width={66}
+              height={66}
+              loading="lazy"
+              decoding="async"
+            />
+            <em>Free</em>
+          </span>
+        ) : null}
 
         <button
           type="button"
@@ -150,7 +155,7 @@ export function OffersTray({
           onClick={onPrimaryAction}
         >
           {isFull
-            ? config?.ctaLabel || `Add box, ₹${offerPrice.toLocaleString("en-IN")}`
+            ? config?.ctaLabel || `Add box, ${formatInr(offerPrice)}`
             : `Pick ${remaining}${remaining === requiredSlots ? "" : " more"}`}
         </button>
       </div>

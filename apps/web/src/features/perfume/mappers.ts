@@ -178,20 +178,20 @@ export function mapStorefrontCategoryToPerfumeCatalog(
       freeGift?.subtitle || "One per order. We add it to your cart for you.",
     freeGiftImage: freeGift?.imageUrl
       ? resolveDisplayMediaUrl(freeGift.imageUrl, "offers", freeGift.id)
-      : "/assets/perfume/pv5-rudraksh-sq.webp",
+      : "",
   };
 
   return {
     hero: {
-      eyebrow: catalog.heroEyebrow || "Sadhna.co Body Perfumes",
+      eyebrow: catalog.heroEyebrow || "STC Body Perfumes",
       title: catalog.heroTitleMain || "Find the fragrance that feels like you.",
       subtitle:
         catalog.heroSubtitle ||
         `${perfumes.length} fragrances · 30 ml · ₹${singlePrice.toLocaleString("en-IN")} each`,
       bannerUrl: catalog.heroBannerImageUrl
         ? resolveDisplayMediaUrl(catalog.heroBannerImageUrl, "categories", catalog.id)
-        : "/assets/perfume/pv5-banner.webp",
-      bannerAlt: catalog.heroBannerImageAlt || "Sadhna.co alcohol-free body perfumes",
+        : "",
+      bannerAlt: catalog.heroBannerImageAlt || "",
     },
     perfumes,
     scentFilters,

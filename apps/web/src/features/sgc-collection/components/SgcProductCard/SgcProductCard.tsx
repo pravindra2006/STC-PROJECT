@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type Ref } from "react";
 import { APP_LOCALE } from "@repo/shared";
 import { StoreLink } from "@/features/storefront";
 import type { SgcProduct, SgcVariant } from "../../types";
@@ -15,7 +15,7 @@ interface SgcProductCardProps {
   previewMode?: boolean;
   className?: string;
   articleRef?: (el: HTMLElement | null) => void;
-  firstAtcRef?: RefObject<HTMLButtonElement | null>;
+  firstAtcRef?: Ref<HTMLButtonElement>;
   onOpenReviews?: (productName: string) => void;
   onOpenSeeWhy?: (product: SgcProduct, variant: SgcVariant) => void;
   onAddToCart?: (product: SgcProduct, variant: SgcVariant) => void;

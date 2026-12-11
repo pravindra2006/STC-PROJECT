@@ -17,9 +17,11 @@ alters architecture, scope or standards, update the relevant context file first.
 | Task                            | Command                                         |
 | ------------------------------- | ----------------------------------------------- |
 | Install                         | `bun install` (also runs `prisma generate`)     |
+| Local infra (Postgres + Redis)  | `docker compose up -d`                          |
 | Dev (web :3000 + API :8787)     | `bun run dev`                                   |
 | Verify (required before "done") | `bun run verify` → check-types + lint + build   |
 | DB migration                    | `bun run db:migrate` (needs `packages/db/.env`) |
+| DB seed                         | `bun run db:seed`                               |
 | Deploy                          | `bun run deploy:dev` / `bun run deploy:prod`    |
 
 ## Critical invariants (summary — full list in `context/architecture.md`)
@@ -31,9 +33,26 @@ alters architecture, scope or standards, update the relevant context file first.
 3. **No secrets in `wrangler.jsonc`.** Secrets: `.dev.vars` locally, `wrangler secret put` remotely.
 4. **No long work in request handlers.** Enqueue a typed `TaskMessage` instead.
 5. **No `any`.** Use `unknown` + Zod at boundaries. Lint enforces this.
-6. **Contracts live in `@repo/shared`.** Request/response Zod schemas are shared by web and API.
+6. **Contracts live in `@repo/shared`.** Request/response Zod schemas and shared pure utilities live here.
 7. **Server state = TanStack Query; UI state = Zustand.** Don't hand-roll fetch caches.
 8. **Media is strict.** R2 key `{entity}/{id}/{filename}` 1:1; missing → 404; no fallbacks;
    empty filename → `resolveMediaUrl()` returns `""`.
-9. **Admin-managed content is never hardcoded** in the frontend (no `DEFAULT_*` arrays).
-10. **UI states & input validation are mandatory.** Before implementing any UI section or form, enumerate all possible states (visual shimmer skeletons for loading—no plain text loading stubs—plus empty, populated, warning, valid/invalid validation, near/exceeded limits, file upload states, rate-limit, normal vs. exaggerated success/failure) per `context/ui-context.md` and implement all of them.
+9. **DB is the sole source of truth.** Never hardcode admin-managed copy, catalog arrays, settings,
+   or fallback brand strings in the frontend or backend (`DEFAULT_*` data arrays are forbidden).
+10. **Strict determinism.** Zero `Math.random()` or non-deterministic runtime/UI behavior; every
+    list query uses deterministic `orderBy` tie-breakers; cache TTL jitter uses deterministic per-key hashing.
+11. **STC brand identity.** All branding, logos, favicons, OpenGraph metadata, copy, tokens, and
+    seed data refer to **STC** (never legacy `sadhna.co` references).
+12. **Adopt proven libraries for scale.** Never hand-roll infrastructure (rate limiting, dialogs/focus
+    traps, intersection observation, compression, client image optimization) when a better edge/React-19-compatible
+    library exists — design for future growth, not minimal short-term scope.
+13. **Modular once, reused everywhere.** Never duplicate logic, components, or CSS modules across
+    features; extract shared modules/styles and remove dead code promptly.
+14. **Resilient caching, lazy loading & compaction.** Redis cache (local Docker + prod Upstash) must use
+    deterministic TTL jitter (avalanche protection) + single-flight & Redis `SET NX EX` lock (stampede protection).
+    Heavy below-the-fold data/sections load progressively on scroll (viewport + buffer) with load priority,
+    request compaction, and response/asset compression.
+15. **UI states & input validation are mandatory.** Before implementing any UI section or form, enumerate
+    all possible states (visual shimmer skeletons for loading—no plain text loading stubs—plus empty, populated,
+    warning, valid/invalid validation, near/exceeded limits, file upload states, rate-limit, normal vs.
+    exaggerated success/failure) per `context/ui-context.md` and implement all of them.

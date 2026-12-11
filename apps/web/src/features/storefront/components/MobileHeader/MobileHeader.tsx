@@ -1,4 +1,3 @@
-import clsx from "clsx";
 import type { MouseEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { useUiStore } from "@/stores/ui.store";
@@ -53,16 +52,12 @@ export function MobileHeader() {
 
         <Link
           to="/"
-          aria-label="Sadhna.co home"
+          aria-label="STC home"
           className={styles.logo}
           onClick={handleLogoClick}
         >
-          <div className={styles.logoMasks} aria-hidden="true">
-            <i className={clsx(styles.logoLayer, styles.logoTop)} />
-            <i className={clsx(styles.logoLayer, styles.logoLeft)} />
-            <i className={clsx(styles.logoLayer, styles.logoRight)} />
-          </div>
-          <em className={styles.reg}>®</em>
+          <span className={styles.logoMark} aria-hidden="true" />
+          <em className={styles.reg}>™</em>
         </Link>
 
         <span className={styles.group}>

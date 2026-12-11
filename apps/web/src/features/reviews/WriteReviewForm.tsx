@@ -11,6 +11,7 @@ import {
   useSubmitStorefrontReviewMutation,
 } from "@/features/storefront";
 import { ApiError } from "@/lib/api/errors";
+import { compressImageForUpload } from "@/lib/image-compression";
 import { ReviewCard } from "./ReviewCard";
 import styles from "./WriteReviewForm.module.css";
 
@@ -206,11 +207,15 @@ export function WriteReviewForm({
     });
 
     try {
-      const uploaded = await uploadStorefrontReviewMedia(file);
+      const compressedFile = await compressImageForUpload(file, {
+        maxWidthOrHeight: 1600,
+        maxSizeMB: 0.9,
+      });
+      const uploaded = await uploadStorefrontReviewMedia(compressedFile);
       setUploadState({
         status: "uploaded",
-        fileName: file.name,
-        sizeLabel: formatBytes(file.size),
+        fileName: compressedFile.name,
+        sizeLabel: formatBytes(compressedFile.size),
         previewUrl,
         url: uploaded.url,
       });

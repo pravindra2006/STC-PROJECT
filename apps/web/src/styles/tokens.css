@@ -20,7 +20,7 @@
   --color-warning: #b45309;
   --color-danger: #c0392b;
 
-  /* Sadhna Luxe section palette */
+  /* STC Luxe section palette */
   --surface-dark: #17110d;
   --surface-deep: #100b08;
   --surface-raised: #241a14;
@@ -229,7 +229,7 @@
   --storefront-gutter: 24px;
   --header-height: 64px;
 
-  /* Admin Console — Sadhna Espresso Chrome + Warm Parchment Workspace */
+  /* Admin Console — STC Espresso Chrome + Warm Parchment Workspace */
   --admin-chrome-bg: var(--dk-dp);
   --admin-chrome-deep: var(--dk-dp3);
   --admin-chrome-hover: var(--dk-dp2);

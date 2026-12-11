@@ -1,1 +1,0 @@
-export { CollectionsPagination } from "./CollectionsPagination";

@@ -693,7 +693,7 @@ export function PagesTab({
                 }}
               >
                 <div style={{ fontSize: "0.75rem", color: "var(--color-muted)" }}>
-                  sadhna.co/
+                  stc.store/
                   {pageKey.trim() === "home" ? "" : pageKey.trim() || "page-key"}
                 </div>
                 <div
@@ -705,7 +705,7 @@ export function PagesTab({
                   }}
                 >
                   {seoTitle.trim() || pageTitle.trim() || "SEO Title Preview"}
-                  {!exactTitle && seoTitle.trim() ? " | Sadhna" : ""}
+                  {!exactTitle && seoTitle.trim() ? " | STC" : ""}
                 </div>
                 <div
                   style={{
@@ -757,7 +757,7 @@ export function PagesTab({
                 className={s.input}
                 value={seoTitle}
                 onChange={(e) => setSeoTitle(e.target.value)}
-                placeholder="Sadhna — Pure Temple Incense, Havan & Attars"
+                placeholder="STC — Pure Temple Incense, Havan & Attars"
                 required
               />
             </div>

@@ -1,1 +1,0 @@
-export { SgcFaqSection } from "./SgcFaqSection";
