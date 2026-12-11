@@ -217,30 +217,10 @@ export function OffersView() {
           </div>
 
           <ScentFinderSection
+            variant="contained"
             products={OFFER_BOX_PRODUCTS}
             onJumpToProduct={handleJumpToProduct}
           />
-
-          <ReorderGallerySection />
-
-          <section className={styles.valueBox} aria-labelledby="offers-vb-heading">
-            <h2 id="offers-vb-heading">What you get</h2>
-            {OFFER_VALUE_BREAKDOWN.map((row) => (
-              <p key={row.label} className={row.emphasis ? styles.valueTotal : undefined}>
-                <span>{row.label}</span>
-                <span>{row.value}</span>
-              </p>
-            ))}
-            <small>The 3 packs alone are ₹1,797.</small>
-          </section>
-
-          <BuyerReviewsSection
-            sectionRef={reviewsSectionRef}
-            activeScent={activeReviewScent}
-            onSelectScent={setActiveReviewScent}
-          />
-
-          <IncenseFaqSection faqs={OFFER_FAQS} />
         </div>
 
         <OffersTray
@@ -253,6 +233,29 @@ export function OffersView() {
           onPrimaryAction={handlePrimaryTrayAction}
         />
       </div>
+
+      <ReorderGallerySection />
+
+      <div className={styles.valueSection}>
+        <section className={styles.valueBox} aria-labelledby="offers-vb-heading">
+          <h2 id="offers-vb-heading">What you get</h2>
+          {OFFER_VALUE_BREAKDOWN.map((row) => (
+            <p key={row.label} className={row.emphasis ? styles.valueTotal : undefined}>
+              <span>{row.label}</span>
+              <span>{row.value}</span>
+            </p>
+          ))}
+          <small>The 3 packs alone are ₹1,797.</small>
+        </section>
+      </div>
+
+      <BuyerReviewsSection
+        sectionRef={reviewsSectionRef}
+        activeScent={activeReviewScent}
+        onSelectScent={setActiveReviewScent}
+      />
+
+      <IncenseFaqSection faqs={OFFER_FAQS} />
 
       {seeWhyTarget ? (
         <Suspense fallback={null}>

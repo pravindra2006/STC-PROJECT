@@ -187,20 +187,28 @@
   }
 
   .inner {
-    width: min(1240px, 100vw - 48px);
-    max-width: none;
+    width: auto;
+    max-width: calc(var(--storefront-max) + 2 * var(--storefront-pad));
+    padding: 0 var(--storefront-pad);
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) auto minmax(200px, 1fr);
+    align-items: center;
+    column-gap: 24px;
   }
 
   .backLink {
-    left: 0;
+    left: var(--storefront-pad);
     top: 6px;
     font-size: 16px;
   }
 
   .titleGroup {
-    left: 0;
-    top: 44px;
-    width: 330px;
+    grid-column: 1;
+    grid-row: 1;
+    position: static;
+    width: auto;
+    padding-top: 24px;
+    justify-self: start;
   }
 
   .title span {
@@ -233,19 +241,21 @@
   }
 
   .heroImg {
-    right: auto;
-    left: 360px;
-    top: 0;
-    width: 416px;
+    grid-column: 2;
+    grid-row: 1;
+    position: static;
+    width: clamp(280px, 30vw, 416px);
     height: 200px;
+    justify-self: center;
   }
 
   .desktopGift {
+    grid-column: 3;
+    grid-row: 1;
     display: block;
-    position: absolute;
-    left: 830px;
-    top: 38px;
-    margin: 0;
+    position: static;
+    margin: 0 0 0 clamp(0px, 2vw, 24px);
+    justify-self: start;
     font: 500 17px / 25px var(--font-ui);
     color: #fafaf2;
     text-align: left;

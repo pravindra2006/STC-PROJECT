@@ -8,10 +8,22 @@
   overflow: hidden;
 }
 
+@media (max-width: 749px) {
+  .contained {
+    grid-column: auto;
+    margin: 20px 0 0;
+  }
+}
+
 @media (max-width: 345px) {
   .section {
     margin-left: -8px;
     margin-right: -8px;
+  }
+
+  .contained {
+    margin: 16px 0 0;
+    padding: 34px 8px 28px;
   }
 }
 
@@ -264,5 +276,27 @@
 
   .matchHeader button {
     color: var(--inc-brand);
+  }
+
+  .contained {
+    grid-column: auto;
+    margin: 32px 0 0;
+    width: auto;
+    border-radius: 8px;
+    border: 1px solid var(--inc-line);
+    padding: 40px 24px 32px;
+  }
+
+  .contained .timeRow {
+    max-width: none;
+  }
+
+  .contained .resultsStrip {
+    margin: 10px 0 0;
+    padding: 0;
+  }
+
+  .contained .resultsStrip a {
+    border: 1px solid var(--inc-line);
   }
 }
