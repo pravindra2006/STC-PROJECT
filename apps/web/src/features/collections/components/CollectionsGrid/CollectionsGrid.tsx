@@ -25,9 +25,9 @@ export function CollectionsGrid() {
     fetchNextPage,
   } = useInfiniteStorefrontCollections(12);
 
-  // Buffer 500px ahead of the bottom sentinel so the next batch loads smoothly while scrolling.
+  // Buffer 1200px (~1.5 viewports) ahead of the bottom sentinel so the next batch loads before scroll reaches it.
   const { ref: loadMoreSentinelRef, inView: nearBottom } = useInView({
-    rootMargin: "500px 0px",
+    rootMargin: "1200px 0px",
     threshold: 0,
   });
 
@@ -110,22 +110,23 @@ export function CollectionsGrid() {
                   padding: "28px 0 12px",
                 }}
               >
-                <button
-                  type="button"
-                  onClick={() => void fetchNextPage()}
-                  disabled={isFetchingNextPage}
-                  style={{
-                    padding: "10px 24px",
-                    borderRadius: 999,
-                    border: "1px solid currentColor",
-                    background: "transparent",
-                    color: "inherit",
-                    font: "600 14px / 20px var(--font-ui)",
-                    cursor: "pointer",
-                  }}
-                >
-                  {isFetchingNextPage ? "Loading more collections…" : "Load more collections"}
-                </button>
+                {!isFetchingNextPage ? (
+                  <button
+                    type="button"
+                    onClick={() => void fetchNextPage()}
+                    style={{
+                      padding: "10px 24px",
+                      borderRadius: 999,
+                      border: "1px solid currentColor",
+                      background: "transparent",
+                      color: "inherit",
+                      font: "600 14px / 20px var(--font-ui)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Load more collections
+                  </button>
+                ) : null}
               </div>
             ) : null}
           </>

@@ -400,7 +400,7 @@ export function PerfumeCatalogView() {
         />
 
         <ViewportLazy
-          rootMargin="500px 0px"
+          rootMargin="1600px 0px"
           fallback={<StorePerfumeSecondarySkeleton />}
         >
           <Suspense fallback={<StorePerfumeSecondarySkeleton />}>

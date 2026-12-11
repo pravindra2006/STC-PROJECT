@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, type Ref } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type Ref } from "react";
 import {
   formatInr,
   type StorefrontProductDetail,
@@ -17,14 +17,17 @@ import { PdpGallery, type PdpGallerySlide } from "../PdpGallery/PdpGallery";
 import { PdpSeeWhyModal } from "../PdpSeeWhyModal/PdpSeeWhyModal";
 import styles from "./ProductDetailView.module.css";
 
+const loadPdpBuyersSection = () => import("../PdpBuyersSection/PdpBuyersSection");
+const loadPdpCraftDetails = () => import("../PdpCraftDetails/PdpCraftDetails");
+
 const LazyPdpBuyersSection = lazy(() =>
-  import("../PdpBuyersSection/PdpBuyersSection").then((m) => ({
+  loadPdpBuyersSection().then((m) => ({
     default: m.PdpBuyersSection,
   })),
 );
 
 const LazyPdpCraftDetails = lazy(() =>
-  import("../PdpCraftDetails/PdpCraftDetails").then((m) => ({
+  loadPdpCraftDetails().then((m) => ({
     default: m.PdpCraftDetails,
   })),
 );
@@ -33,13 +36,20 @@ type ProductDetailViewProps = {
   data: StorefrontProductDetail;
   secondarySentinelRef?: Ref<HTMLDivElement>;
   isSecondaryLoading?: boolean;
+  prefetchSecondary?: boolean;
 };
 
 export function ProductDetailView({
   data,
   secondarySentinelRef,
   isSecondaryLoading = false,
+  prefetchSecondary = false,
 }: ProductDetailViewProps) {
+  useEffect(() => {
+    if (prefetchSecondary) {
+      void Promise.all([loadPdpBuyersSection(), loadPdpCraftDetails()]);
+    }
+  }, [prefetchSecondary]);
   const { product, selectedVariantId: initialVariantId } = data;
   const addToCart = useUiStore((s) => s.addToCart);
   const openCart = useUiStore((s) => s.openCart);

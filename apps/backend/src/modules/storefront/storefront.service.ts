@@ -642,21 +642,22 @@ async function getRefillScents(db: Database): Promise<StorefrontRefillScent[]> {
   return scents;
 }
 
-const SECTION_INCLUDE = {
-  slides: {
-    where: { isActive: true },
-    orderBy: { sortOrder: "asc" as const },
-    include: {
-      linkedProduct: { select: { slug: true } },
-      buttons: {
-        orderBy: { sortOrder: "asc" as const },
-        include: {
-          targetProduct: { select: { slug: true } },
-          targetVariant: { select: { slug: true, isDefault: true } },
-        },
+const SECTION_SLIDES_INCLUDE = {
+  where: { isActive: true },
+  orderBy: { sortOrder: "asc" as const },
+  include: {
+    linkedProduct: { select: { slug: true } },
+    buttons: {
+      orderBy: { sortOrder: "asc" as const },
+      include: {
+        targetProduct: { select: { slug: true } },
+        targetVariant: { select: { slug: true, isDefault: true } },
       },
     },
   },
+} satisfies Prisma.PageSection$slidesArgs;
+
+const SECTION_BASE_INCLUDE = {
   buttons: {
     orderBy: { sortOrder: "asc" as const },
     include: {
@@ -689,9 +690,18 @@ const SECTION_INCLUDE = {
   },
 } satisfies Prisma.PageSectionInclude;
 
+const SECTION_INCLUDE = {
+  slides: SECTION_SLIDES_INCLUDE,
+  ...SECTION_BASE_INCLUDE,
+} satisfies Prisma.PageSectionInclude;
+
 type SectionPayload = Prisma.PageSectionGetPayload<{
-  include: typeof SECTION_INCLUDE;
-}>;
+  include: typeof SECTION_BASE_INCLUDE;
+}> & {
+  slides?: Prisma.PageSectionGetPayload<{
+    include: { slides: typeof SECTION_SLIDES_INCLUDE };
+  }>["slides"];
+};
 
 function mapPageSection(section: SectionPayload): StorefrontPageSection {
   return {
@@ -721,7 +731,7 @@ function mapPageSection(section: SectionPayload): StorefrontPageSection {
     bulkCtaDescription: section.bulkCtaDescription,
     maxItems: section.maxItems,
     sortOrder: section.sortOrder,
-    slides: section.slides.map((slide) => ({
+    slides: (section.slides ?? []).map((slide) => ({
       id: slide.id,
       eyebrow: slide.eyebrow,
       pillText: slide.pillText,
@@ -801,63 +811,69 @@ function mapPageSection(section: SectionPayload): StorefrontPageSection {
 export async function getStorefrontShell(
   db: Database,
 ): Promise<StorefrontShell> {
-  const [settings, announcements, navGroups, trustFacts, socialLinks] =
-    await Promise.all([
-      db.siteSettings.findFirst(),
-      db.announcement.findMany({
-        where: { isActive: true },
-        orderBy: { sortOrder: "asc" },
-      }),
-      db.navMenuGroup.findMany({
-        where: { isActive: true },
-        orderBy: { sortOrder: "asc" },
-        include: {
-          category: { select: { slug: true } },
-          collection: { select: { slug: true } },
-          columns: {
-            orderBy: { sortOrder: "asc" },
-            include: {
-              links: {
-                where: { isActive: true },
-                orderBy: { sortOrder: "asc" },
-                include: {
-                  product: { select: { slug: true } },
-                  category: { select: { slug: true } },
-                  collection: { select: { slug: true } },
-                },
+  const [
+    settings,
+    announcements,
+    navGroups,
+    trustFacts,
+    socialLinks,
+    marqueeItems,
+    cartCrossSellProducts,
+    refillScents,
+    cartPage,
+  ] = await Promise.all([
+    db.siteSettings.findFirst(),
+    db.announcement.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: "asc" },
+    }),
+    db.navMenuGroup.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: "asc" },
+      include: {
+        category: { select: { slug: true } },
+        collection: { select: { slug: true } },
+        columns: {
+          orderBy: { sortOrder: "asc" },
+          include: {
+            links: {
+              where: { isActive: true },
+              orderBy: { sortOrder: "asc" },
+              include: {
+                product: { select: { slug: true } },
+                category: { select: { slug: true } },
+                collection: { select: { slug: true } },
               },
             },
           },
-          featuredProducts: {
-            orderBy: { sortOrder: "asc" },
-            include: {
-              product: {
-                include: {
-                  variants: {
-                    where: { isActive: true },
-                    orderBy: { sortOrder: "asc" },
-                  },
+        },
+        featuredProducts: {
+          orderBy: { sortOrder: "asc" },
+          include: {
+            product: {
+              include: {
+                variants: {
+                  where: { isActive: true },
+                  orderBy: { sortOrder: "asc" },
                 },
               },
-              variant: true,
             },
+            variant: true,
           },
         },
-      }),
-      db.storeTrustFact.findMany({
-        where: {
-          isActive: true,
-          placement: { in: ["FOOTER", "MOBILE_QUALITY", "CART_BADGE"] },
-        },
-        orderBy: { sortOrder: "asc" },
-      }),
-      db.socialLink.findMany({
-        where: { isActive: true },
-        orderBy: { sortOrder: "asc" },
-      }),
-    ]);
-
-  const [marqueeItems, cartCrossSellProducts, refillScents, cartPage] = await Promise.all([
+      },
+    }),
+    db.storeTrustFact.findMany({
+      where: {
+        isActive: true,
+        placement: { in: ["FOOTER", "MOBILE_QUALITY", "CART_BADGE"] },
+      },
+      orderBy: { sortOrder: "asc" },
+    }),
+    db.socialLink.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: "asc" },
+    }),
     db.marqueeItem.findMany({
       where: { isActive: true, placement: "COLLECTIONS_FOOTER" },
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
@@ -875,7 +891,7 @@ export async function getStorefrontShell(
         sections: {
           where: { isActive: true, sectionType: "CART_EMPTY" },
           orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-          include: SECTION_INCLUDE,
+          include: SECTION_BASE_INCLUDE,
         },
       },
     }),
@@ -1101,28 +1117,21 @@ export async function getStorefrontHome(
   options: { band?: "above" | "all" } = {},
 ): Promise<StorefrontHome> {
   const band = options.band ?? "all";
-  const pageMeta = await db.pageConfig.findFirst({
-    where: { pageKey: "home", isActive: true },
-    include: {
-      sections: {
-        where: { isActive: true },
-        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        select: { sectionKey: true },
-      },
-    },
-  });
-
-  if (!pageMeta) {
-    throw new NotFoundError("Home page configuration was not found in database.");
-  }
-
-  const availableSectionKeys = pageMeta.sections.map((s) => s.sectionKey);
-
-  const [sections, marqueeItems, trustFacts, reviews, bestsellers, categories] =
+  const [pageMeta, sections, marqueeItems, trustFacts, reviews, bestsellers, categories] =
     await Promise.all([
+      db.pageConfig.findFirst({
+        where: { pageKey: "home", isActive: true },
+        include: {
+          sections: {
+            where: { isActive: true },
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+            select: { sectionKey: true },
+          },
+        },
+      }),
       db.pageSection.findMany({
         where: {
-          pageId: pageMeta.id,
+          page: { pageKey: "home", isActive: true },
           isActive: true,
           ...(band === "above"
             ? { sectionKey: { in: [...ABOVE_THE_FOLD_HOME_KEYS] } }
@@ -1170,6 +1179,12 @@ export async function getStorefrontHome(
       }),
     ]);
 
+  if (!pageMeta) {
+    throw new NotFoundError("Home page configuration was not found in database.");
+  }
+
+  const availableSectionKeys = pageMeta.sections.map((s) => s.sectionKey);
+
   return {
     page: {
       id: pageMeta.id,
@@ -1195,25 +1210,21 @@ export async function getStorefrontHomeSections(
   keys: readonly string[],
 ): Promise<StorefrontHomeSectionsResponse> {
   const sortedKeys = Array.from(new Set(keys)).sort();
-  const page = await db.pageConfig.findFirst({
-    where: { pageKey: "home", isActive: true },
-    select: { id: true },
-  });
-  if (!page) {
-    throw new NotFoundError("Home page configuration was not found in database.");
-  }
-
   const keySet = new Set(sortedKeys);
-  const [sections, marqueeItems, trustFacts, reviews, bestsellers, categories] =
+  const [page, sections, marqueeItems, trustFacts, reviews, bestsellers, categories] =
     await Promise.all([
+      db.pageConfig.findFirst({
+        where: { pageKey: "home", isActive: true },
+        select: { id: true },
+      }),
       db.pageSection.findMany({
         where: {
-          pageId: page.id,
+          page: { pageKey: "home", isActive: true },
           isActive: true,
           sectionKey: { in: sortedKeys },
         },
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        include: SECTION_INCLUDE,
+        include: keySet.has("hero") ? SECTION_INCLUDE : SECTION_BASE_INCLUDE,
       }),
       keySet.has("scent_ribbon")
         ? db.marqueeItem.findMany({
@@ -1257,6 +1268,10 @@ export async function getStorefrontHomeSections(
           })
         : Promise.resolve([]),
     ]);
+
+  if (!page) {
+    throw new NotFoundError("Home page configuration was not found in database.");
+  }
 
   return {
     sections: sections.map(mapPageSection),

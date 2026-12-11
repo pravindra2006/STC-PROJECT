@@ -1,17 +1,24 @@
 import clsx from "clsx";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type Ref } from "react";
 import { useInView } from "react-intersection-observer";
+import { CatalogFilterBar } from "@/features/catalog/components/CatalogFilterBar/CatalogFilterBar";
 import {
-  CatalogFilterBar,
   CatalogFinderSection,
-  CatalogHero,
-  CatalogMarquee,
-  CatalogOfferBanner,
-  CatalogStickyBar,
   type CatalogFinderGroup,
   type CatalogFinderProductItem,
-  type CatalogReviewEntry,
-} from "@/features/catalog";
+} from "@/features/catalog/components/CatalogFinderSection/CatalogFinderSection";
+import { CatalogHero } from "@/features/catalog/components/CatalogHero/CatalogHero";
+import { CatalogMarquee } from "@/features/catalog/components/CatalogMarquee/CatalogMarquee";
+import { CatalogOfferBanner } from "@/features/catalog/components/CatalogOfferBanner/CatalogOfferBanner";
+import type { CatalogReviewEntry } from "@/features/catalog/components/CatalogReviewsSection/CatalogReviewsSection";
+import { CatalogStickyBar } from "@/features/catalog/components/CatalogStickyBar/CatalogStickyBar";
+import {
+  loadCatalogComparisonSection,
+  loadCatalogFaqSection,
+  loadCatalogGallerySection,
+  loadCatalogReviewsSection,
+  preloadCatalogSecondaryChunks,
+} from "@/features/catalog/secondaryChunks";
 import {
   CatalogSecondarySkeleton,
   StateBanner,
@@ -22,42 +29,45 @@ import { SgcProductCard } from "../SgcProductCard";
 import styles from "./SgcCollectionView.module.css";
 
 const LazySeeWhyModal = lazy(() =>
-  import("@/features/catalog").then((m) => ({
+  import("@/features/catalog/components/CatalogSeeWhyModal/CatalogSeeWhyModal").then((m) => ({
     default: m.CatalogSeeWhyModal<SgcProduct, SgcVariant>,
   })),
 );
 const LazyCatalogGallerySection = lazy(() =>
-  import("@/features/catalog/components/CatalogGallerySection/CatalogGallerySection").then(
-    (m) => ({ default: m.CatalogGallerySection }),
-  ),
+  loadCatalogGallerySection().then((m) => ({
+    default: m.CatalogGallerySection,
+  })),
 );
 const LazyCatalogComparisonSection = lazy(() =>
-  import("@/features/catalog/components/CatalogComparisonSection/CatalogComparisonSection").then(
-    (m) => ({ default: m.CatalogComparisonSection }),
-  ),
+  loadCatalogComparisonSection().then((m) => ({
+    default: m.CatalogComparisonSection,
+  })),
 );
 const LazyCatalogReviewsSection = lazy(() =>
-  import("@/features/catalog/components/CatalogReviewsSection/CatalogReviewsSection").then(
-    (m) => ({ default: m.CatalogReviewsSection }),
-  ),
+  loadCatalogReviewsSection().then((m) => ({
+    default: m.CatalogReviewsSection,
+  })),
 );
 const LazyCatalogFaqSection = lazy(() =>
-  import("@/features/catalog/components/CatalogFaqSection/CatalogFaqSection").then(
-    (m) => ({ default: m.CatalogFaqSection }),
-  ),
+  loadCatalogFaqSection().then((m) => ({ default: m.CatalogFaqSection })),
 );
 
 interface SgcCollectionViewProps {
   config: SgcCollectionConfig;
   secondarySentinelRef?: Ref<HTMLDivElement>;
   isSecondaryLoading?: boolean;
+  prefetchSecondary?: boolean;
 }
 
 export function SgcCollectionView({
   config,
   secondarySentinelRef,
   isSecondaryLoading = false,
+  prefetchSecondary = false,
 }: SgcCollectionViewProps) {
+  useEffect(() => {
+    if (prefetchSecondary) preloadCatalogSecondaryChunks();
+  }, [prefetchSecondary]);
   const addToCart = useUiStore((s) => s.addToCart);
 
   const [activeFilter, setActiveFilter] = useState("");

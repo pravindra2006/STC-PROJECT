@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { ViewportLazy } from "@/components/ViewportLazy/ViewportLazy";
 import { Seo } from "@/components/seo/Seo";
 import {
@@ -10,9 +10,9 @@ import {
 import {
   HeroSection,
   type HeroSlideViewProps,
-  RitualCategoriesSection,
-  ScentRibbon,
-} from "@/features/landing";
+} from "@/features/landing/components/HeroSection/HeroSection";
+import { RitualCategoriesSection } from "@/features/landing/components/RitualCategoriesSection/RitualCategoriesSection";
+import { ScentRibbon } from "@/features/landing/components/ScentRibbon/ScentRibbon";
 import {
   useStorefrontHome,
   useStorefrontHomeSection,
@@ -20,45 +20,57 @@ import {
 } from "@/features/storefront";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 
+const loadHouseOfferSection = () =>
+  import("@/features/landing/components/HouseOfferSection/HouseOfferSection");
+const loadBestsellersSection = () =>
+  import("@/features/landing/components/BestsellersSection/BestsellersSection");
+const loadPlacesSection = () =>
+  import("@/features/landing/components/PlacesSection/PlacesSection");
+const loadHavanSection = () =>
+  import("@/features/landing/components/HavanSection/HavanSection");
+const loadPerfumeSection = () =>
+  import("@/features/landing/components/PerfumeSection/PerfumeSection");
+const loadCraftSection = () =>
+  import("@/features/landing/components/CraftSection/CraftSection");
+const loadVoicesSection = () =>
+  import("@/features/landing/components/VoicesSection/VoicesSection");
+const loadGiftingSection = () =>
+  import("@/features/landing/components/GiftingSection/GiftingSection");
+
+const BAND_CHUNK_LOADERS = {
+  house_offer: loadHouseOfferSection,
+  bestsellers: loadBestsellersSection,
+  places: loadPlacesSection,
+  havan_feature: loadHavanSection,
+  perfume_showcase: loadPerfumeSection,
+  craft: loadCraftSection,
+  voices: loadVoicesSection,
+  gifting: loadGiftingSection,
+} as const satisfies Record<HomeBandKey, () => Promise<unknown>>;
+
 const LazyHouseOfferSection = lazy(() =>
-  import("@/features/landing/components/HouseOfferSection/HouseOfferSection").then(
-    (m) => ({ default: m.HouseOfferSection }),
-  ),
+  loadHouseOfferSection().then((m) => ({ default: m.HouseOfferSection })),
 );
 const LazyBestsellersSection = lazy(() =>
-  import("@/features/landing/components/BestsellersSection/BestsellersSection").then(
-    (m) => ({ default: m.BestsellersSection }),
-  ),
+  loadBestsellersSection().then((m) => ({ default: m.BestsellersSection })),
 );
 const LazyPlacesSection = lazy(() =>
-  import("@/features/landing/components/PlacesSection/PlacesSection").then((m) => ({
-    default: m.PlacesSection,
-  })),
+  loadPlacesSection().then((m) => ({ default: m.PlacesSection })),
 );
 const LazyHavanSection = lazy(() =>
-  import("@/features/landing/components/HavanSection/HavanSection").then((m) => ({
-    default: m.HavanSection,
-  })),
+  loadHavanSection().then((m) => ({ default: m.HavanSection })),
 );
 const LazyPerfumeSection = lazy(() =>
-  import("@/features/landing/components/PerfumeSection/PerfumeSection").then((m) => ({
-    default: m.PerfumeSection,
-  })),
+  loadPerfumeSection().then((m) => ({ default: m.PerfumeSection })),
 );
 const LazyCraftSection = lazy(() =>
-  import("@/features/landing/components/CraftSection/CraftSection").then((m) => ({
-    default: m.CraftSection,
-  })),
+  loadCraftSection().then((m) => ({ default: m.CraftSection })),
 );
 const LazyVoicesSection = lazy(() =>
-  import("@/features/landing/components/VoicesSection/VoicesSection").then((m) => ({
-    default: m.VoicesSection,
-  })),
+  loadVoicesSection().then((m) => ({ default: m.VoicesSection })),
 );
 const LazyGiftingSection = lazy(() =>
-  import("@/features/landing/components/GiftingSection/GiftingSection").then((m) => ({
-    default: m.GiftingSection,
-  })),
+  loadGiftingSection().then((m) => ({ default: m.GiftingSection })),
 );
 
 const BAND_CONFIG = [
@@ -86,6 +98,11 @@ function HomeLazyBand({
   bulkWhatsappUrl?: string | null;
 }) {
   const { data, isPending } = useStorefrontHomeSection(sectionKey);
+
+  // Preload the lazy section module in parallel with its API payload.
+  useEffect(() => {
+    void BAND_CHUNK_LOADERS[sectionKey]();
+  }, [sectionKey]);
 
   if (isPending && !data) {
     return <HomeSectionBandSkeleton sectionKey={sectionKey} />;
@@ -269,7 +286,7 @@ export default function HomePage() {
       {visibleBelowBands.map((band) => (
         <ViewportLazy
           key={band.key}
-          rootMargin="500px 0px"
+          rootMargin="2200px 0px"
           fallback={<HomeSectionBandSkeleton sectionKey={band.key} />}
         >
           <Suspense fallback={<HomeSectionBandSkeleton sectionKey={band.key} />}>

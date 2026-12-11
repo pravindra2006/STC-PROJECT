@@ -31,14 +31,17 @@ export function SgcCategoryPage({
     isFetching,
   } = useStorefrontCategoryCore(slug);
 
+  const wantsReviewsHash =
+    typeof window !== "undefined" && window.location.hash === "#reviews";
+
   const { ref: secondarySentinelRef, inView: nearSecondary } = useInView({
-    rootMargin: "500px 0px",
+    rootMargin: "1800px 0px",
     triggerOnce: true,
     fallbackInView: true,
   });
 
-  const { data: secondaryCatalog, isPending: isSecondaryPending } =
-    useStorefrontCategorySecondary(slug, Boolean(coreCatalog) && nearSecondary);
+  const { data: secondaryCatalog, isError: isSecondaryError } =
+    useStorefrontCategorySecondary(slug, Boolean(coreCatalog) && (nearSecondary || wantsReviewsHash));
 
   const mergedCatalog = useMemo(() => {
     if (!coreCatalog) return null;
@@ -96,7 +99,8 @@ export function SgcCategoryPage({
       <SgcCollectionView
         config={mapCategoryToSgcConfig(mergedCatalog)}
         secondarySentinelRef={secondarySentinelRef as Ref<HTMLDivElement>}
-        isSecondaryLoading={nearSecondary && isSecondaryPending && !secondaryCatalog}
+        isSecondaryLoading={!secondaryCatalog && !isSecondaryError}
+        prefetchSecondary={nearSecondary || wantsReviewsHash}
       />
     </>
   );
