@@ -48,8 +48,7 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
       (entries) => {
         const entry = entries[0];
         if (!entry) return;
-        const passedAbove =
-          !entry.isIntersecting && entry.boundingClientRect.bottom <= 0;
+        const passedAbove = !entry.isIntersecting && entry.boundingClientRect.bottom <= 0;
         setScrolledPastFirstCta(passedAbove);
       },
       { threshold: 0 },
@@ -100,13 +99,16 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
     [config.products, handleAddVariantToCart],
   );
 
-  const handleOpenReviews = useCallback((productName: string) => {
-    const nextCat = config.reviews.categories.includes(productName)
-      ? productName
-      : "All";
-    setActiveReviewCategory(nextCat);
-    reviewsSectionRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [config.reviews.categories]);
+  const handleOpenReviews = useCallback(
+    (productName: string) => {
+      const nextCat = config.reviews.categories.includes(productName)
+        ? productName
+        : "All";
+      setActiveReviewCategory(nextCat);
+      reviewsSectionRef.current?.scrollIntoView({ behavior: "smooth" });
+    },
+    [config.reviews.categories],
+  );
 
   const handleJumpToProduct = useCallback((productName: string) => {
     setActiveFilter("");
@@ -125,12 +127,9 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
     }, 2200);
   }, []);
 
-  const handleOpenSeeWhy = useCallback(
-    (product: SgcProduct, variant: SgcVariant) => {
-      setSeeWhyTarget({ product, variant });
-    },
-    [],
-  );
+  const handleOpenSeeWhy = useCallback((product: SgcProduct, variant: SgcVariant) => {
+    setSeeWhyTarget({ product, variant });
+  }, []);
 
   const handleCloseSeeWhy = useCallback(() => {
     setSeeWhyTarget(null);
@@ -230,14 +229,9 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
         ) : null}
       </div>
 
-      <SgcGallerySection
-        heading={config.gallery.heading}
-        items={config.gallery.items}
-      />
+      <SgcGallerySection heading={config.gallery.heading} items={config.gallery.items} />
 
-      {config.comparison ? (
-        <SgcComparisonSection comparison={config.comparison} />
-      ) : null}
+      {config.comparison ? <SgcComparisonSection comparison={config.comparison} /> : null}
 
       <SgcReviewsSection
         heading={config.reviews.heading}

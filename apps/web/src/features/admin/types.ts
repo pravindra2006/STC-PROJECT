@@ -1,0 +1,7 @@
+import type { AdminTabId } from "./navigation";
+
+export interface AdminTabFeedbackProps {
+  showAlert: (message: string, title?: string) => void;
+  showConfirm: (message: string, onConfirm: () => void, title?: string) => void;
+  onNavigateTab?: (tab: AdminTabId) => void;
+}

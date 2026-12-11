@@ -49,3 +49,15 @@ export class ConflictError extends AppError {
     super(message, 409, ERROR_CODES.CONFLICT);
   }
 }
+
+export class PayloadTooLargeError extends AppError {
+  constructor(message = "Request payload too large") {
+    super(message, 413, ERROR_CODES.BAD_REQUEST);
+  }
+}
+
+export class TooManyRequestsError extends AppError {
+  constructor(message = "Too many admin requests. Please slow down.") {
+    super(message, 429, ERROR_CODES.RATE_LIMITED);
+  }
+}

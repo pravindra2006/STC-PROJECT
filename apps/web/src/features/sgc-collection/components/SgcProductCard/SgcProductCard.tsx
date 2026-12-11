@@ -12,12 +12,13 @@ interface SgcProductCardProps {
   hidden?: boolean;
   highlighted?: boolean;
   wideDesktop?: boolean;
+  previewMode?: boolean;
   className?: string;
-  articleRef: (el: HTMLElement | null) => void;
+  articleRef?: (el: HTMLElement | null) => void;
   firstAtcRef?: RefObject<HTMLButtonElement | null>;
-  onOpenReviews: (productName: string) => void;
-  onOpenSeeWhy: (product: SgcProduct, variant: SgcVariant) => void;
-  onAddToCart: (product: SgcProduct, variant: SgcVariant) => void;
+  onOpenReviews?: (productName: string) => void;
+  onOpenSeeWhy?: (product: SgcProduct, variant: SgcVariant) => void;
+  onAddToCart?: (product: SgcProduct, variant: SgcVariant) => void;
 }
 
 export function SgcProductCard({
@@ -27,6 +28,7 @@ export function SgcProductCard({
   hidden = false,
   highlighted = false,
   wideDesktop = false,
+  previewMode = false,
   className,
   articleRef,
   firstAtcRef,
@@ -81,7 +83,7 @@ export function SgcProductCard({
   };
 
   const handleAddClick = () => {
-    onAddToCart(product, selectedVariant);
+    onAddToCart?.(product, selectedVariant);
     setAddedFlash(true);
     if (flashTimerRef.current !== null) {
       window.clearTimeout(flashTimerRef.current);
@@ -109,6 +111,7 @@ export function SgcProductCard({
         href={selectedVariant.href}
         tabIndex={-1}
         aria-hidden="true"
+        onClick={previewMode ? (e) => e.preventDefault() : undefined}
       >
         <div
           ref={swRef}
@@ -186,7 +189,10 @@ export function SgcProductCard({
 
       {product.tag ? (
         <div
-          className={clsx(styles.tag, product.isDesktopHiddenTag && styles.tagDesktopHidden)}
+          className={clsx(
+            styles.tag,
+            product.isDesktopHiddenTag && styles.tagDesktopHidden,
+          )}
         >
           {product.tag}
         </div>
@@ -195,7 +201,12 @@ export function SgcProductCard({
       <div className={styles.body}>
         <div className={styles.titleRow}>
           <h3>
-            <StoreLink href={selectedVariant.href}>{product.name}</StoreLink>
+            <StoreLink
+              href={selectedVariant.href}
+              onClick={previewMode ? (e) => e.preventDefault() : undefined}
+            >
+              {product.name}
+            </StoreLink>
           </h3>
         </div>
 
@@ -203,6 +214,7 @@ export function SgcProductCard({
           className={styles.viewDetails}
           href={selectedVariant.href}
           aria-label={`View details, ${product.name}`}
+          onClick={previewMode ? (e) => e.preventDefault() : undefined}
         >
           View details ›
         </StoreLink>
@@ -224,7 +236,7 @@ export function SgcProductCard({
               aria-label={product.ratingAriaLabel}
               onClick={(e) => {
                 e.preventDefault();
-                onOpenReviews(product.name);
+                onOpenReviews?.(product.name);
               }}
             >
               <i>★</i> {product.reviewsLabel}
@@ -249,7 +261,7 @@ export function SgcProductCard({
             type="button"
             className={styles.whyBtn}
             aria-label={`See why, ${product.name}`}
-            onClick={() => onOpenSeeWhy(product, selectedVariant)}
+            onClick={() => onOpenSeeWhy?.(product, selectedVariant)}
           >
             See why
           </button>
@@ -306,6 +318,7 @@ export function SgcProductCard({
             className={styles.boxNudge}
             href={product.boxNudge.href}
             aria-label={product.boxNudge.ariaLabel}
+            onClick={previewMode ? (e) => e.preventDefault() : undefined}
           >
             <b>{product.boxNudge.title}</b>
             <small>{product.boxNudge.subtitle}</small>

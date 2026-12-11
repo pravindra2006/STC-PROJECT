@@ -5,7 +5,31 @@ import { OFFER_STATS } from "../../data/landing";
 import base from "../../styles/landingPrimitives.module.css";
 import styles from "./HouseOfferSection.module.css";
 
-export function HouseOfferSection() {
+export interface HouseOfferSectionProps {
+  pill?: string;
+  headingLines?: readonly string[];
+  description?: string;
+  stats?: readonly { value: string; label: string }[];
+  imageUrl?: string;
+  imageAlt?: string;
+  ctaLabel?: string;
+  ctaHref?: string;
+  note?: string;
+  previewMode?: boolean;
+}
+
+export function HouseOfferSection({
+  pill = "The house favourite",
+  headingLines = ["Pick any three scents.", "The attar is on us."],
+  description = "Choose three refill packs from twelve scents. A Chandan attar spray and two ceramic stands come free in the box.",
+  stats = OFFER_STATS,
+  imageUrl = "/assets/landing/sd-home-offer.png",
+  imageAlt = "Chandan, Mogra and Gulaab refill packs with a Chandan attar spray",
+  ctaLabel = "Build my set",
+  ctaHref = ANY_THREE_OFFER_URL,
+  note = "Free attar spray + 2 stands included",
+  previewMode = false,
+}: HouseOfferSectionProps = {}) {
   return (
     <section
       className={clsx(base.sdl, base["sdl--deep"], base["sdl--line"], base.belowFold)}
@@ -14,8 +38,8 @@ export function HouseOfferSection() {
         <div className={base["sdl-split"]}>
           <div className={base["sdl-split__m"]}>
             <img
-              src="/assets/landing/sd-home-offer.png"
-              alt="Chandan, Mogra and Gulaab refill packs with a Chandan attar spray"
+              src={imageUrl}
+              alt={imageAlt}
               width={1400}
               height={1750}
               loading="lazy"
@@ -26,17 +50,15 @@ export function HouseOfferSection() {
           </div>
 
           <div className={base["sdl-split__t"]}>
-            <span className={base["sdl-pill"]}>The house favourite</span>
+            <span className={base["sdl-pill"]}>{pill}</span>
             <h2 className={base["sdl-h"]}>
-              <span>Pick any three scents.</span>
-              <span>The attar is on us.</span>
+              {headingLines.map((line, i) => (
+                <span key={`${line}-${i}`}>{line}</span>
+              ))}
             </h2>
-            <p className={base["sdl-p"]}>
-              Choose three refill packs from twelve scents. A Chandan attar spray and two
-              ceramic stands come free in the box.
-            </p>
+            <p className={base["sdl-p"]}>{description}</p>
             <div className={styles.stats}>
-              {OFFER_STATS.map((stat) => (
+              {stats.map((stat) => (
                 <div key={stat.label} className={styles.stat}>
                   <b>{stat.value}</b>
                   <span>{stat.label}</span>
@@ -46,13 +68,12 @@ export function HouseOfferSection() {
             <div className={base["sdl-row"]}>
               <StoreLink
                 className={clsx(base["sdl-btn"], base["sdl-btn--p"])}
-                href={ANY_THREE_OFFER_URL}
+                href={ctaHref}
+                onClick={previewMode ? (e) => e.preventDefault() : undefined}
               >
-                Build my set
+                {ctaLabel}
               </StoreLink>
-              <span className={base["sdl-note"]}>
-                Free attar spray + 2 stands included
-              </span>
+              {note ? <span className={base["sdl-note"]}>{note}</span> : null}
             </div>
           </div>
         </div>

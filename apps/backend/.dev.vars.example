@@ -1,7 +1,11 @@
 # Local secrets for `wrangler dev`. Copy to .dev.vars (gitignored).
 # Every key here must also exist in src/config/env.ts.
 
-DATABASE_URL="postgresql://user:password@ep-xxxx-pooler.region.aws.neon.tech/neondb?sslmode=require"
+# Local Docker Postgres (`docker compose up -d`, routed via local Neon HTTP proxy on :4444):
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/stc?sslmode=disable"
+
+# Production Neon example:
+# DATABASE_URL="postgresql://user:password@ep-xxxx-pooler.region.aws.neon.tech/neondb?sslmode=require"
 
 # openssl rand -base64 32
 BETTER_AUTH_SECRET="replace-with-32+-char-random-string"

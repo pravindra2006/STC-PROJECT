@@ -22,10 +22,10 @@
   right: 0;
   height: 14px;
   background:
-    radial-gradient(ellipse 13px 9px at 50% 0, var(--sgf-bg) 97%, transparent) 0 0 / 26px 14px
-      round,
-    radial-gradient(ellipse 13px 12px at 50% 0, var(--inc-gold-border) 97%, transparent) 0 0 /
-      26px 14px round;
+    radial-gradient(ellipse 13px 9px at 50% 0, var(--sgf-bg) 97%, transparent) 0 0 / 26px
+      14px round,
+    radial-gradient(ellipse 13px 12px at 50% 0, var(--inc-gold-border) 97%, transparent) 0
+      0 / 26px 14px round;
 }
 
 .section h2 {

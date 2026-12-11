@@ -30,6 +30,7 @@ export async function apiFetch<T>(
   options: RequestOptions<T> = {},
 ): Promise<T> {
   const { body, query, schema, headers, ...init } = options;
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
 
   let res: Response;
   try {
@@ -38,10 +39,12 @@ export async function apiFetch<T>(
       credentials: "include",
       headers: {
         Accept: "application/json",
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(!isFormData && body !== undefined
+          ? { "Content-Type": "application/json" }
+          : {}),
         ...headers,
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new ApiError("Network request failed", 0, "NETWORK");

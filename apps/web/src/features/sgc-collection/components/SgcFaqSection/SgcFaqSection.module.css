@@ -91,10 +91,10 @@
     margin: 0 auto 40px;
     max-width: 420px;
     background:
-      linear-gradient(var(--inc-line-2), var(--inc-line-2)) left center / calc(50% - 37px) 1px
-        no-repeat,
-      linear-gradient(var(--inc-line-2), var(--inc-line-2)) right center / calc(50% - 37px) 1px
-        no-repeat;
+      linear-gradient(var(--inc-line-2), var(--inc-line-2)) left center / calc(50% - 37px)
+        1px no-repeat,
+      linear-gradient(var(--inc-line-2), var(--inc-line-2)) right center /
+        calc(50% - 37px) 1px no-repeat;
   }
 
   .section::after {

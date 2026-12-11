@@ -19,8 +19,7 @@ interface ProductDetailViewProps {
 export function ProductDetailView({ product }: ProductDetailViewProps) {
   const addToCart = useUiStore((s) => s.addToCart);
 
-  const defaultPack =
-    product.packs.find((p) => p.defaultSelected) ?? product.packs[0];
+  const defaultPack = product.packs.find((p) => p.defaultSelected) ?? product.packs[0];
   const [selectedPackId, setSelectedPackId] = useState(defaultPack?.id ?? "");
   const [whyOpen, setWhyOpen] = useState(false);
   const [stickyVisible, setStickyVisible] = useState(false);

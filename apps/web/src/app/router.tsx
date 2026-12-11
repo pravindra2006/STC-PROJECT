@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router";
 import { RouteError } from "@/components/feedback/RouteError";
+import { RequireAuth } from "@/features/auth";
 import { RootLayout } from "@/layouts/RootLayout/RootLayout";
 
 /**
@@ -7,6 +8,29 @@ import { RootLayout } from "@/layouts/RootLayout/RootLayout";
  * Protected pages: wrap with <RequireAuth> from "@/features/auth".
  */
 export const router = createBrowserRouter([
+  {
+    path: "login",
+    errorElement: <RouteError />,
+    lazy: async () => ({
+      Component: (await import("@/pages/login/LoginPage")).default,
+    }),
+  },
+  {
+    path: "admin",
+    errorElement: <RouteError />,
+    lazy: async () => {
+      const AdminPage = (await import("@/pages/admin/AdminPage")).default;
+      return {
+        Component: function ProtectedAdminPage() {
+          return (
+            <RequireAuth role="ADMIN" showForbiddenView>
+              <AdminPage />
+            </RequireAuth>
+          );
+        },
+      };
+    },
+  },
   {
     element: <RootLayout />,
     errorElement: <RouteError />,

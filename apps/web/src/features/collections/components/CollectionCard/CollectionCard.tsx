@@ -7,14 +7,24 @@ import styles from "./CollectionCard.module.css";
 interface CollectionCardProps {
   item: CollectionItem;
   eager?: boolean;
+  previewMode?: boolean;
 }
 
-export function CollectionCard({ item, eager = false }: CollectionCardProps) {
+export function CollectionCard({
+  item,
+  eager = false,
+  previewMode = false,
+}: CollectionCardProps) {
   const hasImage = item.image !== null;
 
   return (
     <div className={styles.cardWrapper}>
-      <div className={clsx(styles.card, hasImage ? styles.cardMediaCard : styles.cardTextCard)}>
+      <div
+        className={clsx(
+          styles.card,
+          hasImage ? styles.cardMediaCard : styles.cardTextCard,
+        )}
+      >
         {hasImage ? (
           <div className={styles.cardInner}>
             <div className={styles.cardMedia}>
@@ -33,10 +43,16 @@ export function CollectionCard({ item, eager = false }: CollectionCardProps) {
           </div>
         ) : null}
 
-        <div className={clsx(styles.cardContent, !hasImage && styles.cardContentTextOnly)}>
+        <div
+          className={clsx(styles.cardContent, !hasImage && styles.cardContentTextOnly)}
+        >
           <div className={styles.cardInformation}>
             <h3 className={styles.heading}>
-              <StoreLink href={item.href} className={styles.link}>
+              <StoreLink
+                href={item.href}
+                className={styles.link}
+                onClick={previewMode ? (e) => e.preventDefault() : undefined}
+              >
                 {item.title}
                 <span className={styles.iconWrap}>
                   <CollectionArrowIcon className={styles.arrowIcon} />

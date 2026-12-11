@@ -4,9 +4,51 @@ import { TESTIMONIALS } from "../../data/landing";
 import base from "../../styles/landingPrimitives.module.css";
 import styles from "./VoicesSection.module.css";
 
-const FIVE_STARS = [0, 1, 2, 3, 4] as const;
+export interface TestimonialCardProps {
+  quote: string;
+  author: string;
+  role: string;
+  initial: string;
+  rating?: number;
+}
 
-export function VoicesSection() {
+export function TestimonialQuoteCard({
+  quote,
+  author,
+  role,
+  initial,
+  rating = 5,
+}: TestimonialCardProps) {
+  const starCount = Math.max(1, Math.min(5, Math.round(rating)));
+  return (
+    <figure className={styles.quote}>
+      <div className={styles.stars} role="img" aria-label={`${starCount} out of 5 stars`}>
+        {Array.from({ length: starCount }).map((_, starIdx) => (
+          <StarIcon key={starIdx} className={base["sdl-star"]} />
+        ))}
+      </div>
+      <blockquote>{quote}</blockquote>
+      <figcaption>
+        <span className={styles.initial} aria-hidden="true">
+          {initial}
+        </span>
+        <span>
+          <b>{author}</b>
+          <span>{role}</span>
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
+
+export function VoicesSection({
+  testimonials,
+}: {
+  testimonials?: readonly TestimonialCardProps[];
+} = {}) {
+  const effectiveTestimonials =
+    testimonials && testimonials.length > 0 ? testimonials : TESTIMONIALS;
+
   return (
     <section className={clsx(base.sdl, styles.voices, base.belowFold)}>
       <div className={styles.bg} aria-hidden="true">
@@ -41,24 +83,15 @@ export function VoicesSection() {
         </div>
 
         <div className={styles.quotes}>
-          {TESTIMONIALS.map((item) => (
-            <figure key={item.author} className={styles.quote}>
-              <div className={styles.stars} role="img" aria-label="5 out of 5 stars">
-                {FIVE_STARS.map((starIdx) => (
-                  <StarIcon key={starIdx} className={base["sdl-star"]} />
-                ))}
-              </div>
-              <blockquote>{item.quote}</blockquote>
-              <figcaption>
-                <span className={styles.initial} aria-hidden="true">
-                  {item.initial}
-                </span>
-                <span>
-                  <b>{item.author}</b>
-                  <span>{item.role}</span>
-                </span>
-              </figcaption>
-            </figure>
+          {effectiveTestimonials.map((item) => (
+            <TestimonialQuoteCard
+              key={`${item.author}-${item.quote.slice(0, 12)}`}
+              quote={item.quote}
+              author={item.author}
+              role={item.role}
+              initial={item.initial}
+              rating={"rating" in item ? item.rating : 5}
+            />
           ))}
         </div>
       </div>

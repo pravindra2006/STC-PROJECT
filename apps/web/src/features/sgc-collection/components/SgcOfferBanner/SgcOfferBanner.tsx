@@ -13,13 +13,7 @@ export function SgcOfferBanner({ banner, className, onAction }: SgcOfferBannerPr
   const hasPrice = Boolean(banner.price);
 
   return (
-    <div
-      className={clsx(
-        styles.banner,
-        !hasPrice && styles.noPrice,
-        className,
-      )}
-    >
+    <div className={clsx(styles.banner, !hasPrice && styles.noPrice, className)}>
       <h3>{banner.title}</h3>
       <p>{banner.description}</p>
       {hasPrice ? (

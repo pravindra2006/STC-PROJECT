@@ -1,4 +1,7 @@
-export { AnnouncementBar } from "./components/AnnouncementBar";
+export {
+  AnnouncementBar,
+  type AnnouncementSlideItem,
+} from "./components/AnnouncementBar";
 export { DesktopHeader } from "./components/DesktopHeader";
 export { MobileHeader } from "./components/MobileHeader";
 export { StoreLink } from "./components/StoreLink";

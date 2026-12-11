@@ -1,0 +1,133 @@
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--radius-md);
+  padding: 0.8rem 1.25rem;
+  box-shadow: var(--admin-card-shadow);
+  width: 100%;
+  min-width: 0;
+}
+
+.left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.mobileTrigger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--admin-chrome-bg);
+  border: 1px solid var(--admin-gold);
+  color: var(--admin-gold-light);
+  cursor: pointer;
+}
+
+.collapseToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--admin-bg);
+  border: 1px solid var(--admin-border-strong);
+  color: var(--admin-ink);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--admin-ink-muted);
+}
+
+.rootCrumb {
+  color: var(--admin-accent-hover);
+  font-weight: 700;
+}
+
+.sep {
+  color: var(--admin-border-strong);
+}
+
+.currentTitle {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 400;
+  color: var(--admin-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.countBadge {
+  background: var(--admin-accent);
+  color: var(--color-primary-contrast);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+.switchBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--admin-surface-soft);
+  border: 1px solid var(--admin-border-strong);
+  color: var(--admin-ink);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .collapseToggle:hover,
+  .switchBtn:hover {
+    background: var(--admin-table-head);
+    border-color: var(--admin-accent);
+    color: var(--admin-accent-hover);
+  }
+}
+
+@media (max-width: 1024px) {
+  .mobileTrigger {
+    display: inline-flex;
+  }
+
+  .collapseToggle {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .bar {
+    padding: 0.7rem 0.85rem;
+  }
+
+  .currentTitle {
+    font-size: 1rem;
+  }
+}

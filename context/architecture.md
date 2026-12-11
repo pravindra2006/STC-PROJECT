@@ -11,7 +11,7 @@
 | Client state    | Zustand                                                                        | `apps/web/src/stores`              |
 | Styling         | CSS Modules per component + global tokens                                      | `apps/web/src/styles`              |
 | Validation      | Zod 4 — shared contracts                                                       | `packages/shared`                  |
-| Database        | Neon Postgres + Prisma 7 (`prisma-client` generator, `PrismaNeonHttp` adapter) | `packages/db`                      |
+| Database        | Neon Postgres (Docker Postgres + HTTP proxy locally) + Prisma 7 (`prisma-client` generator, `PrismaNeonHttp` adapter) | `packages/db`                      |
 | Auth            | Better Auth (email/password + optional Google), DB sessions, cookie cache      | `apps/backend/src/lib/auth.ts`     |
 | Cache           | L1 in-memory + L2 Upstash Redis (REST), namespace invalidation                 | `apps/backend/src/lib/cache.ts`    |
 | Media           | Cloudflare R2 + Workers edge cache                                             | `apps/backend/src/modules/media`   |
@@ -61,6 +61,7 @@ Config is Zod-validated from the Worker `env`; a bad config fails fast with a re
 | Secrets         | `apps/backend/.dev.vars`                          | `wrangler secret put NAME --env production`   |
 | Web public env  | `apps/web/.env.development`                       | `apps/web/.env.production`                    |
 | Prisma CLI      | `packages/db/.env` (`DATABASE_URL`, `DIRECT_URL`) | CI / one-off with prod `DIRECT_URL`           |
+| Local Postgres  | `docker compose up -d` (`postgres:17-alpine` on `:5432` + `local-neon-http-proxy` on `:4444`) | Neon Cloud (prod) |
 
 Adding a variable: `config/env.ts` schema → `wrangler.jsonc` or `.dev.vars.example` → this file.
 
