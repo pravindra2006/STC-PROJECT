@@ -44,3 +44,15 @@ Brand palette, typography, tokens, and component conventions aligned with `apps/
 - Semantic landmarks (`header`, `nav`, `main`, `footer`), one `h1` per page.
 - Visible `:focus-visible` outline (`2px solid` gold/brand accent). Interactive elements are real `<button>`/`<a>`.
 - Status/loading regions use `role="status"` or `aria-live="polite"`.
+
+## Mandatory UI & Validation States
+
+Before implementing any new UI section, async view, or user input form, **enumerate all applicable states first** and implement visual representations for every one of them:
+
+1. **No raw text loading/error stubs.** Async views must render structural CSS shimmer skeletons (`aria-busy="true"`, honoring `prefers-reduced-motion: reduce`) matching the section layout—never bare `"Loading..."` strings.
+2. **State prominence hierarchy (Normal vs. Exaggerated).**
+   - *Normal / restrained states*: pristine inputs, focus rings, character counters in safe range, valid check indicators, neutral inline helper hints.
+   - *Exaggerated / high-salience states*: blocking validation errors, exceeded character/file limits, submission/network failures (with retry button), warning thresholds (`>= 85%` character cap, rate limits), empty-state recovery cards, and celebratory confirmation cards after successful submissions.
+3. **Complete UI state checklist (verify every item that applies):**
+   - **Data / Async**: `loading` (visual skeleton), `refetching`, `empty` (with recovery CTA), `populated`, `partial` / `warning`, `error` / `failure` (styled alert with Retry button).
+   - **Inputs & Validation** (enforced symmetrically with shared Zod schemas in `@repo/shared` + client feedback): `pristine`, `focused`, `valid`, `invalid` (inline message + field highlight), `character-limit` (`normal` / `near-limit` warning / `exceeded` blocking error), `file-attachment` (`idle`, `dragging`, `uploading`, `preview`, `invalid-type-or-size`, `upload-failed`, `removed`), `submitting` (locked controls + spinner), `rate-limited` (warning with retry cooldown), `success` (exaggerated confirmation), `failure` (exaggerated retry banner preserving user input).

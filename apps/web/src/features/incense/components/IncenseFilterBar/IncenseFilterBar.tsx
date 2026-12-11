@@ -1,22 +1,25 @@
 import { useRef } from "react";
-import { INCENSE_FILTERS } from "../../data/incense";
-import type { IncenseFilterKey } from "../../types";
+import type { IncenseFilterKey, IncenseFilterOption } from "../../types";
 import styles from "./IncenseFilterBar.module.css";
 
 interface IncenseFilterBarProps {
+  filters: readonly IncenseFilterOption[];
   activeFilter: IncenseFilterKey;
   onSelectFilter: (filter: IncenseFilterKey) => void;
 }
 
 export function IncenseFilterBar({
+  filters,
   activeFilter,
   onSelectFilter,
 }: IncenseFilterBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
 
+  if (filters.length === 0) return null;
+
   return (
     <div ref={barRef} className={styles.bar} role="group" aria-label="Filter">
-      {INCENSE_FILTERS.map((option) => {
+      {filters.map((option) => {
         const isSelected = activeFilter === option.key;
         return (
           <button

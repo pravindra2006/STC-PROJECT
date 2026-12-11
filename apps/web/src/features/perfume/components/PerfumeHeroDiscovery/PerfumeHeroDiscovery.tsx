@@ -1,10 +1,13 @@
 import clsx from "clsx";
 import type { CSSProperties } from "react";
-import { PERFUME_ITEMS, PERFUME_OFFER, PERFUME_PERSONA_ORDER } from "../../data/perfume";
-import type { PerfumeItem } from "../../types";
+import { StoreLink } from "@/features/storefront";
+import type { PerfumeHeroConfig, PerfumeItem, PerfumeOfferConfig } from "../../types";
 import styles from "./PerfumeHeroDiscovery.module.css";
 
 interface PerfumeHeroDiscoveryProps {
+  hero: PerfumeHeroConfig;
+  perfumes: readonly PerfumeItem[];
+  offer: PerfumeOfferConfig;
   selectedId: PerfumeItem["id"] | null;
   onSelectPersona: (id: PerfumeItem["id"]) => void;
   onBrowseAll: () => void;
@@ -12,12 +15,15 @@ interface PerfumeHeroDiscoveryProps {
 }
 
 export function PerfumeHeroDiscovery({
+  hero,
+  perfumes,
+  offer,
   selectedId,
   onSelectPersona,
   onBrowseAll,
   onAddToCart,
 }: PerfumeHeroDiscoveryProps) {
-  const activePerfume = PERFUME_ITEMS.find((p) => p.id === selectedId) ?? null;
+  const activePerfume = perfumes.find((p) => p.id === selectedId) ?? null;
 
   return (
     <div
@@ -32,11 +38,11 @@ export function PerfumeHeroDiscovery({
         <h1 className={styles.vh} id="pv5-hero-h">
           Sadhna.co alcohol-free body perfumes
         </h1>
-        <p className={styles.vh}>6 scents, 30 ml. IFRA compliant.</p>
+        <p className={styles.vh}>{perfumes.length} scents, 30 ml. IFRA compliant.</p>
         <img
           className={styles.heroImg}
-          src="/assets/perfume/pv5-banner.webp"
-          alt="Sadhna.co alcohol-free body perfumes"
+          src={hero.bannerUrl}
+          alt={hero.bannerAlt}
           width={2688}
           height={1152}
           loading="eager"
@@ -47,15 +53,16 @@ export function PerfumeHeroDiscovery({
 
       <section className={styles.disc} aria-labelledby="pv5-disc-h">
         <div className={styles.head}>
-          <p className={styles.eyebrow}>Sadhna.co Body Perfumes</p>
+          <p className={styles.eyebrow}>{hero.eyebrow}</p>
           <h2 className={styles.display} id="pv5-disc-h">
-            Find the fragrance that feels like you.
+            {hero.title}
           </h2>
           <p className={styles.sub}>
-            Six fragrances<span className={styles.dot} aria-hidden="true" />
+            {perfumes.length} fragrances
+            <span className={styles.dot} aria-hidden="true" />
             <span className={styles.vh}>, </span>30 ml
             <span className={styles.dot} aria-hidden="true" />
-            <span className={styles.vh}>, </span>₹{PERFUME_OFFER.price} each
+            <span className={styles.vh}>, </span>₹{offer.price} each
           </p>
         </div>
 
@@ -72,7 +79,7 @@ export function PerfumeHeroDiscovery({
                 onBrowseAll();
               }}
             >
-              Browse all six
+              Browse all {perfumes.length}
             </a>
           </div>
 
@@ -81,9 +88,7 @@ export function PerfumeHeroDiscovery({
             role="group"
             aria-labelledby="pv5-ask-q"
           >
-            {PERFUME_PERSONA_ORDER.map((id) => {
-              const perfume = PERFUME_ITEMS.find((p) => p.id === id);
-              if (!perfume) return null;
+            {perfumes.map((perfume) => {
               const pressed = selectedId === perfume.id;
               return (
                 <button
@@ -137,7 +142,7 @@ export function PerfumeHeroDiscovery({
                     ) : null}
                     <p className={styles.mTag}>{activePerfume.persona.fullLabel}</p>
                     <p className={styles.mName}>
-                      <a href={activePerfume.url}>{activePerfume.name}</a>
+                      <StoreLink href={activePerfume.url}>{activePerfume.name}</StoreLink>
                     </p>
                     <p className={styles.mHi}>
                       <span lang="hi">{activePerfume.hindi}</span>
@@ -180,10 +185,10 @@ export function PerfumeHeroDiscovery({
 
                   <div className={styles.mBuy}>
                     <p className={styles.mPrice}>
-                      <b>₹{PERFUME_OFFER.price}</b>
-                      <s>₹{PERFUME_OFFER.mrp.toLocaleString("en-IN")}</s>
+                      <b>₹{activePerfume.price}</b>
+                      <s>₹{activePerfume.mrp.toLocaleString("en-IN")}</s>
                       <span className={styles.sv}>
-                        Save ₹{PERFUME_OFFER.saveSingle}
+                        Save ₹{Math.max(0, activePerfume.mrp - activePerfume.price)}
                       </span>
                     </p>
                     <div className={styles.mActs}>
@@ -194,9 +199,9 @@ export function PerfumeHeroDiscovery({
                       >
                         Add to cart
                       </button>
-                      <a className={styles.mMore} href={activePerfume.url}>
+                      <StoreLink className={styles.mMore} href={activePerfume.url}>
                         Explore {activePerfume.name} →
-                      </a>
+                      </StoreLink>
                     </div>
                     <p className={styles.mCap}>
                       Notes describe the scent, not the ingredients.

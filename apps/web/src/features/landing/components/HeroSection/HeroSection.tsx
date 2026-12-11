@@ -1,10 +1,11 @@
 import clsx from "clsx";
 import { StarIcon, StoreLink } from "@/features/storefront";
-import { ANY_THREE_OFFER_URL } from "@/features/storefront/data/navigation";
+import { resolveDisplayMediaUrl } from "@/lib/media";
 import base from "../../styles/landingPrimitives.module.css";
 import styles from "./HeroSection.module.css";
 
 export interface HeroSlideViewProps {
+  id?: string;
   eyebrow?: string | null;
   pillText?: string | null;
   titleLines: readonly string[];
@@ -19,33 +20,27 @@ export interface HeroSlideViewProps {
     href: string;
     variant?: "PRIMARY" | "SECONDARY" | "OUTLINE" | "GHOST" | "LINK";
   }[];
+  ratingValue?: string | null;
   ratingText?: string | null;
+  customerCountValue?: string | null;
   customerCountText?: string | null;
   previewMode?: boolean;
 }
 
-const DEFAULT_HERO_SLIDE: HeroSlideViewProps = {
-  eyebrow: "Bambooless · Charcoal-free · Handmade havan",
-  titleLines: ["Offer only", "what is pure."],
-  lead: "Incense, dhoop and havan cups made the way they were made for centuries, for the pooja room in a modern home.",
-  desktopImage: "/assets/landing/sd-home-hero-desktop.png",
-  desktopAlt:
-    "Sadhna Chandan refill pack on a carved stone plinth beside a burning bambooless stick and a brass diya",
-  mobileImage: "/assets/landing/sd-home-hero-mobile.png",
-  mobileAlt:
-    "Sadhna Chandan refill pack on a carved stone plinth with incense smoke rising",
-  buttons: [
-    { label: "Shop incense", href: "/collections/incense-sticks", variant: "PRIMARY" },
-    { label: "Any 3 for ₹1,099", href: ANY_THREE_OFFER_URL, variant: "OUTLINE" },
-  ],
-  ratingText: "Chandan, 1629 reviews",
-  customerCountText: "happy customers",
-};
-
 export function HeroSection({ slide }: { slide?: HeroSlideViewProps }) {
-  const s = slide ?? DEFAULT_HERO_SLIDE;
+  if (!slide) return null;
+
+  const s = slide;
   const previewMode = Boolean(s.previewMode);
   const effectiveButtons = s.buttons && s.buttons.length > 0 ? s.buttons : [];
+  const desktopImgUrl = resolveDisplayMediaUrl(
+    s.desktopImage,
+    "carousel",
+    s.id ?? "hero",
+  );
+  const mobileImgUrl = s.mobileImage
+    ? resolveDisplayMediaUrl(s.mobileImage, "carousel", s.id ?? "hero")
+    : undefined;
 
   return (
     <section
@@ -65,9 +60,9 @@ export function HeroSection({ slide }: { slide?: HeroSlideViewProps }) {
               srcSet="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
             />
           ) : null}
-          {s.desktopImage ? (
+          {desktopImgUrl ? (
             <img
-              src={s.desktopImage}
+              src={desktopImgUrl}
               alt={s.desktopAlt ?? "Hero slide banner"}
               width={2400}
               height={1357}
@@ -107,7 +102,7 @@ export function HeroSection({ slide }: { slide?: HeroSlideViewProps }) {
           {s.lead ? <p className={clsx(base["sdl-p"], styles.lead)}>{s.lead}</p> : null}
         </div>
 
-        {!previewMode && s.mobileImage ? (
+        {!previewMode && mobileImgUrl ? (
           <div className={styles.mobileMedia}>
             <picture>
               <source
@@ -115,7 +110,7 @@ export function HeroSection({ slide }: { slide?: HeroSlideViewProps }) {
                 srcSet="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
               />
               <img
-                src={s.mobileImage}
+                src={mobileImgUrl}
                 alt={s.mobileAlt ?? s.desktopAlt ?? "Mobile hero banner"}
                 width={1080}
                 height={1350}
@@ -151,15 +146,19 @@ export function HeroSection({ slide }: { slide?: HeroSlideViewProps }) {
           </div>
         ) : null}
 
-        {!previewMode ? (
+        {!previewMode && (s.ratingText || s.customerCountText) ? (
           <div className={styles.trust}>
-            <span>
-              <StarIcon className={clsx(base["sdl-star"], styles.trustStar)} />
-              <strong>4.7</strong> {s.ratingText ?? "Chandan, 1629 reviews"}
-            </span>
-            <span>
-              <strong>5 lakh+</strong> {s.customerCountText ?? "happy customers"}
-            </span>
+            {s.ratingText ? (
+              <span>
+                <StarIcon className={clsx(base["sdl-star"], styles.trustStar)} />
+                <strong>{s.ratingValue ?? "4.7"}</strong> {s.ratingText}
+              </span>
+            ) : null}
+            {s.customerCountText ? (
+              <span>
+                <strong>{s.customerCountValue ?? "5 lakh+"}</strong> {s.customerCountText}
+              </span>
+            ) : null}
           </div>
         ) : null}
       </div>

@@ -1,45 +1,69 @@
-import clsx from "clsx";
-import { useMemo, useRef, type RefObject } from "react";
-import { BUYER_REVIEWS_BY_SCENT, REVIEW_SCENT_TABS } from "../../data/reviews";
+import { useMemo, useRef, useState, type RefObject } from "react";
+import { StateBanner } from "@/components/ui/StateFeedback";
+import {
+  ReviewCard,
+  type ReviewCardItem,
+  ReviewPhotoDialog,
+  WriteReviewForm,
+} from "@/features/reviews";
 import type { BuyerReviewEntry, ScentName } from "../../types";
 import styles from "./BuyerReviewsSection.module.css";
 
 interface BuyerReviewsSectionProps {
+  heading?: string;
+  categorySlug?: string;
+  subjectLabel?: string;
+  reviewsByScent: Readonly<Record<string, readonly BuyerReviewEntry[]>>;
+  reviewTabs: readonly string[];
   activeScent: "All" | ScentName;
   onSelectScent: (scent: "All" | ScentName) => void;
   sectionRef?: RefObject<HTMLElement | null>;
 }
 
-const SCENT_ORDER: readonly ScentName[] = REVIEW_SCENT_TABS.filter(
-  (tab): tab is ScentName => tab !== "All",
-);
-
 export function BuyerReviewsSection({
+  heading,
+  categorySlug,
+  subjectLabel = "Bambooless Incense Sticks",
+  reviewsByScent,
+  reviewTabs,
   activeScent,
   onSelectScent,
   sectionRef,
 }: BuyerReviewsSectionProps) {
   const trackRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
+  const [activePhoto, setActivePhoto] = useState<{
+    photoUrl: string;
+    review: ReviewCardItem;
+  } | null>(null);
+
+  const scentOrder = useMemo(
+    () => reviewTabs.filter((tab) => tab !== "All"),
+    [reviewTabs],
+  );
 
   const visibleReviews = useMemo(() => {
     if (activeScent !== "All") {
-      return [...BUYER_REVIEWS_BY_SCENT[activeScent]].sort(
+      return [...(reviewsByScent[activeScent] ?? [])].sort(
         (a, b) => Number(Boolean(b.photoImage)) - Number(Boolean(a.photoImage)),
       );
     }
 
+    const maxLen = scentOrder.reduce(
+      (max, scent) => Math.max(max, reviewsByScent[scent]?.length ?? 0),
+      0,
+    );
     const interleaved: BuyerReviewEntry[] = [];
-    for (let i = 0; i < 14; i += 1) {
-      for (const scent of SCENT_ORDER) {
-        const entry = BUYER_REVIEWS_BY_SCENT[scent][i];
+    for (let i = 0; i < maxLen; i += 1) {
+      for (const scent of scentOrder) {
+        const entry = reviewsByScent[scent]?.[i];
         if (entry) interleaved.push(entry);
       }
     }
     return interleaved.sort(
       (a, b) => Number(Boolean(b.photoImage)) - Number(Boolean(a.photoImage)),
     );
-  }, [activeScent]);
+  }, [activeScent, reviewsByScent, scentOrder]);
 
   const scrollByStep = (direction: -1 | 1) => {
     const track = trackRef.current;
@@ -54,65 +78,100 @@ export function BuyerReviewsSection({
       className={styles.section}
       aria-labelledby="reviews-heading"
     >
-      <div className={styles.arrows}>
-        <button type="button" aria-label="Back" onClick={() => scrollByStep(-1)}>
-          ‹
-        </button>
-        <button type="button" aria-label="Next" onClick={() => scrollByStep(1)}>
-          ›
-        </button>
-      </div>
+      {visibleReviews.length > 0 ? (
+        <div className={styles.arrows}>
+          <button type="button" aria-label="Back" onClick={() => scrollByStep(-1)}>
+            ‹
+          </button>
+          <button type="button" aria-label="Next" onClick={() => scrollByStep(1)}>
+            ›
+          </button>
+        </div>
+      ) : null}
 
       <h2 id="reviews-heading">
-        {activeScent === "All" ? "What buyers say" : `What ${activeScent} buyers say`}
+        {activeScent === "All"
+          ? heading || "What buyers say"
+          : `What ${activeScent} buyers say`}
       </h2>
 
-      <div ref={tabsRef} className={styles.tabs}>
-        {REVIEW_SCENT_TABS.map((scent) => {
-          const pressed = activeScent === scent;
-          return (
-            <button
-              key={scent}
-              type="button"
-              aria-pressed={pressed}
-              onClick={(e) => {
-                onSelectScent(scent);
-                if (trackRef.current) trackRef.current.scrollLeft = 0;
-                e.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest" });
-              }}
-            >
-              {scent}
-            </button>
-          );
-        })}
-      </div>
+      {reviewTabs.length > 1 ? (
+        <div ref={tabsRef} className={styles.tabs}>
+          {reviewTabs.map((scent) => {
+            const pressed = activeScent === scent;
+            return (
+              <button
+                key={scent}
+                type="button"
+                aria-pressed={pressed}
+                onClick={(e) => {
+                  onSelectScent(scent);
+                  if (trackRef.current) trackRef.current.scrollLeft = 0;
+                  e.currentTarget.scrollIntoView({ inline: "nearest", block: "nearest" });
+                }}
+              >
+                {scent}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
 
-      <div ref={trackRef} className={styles.strip}>
-        {visibleReviews.map((review, idx) => (
-          <figure
-            key={`${review.scent}-${review.author}-${idx}`}
-            className={clsx(styles.card, review.photoImage && styles.photoCard)}
-          >
-            {review.photoImage ? (
-              <img
-                src={review.photoImage}
-                alt={`${review.author}, customer photo`}
-                width={292}
-                height={210}
-                loading="lazy"
-                decoding="async"
+      {categorySlug ? (
+        <div style={{ maxWidth: 680, margin: "0 auto 18px" }}>
+          <WriteReviewForm
+            categorySlug={categorySlug}
+            subjectLabel={activeScent === "All" ? subjectLabel : activeScent}
+          />
+        </div>
+      ) : null}
+
+      {visibleReviews.length === 0 ? (
+        <StateBanner
+          variant="info"
+          prominence="exaggerated"
+          title={`No reviews yet for ${activeScent}`}
+          description="Try viewing all scents or be the first to publish a review above."
+          actionLabel={activeScent !== "All" ? "Show all scents" : undefined}
+          onAction={activeScent !== "All" ? () => onSelectScent("All") : undefined}
+        />
+      ) : (
+        <div ref={trackRef} className={styles.strip}>
+          {visibleReviews.map((review, idx) => {
+            const item: ReviewCardItem = {
+              id: review.id ?? `${review.scent}-${review.author}-${idx}`,
+              username: review.author,
+              rating: review.rating ?? 5,
+              message: review.quote,
+              attachedImageUrl: review.photoImage ?? null,
+              attachedImageAlt: review.photoImage
+                ? `${review.author}, customer photo`
+                : null,
+              productLabel: review.scent,
+              dateLabel: review.dateLabel,
+              isVerified: review.isVerified,
+              roleLabel: review.roleLabel,
+            };
+            return (
+              <ReviewCard
+                key={item.id}
+                variant="compact"
+                review={item}
+                className={styles.card}
+                onOpenPhoto={(url, rv) => setActivePhoto({ photoUrl: url, review: rv })}
               />
-            ) : null}
-            <span className={styles.stars} aria-hidden="true">
-              ★★★★★
-            </span>
-            <p>“{review.quote}”</p>
-            <figcaption>
-              {review.author} · {review.scent}
-            </figcaption>
-          </figure>
-        ))}
-      </div>
+            );
+          })}
+        </div>
+      )}
+
+      {activePhoto ? (
+        <ReviewPhotoDialog
+          photoUrl={activePhoto.photoUrl}
+          review={activePhoto.review}
+          onClose={() => setActivePhoto(null)}
+        />
+      ) : null}
     </section>
   );
 }

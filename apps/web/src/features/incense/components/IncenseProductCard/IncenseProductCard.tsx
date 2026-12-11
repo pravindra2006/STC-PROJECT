@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { StoreLink } from "@/features/storefront";
 import type { IncensePackVariant, IncenseProduct, ScentName } from "../../types";
 import styles from "./IncenseProductCard.module.css";
 
@@ -40,7 +41,11 @@ export function IncenseProductCard({
   onOpenBoxBuilder,
   onAddToCart,
 }: IncenseProductCardProps) {
-  const [selectedQty, setSelectedQty] = useState<40 | 100>(100);
+  const defaultPack =
+    product.packs.find((p) => p.quantity >= 100) ??
+    product.packs[product.packs.length - 1] ??
+    product.packs[0];
+  const [selectedQty, setSelectedQty] = useState<number>(defaultPack?.quantity ?? 100);
   const [showingNotes, setShowingNotes] = useState(false);
   const [addedFlash, setAddedFlash] = useState(false);
 
@@ -56,13 +61,15 @@ export function IncenseProductCard({
   }, []);
 
   const selectedPack =
-    product.packs.find((p) => p.quantity === selectedQty) ?? product.packs[1];
+    product.packs.find((p) => p.quantity === selectedQty) ?? defaultPack ?? product.packs[0];
   const pricePerStick = boxSelection
     ? "3.66"
-    : (
-        Math.round((selectedPack.price / selectedPack.quantity) * 100 + 1e-6) / 100
-      ).toFixed(2);
-  const isLargePack = selectedPack.quantity === 100;
+    : selectedPack
+      ? (Math.round((selectedPack.price / selectedPack.quantity) * 100 + 1e-6) / 100).toFixed(2)
+      : "0.00";
+  const isLargePack = (selectedPack?.quantity ?? 0) >= 100;
+
+  if (!selectedPack) return null;
 
   const handleToggleNotes = () => {
     const sw = swRef.current;
@@ -135,7 +142,7 @@ export function IncenseProductCard({
         className,
       )}
     >
-      <a
+      <StoreLink
         className={styles.mediaLink}
         href={selectedPack.href}
         tabIndex={-1}
@@ -180,26 +187,28 @@ export function IncenseProductCard({
           <i />
           <i />
         </div>
-      </a>
+      </StoreLink>
 
-      <div className={clsx(styles.tag, product.isDesktopHiddenTag && styles.tagDesktopHidden)}>
-        {product.tag}
-      </div>
+      {product.tag ? (
+        <div className={clsx(styles.tag, product.isDesktopHiddenTag && styles.tagDesktopHidden)}>
+          {product.tag}
+        </div>
+      ) : null}
 
       <div className={styles.body}>
         <div className={styles.titleRow}>
           <h3>
-            <a href={selectedPack.href}>{product.name}</a>
+            <StoreLink href={selectedPack.href}>{product.name}</StoreLink>
           </h3>
         </div>
 
-        <a
+        <StoreLink
           className={styles.viewDetails}
           href={selectedPack.href}
           aria-label={`View details, ${product.name}`}
         >
           View details ›
-        </a>
+        </StoreLink>
 
         <p className={styles.lead}>{product.description}</p>
 
@@ -243,11 +252,11 @@ export function IncenseProductCard({
               const pressed = selectedQty === pack.quantity;
               return (
                 <button
-                  key={pack.quantity}
+                  key={pack.handle || pack.quantity}
                   type="button"
                   className={clsx(
                     styles.packBtn,
-                    pack.quantity === 100 && styles.packBtnWide,
+                    pack.quantity >= 100 && styles.packBtnWide,
                     pressed && styles.packBtnActive,
                   )}
                   aria-pressed={pressed}
@@ -297,7 +306,7 @@ export function IncenseProductCard({
             </p>
 
             {onOpenBoxBuilder ? (
-              <a
+              <StoreLink
                 className={clsx(styles.boxNudge, !isLargePack && styles.hiddenKeepSpace)}
                 href={`/collections/incense-sticks#add=${encodeURIComponent(product.name)}`}
                 aria-label={`Start a box of 3 with ${product.name}, ₹1,099 and free attar`}
@@ -308,7 +317,7 @@ export function IncenseProductCard({
               >
                 <b>Any 3 for ₹1,099</b>
                 <small>+ free attar spray</small>
-              </a>
+              </StoreLink>
             ) : null}
           </>
         )}

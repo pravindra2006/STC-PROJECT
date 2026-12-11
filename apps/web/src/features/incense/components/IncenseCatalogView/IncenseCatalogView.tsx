@@ -1,8 +1,17 @@
 import clsx from "clsx";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import {
+  StateBanner,
+  StoreCatalogSkeleton,
+  StoreErrorState,
+} from "@/components/ui/StateFeedback";
+import { useStorefrontCategory, useStorefrontOffer } from "@/features/storefront";
 import { useUiStore } from "@/stores/ui.store";
-import { INCENSE_PRODUCTS } from "../../data/incense";
+import {
+  buildProductTraitMetrics,
+  mapStorefrontCategoryToIncenseCatalog,
+} from "../../mappers";
 import type {
   IncenseFilterKey,
   IncensePackVariant,
@@ -30,7 +39,11 @@ const LazyBoxBuilderDialog = lazy(() =>
   import("../BoxBuilderDialog").then((m) => ({ default: m.BoxBuilderDialog })),
 );
 
-function parseHashAction(hash: string): { openBox: boolean; scents: ScentName[] } | null {
+function parseHashAction(
+  hash: string,
+  validNames: ReadonlySet<string>,
+  maxSlots: number,
+): { openBox: boolean; scents: ScentName[] } | null {
   if (!hash) return null;
   if (hash === "#box") {
     return { openBox: true, scents: [] };
@@ -42,8 +55,8 @@ function parseHashAction(hash: string): { openBox: boolean; scents: ScentName[] 
     const valid = raw
       .split(",")
       .map((s) => s.trim())
-      .filter((s): s is ScentName => INCENSE_PRODUCTS.some((p) => p.name === s));
-    return { openBox: true, scents: Array.from(new Set(valid)).slice(0, 3) };
+      .filter((s) => validNames.has(s));
+    return { openBox: true, scents: Array.from(new Set(valid)).slice(0, maxSlots) };
   } catch {
     return null;
   }
@@ -54,6 +67,29 @@ export function IncenseCatalogView() {
   const navigate = useNavigate();
   const addToCart = useUiStore((s) => s.addToCart);
   const openCart = useUiStore((s) => s.openCart);
+
+  const {
+    data: categoryCatalog,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useStorefrontCategory("incense-sticks");
+  const { data: offerDetail } = useStorefrontOffer("999-combo-free-chandan-attar-spray");
+
+  const mapped = useMemo(
+    () =>
+      categoryCatalog
+        ? mapStorefrontCategoryToIncenseCatalog(categoryCatalog, offerDetail)
+        : null,
+    [categoryCatalog, offerDetail],
+  );
+
+  const validProductNames = useMemo(
+    () => new Set((mapped?.products ?? []).map((p) => p.name)),
+    [mapped],
+  );
 
   const [lastHandledHash, setLastHandledHash] = useState("");
   const [activeFilter, setActiveFilter] = useState<IncenseFilterKey>("");
@@ -68,13 +104,14 @@ export function IncenseCatalogView() {
   const [boxInitialMsg, setBoxInitialMsg] = useState("");
   const [scrolledPastFirstCta, setScrolledPastFirstCta] = useState(false);
 
-  const pendingHashAction = hash !== lastHandledHash ? parseHashAction(hash) : null;
-  if (hash !== lastHandledHash) {
+  const maxSlots = mapped?.boxDialog.requiredSlots ?? 3;
+  if (mapped && hash && hash !== lastHandledHash) {
+    const parsed = parseHashAction(hash, validProductNames, maxSlots);
     setLastHandledHash(hash);
-    if (pendingHashAction) {
+    if (parsed) {
       setBoxInitialMsg("");
-      if (pendingHashAction.scents.length > 0) {
-        setBoxPicked(pendingHashAction.scents);
+      if (parsed.scents.length > 0) {
+        setBoxPicked(parsed.scents);
       }
       setIsBoxOpen(true);
     }
@@ -101,12 +138,12 @@ export function IncenseCatalogView() {
 
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [mapped?.products.length]);
 
   useEffect(() => {
-    if (!parseHashAction(hash)) return;
+    if (!mapped || !parseHashAction(hash, validProductNames, maxSlots)) return;
     void navigate({ pathname, search }, { replace: true });
-  }, [hash, pathname, search, navigate]);
+  }, [hash, mapped, maxSlots, navigate, pathname, search, validProductNames]);
 
   useEffect(() => {
     return () => {
@@ -119,7 +156,9 @@ export function IncenseCatalogView() {
   const handleAddSingleToCart = useCallback(
     (product: IncenseProduct, pack: IncensePackVariant) => {
       const variantId =
-        pack.quantity === 100 ? product.variantId100 : product.variantId40;
+        pack.quantity >= 100
+          ? product.variantId100
+          : product.variantId40 || pack.id || product.id;
       addToCart({
         id: variantId,
         title: `${product.name} (${pack.quantity} sticks)`,
@@ -127,9 +166,9 @@ export function IncenseCatalogView() {
         price: pack.price,
         compareAtPrice: pack.compareAtPrice,
         image: product.image,
-        rating: "4.7",
+        rating: product.rating ? product.rating.toFixed(1) : "4.7",
         href: pack.href,
-        refillScent: pack.quantity === 100 ? product.name : undefined,
+        refillScent: pack.quantity >= 100 ? product.name : undefined,
       });
     },
     [addToCart],
@@ -137,18 +176,19 @@ export function IncenseCatalogView() {
 
   const handleAddBoxToCart = useCallback(
     (scents: readonly ScentName[]) => {
+      if (!mapped) return;
       addToCart({
-        id: `any3-box-${scents.join("-")}`,
-        title: "Any 3 Incense Box",
+        id: `any${mapped.boxDialog.requiredSlots}-box-${scents.join("-")}`,
+        title: `Any ${mapped.boxDialog.requiredSlots} Incense Box`,
         subtitle: `${scents.join(", ")} · Free attar + 2 stands`,
-        price: 1099,
-        compareAtPrice: 1797,
-        image: "/assets/menu/sgc-home-any3.webp",
+        price: mapped.boxDialog.offerPrice,
+        compareAtPrice: mapped.boxDialog.compareAtPrice,
+        image: mapped.boxDialog.boxImage,
         rating: "4.8",
-        href: "/collections/incense-sticks",
+        href: mapped.boxDialog.heroHref,
       });
     },
-    [addToCart],
+    [addToCart, mapped],
   );
 
   const handleOpenReviews = useCallback((scent: ScentName) => {
@@ -184,32 +224,72 @@ export function IncenseCatalogView() {
     setSeeWhyTarget(null);
   }, []);
 
-  const handleOpenBoxWithScent = useCallback((scent: ScentName | null) => {
-    setBoxInitialMsg("");
-    if (scent) {
-      setBoxPicked((prev) => {
-        if (prev.includes(scent)) return prev;
-        if (prev.length >= 3) {
-          setBoxInitialMsg("Your box is full. Tap a pack in the box to swap it.");
-          return prev;
-        }
-        return [...prev, scent];
-      });
-    }
-    setIsBoxOpen(true);
-  }, []);
+  const handleOpenBoxWithScent = useCallback(
+    (scent: ScentName | null) => {
+      setBoxInitialMsg("");
+      if (scent) {
+        setBoxPicked((prev) => {
+          if (prev.includes(scent)) return prev;
+          if (prev.length >= maxSlots) {
+            setBoxInitialMsg("Your box is full. Tap a pack in the box to swap it.");
+            return prev;
+          }
+          return [...prev, scent];
+        });
+      }
+      setIsBoxOpen(true);
+    },
+    [maxSlots],
+  );
 
   const handleCloseBox = useCallback(() => {
     setIsBoxOpen(false);
     setBoxInitialMsg("");
   }, []);
 
+  const rawSeeWhySummaryProduct = useMemo(() => {
+    if (!seeWhyTarget || !categoryCatalog) return undefined;
+    return categoryCatalog.products.find(
+      (p) => p.id === seeWhyTarget.product.id || p.slug === seeWhyTarget.product.slug,
+    );
+  }, [categoryCatalog, seeWhyTarget]);
+
+  if (isLoading) {
+    return (
+      <div className={styles.pageShell}>
+        <StoreCatalogSkeleton cardCount={8} />
+      </div>
+    );
+  }
+
+  if (isError || !mapped) {
+    return (
+      <div className={styles.pageShell}>
+        <StoreErrorState
+          title="Unable to load bambooless incense"
+          description={
+            error instanceof Error
+              ? error.message
+              : "We couldn't load the incense catalog right now. Please try again."
+          }
+          onRetry={() => void refetch()}
+          isRetrying={isFetching}
+        />
+      </div>
+    );
+  }
+
+  const visibleFilteredCount =
+    activeFilter === ""
+      ? mapped.products.length
+      : mapped.products.filter((p) => p.filterFlags.includes(activeFilter)).length;
+
   const renderCard = (product: IncenseProduct, index: number) => {
     const filteredOut =
       activeFilter !== "" && !product.filterFlags.includes(activeFilter);
     return (
       <IncenseProductCard
-        key={product.name}
+        key={product.id}
         product={product}
         eager={index < 4}
         priority={index === 0}
@@ -233,46 +313,80 @@ export function IncenseCatalogView() {
 
   return (
     <div className={styles.pageShell}>
-      <IncenseHero />
+      <IncenseHero
+        eyebrow={mapped.hero.eyebrow}
+        titleMain={mapped.hero.titleMain}
+        titleEm={mapped.hero.titleEm}
+      />
 
       <IncenseFilterBar
+        filters={mapped.filters}
         activeFilter={activeFilter}
         onSelectFilter={setActiveFilter}
       />
 
+      {visibleFilteredCount === 0 ? (
+        <div style={{ maxWidth: 680, margin: "16px auto" }}>
+          <StateBanner
+            variant="info"
+            prominence="exaggerated"
+            title="No scents match this filter"
+            description="Reset the active filter to view all bambooless incense scents."
+            actionLabel="Show all scents"
+            onAction={() => setActiveFilter("")}
+          />
+        </div>
+      ) : null}
+
       <div className={clsx(styles.grid, activeFilter !== "" && styles.gridFiltered)}>
-        {INCENSE_PRODUCTS.slice(0, 2).map((p, idx) => renderCard(p, idx))}
+        {mapped.products.slice(0, 2).map((p, idx) => renderCard(p, idx))}
 
-        <IncenseMarquee />
+        <IncenseMarquee items={mapped.marqueeItems} />
 
-        {INCENSE_PRODUCTS.slice(2, 4).map((p, idx) => renderCard(p, idx + 2))}
+        {mapped.products.slice(2, 4).map((p, idx) => renderCard(p, idx + 2))}
 
         <AnyThreeBanner
           className={styles.orderBanner}
+          banner={mapped.banner}
           onChooseBox={() => handleOpenBoxWithScent(null)}
         />
 
-        {INCENSE_PRODUCTS.slice(4, 8).map((p, idx) => renderCard(p, idx + 4))}
+        {mapped.products.slice(4, 8).map((p, idx) => renderCard(p, idx + 4))}
 
         <ScentFinderSection
           className={styles.orderFinder}
+          finder={mapped.finder}
+          products={mapped.products}
           onJumpToProduct={handleJumpToProduct}
         />
 
-        {INCENSE_PRODUCTS.slice(8, 12).map((p, idx) => renderCard(p, idx + 8))}
+        {mapped.products.slice(8).map((p, idx) => renderCard(p, idx + 8))}
       </div>
 
-      <ReorderGallerySection />
-      <DailyPoojaComparison />
+      <ReorderGallerySection
+        heading={mapped.reorderHeading}
+        photos={mapped.reorderPhotos}
+      />
+      <DailyPoojaComparison comparison={mapped.comparison} />
       <BuyerReviewsSection
+        heading={mapped.reviewsHeading}
+        categorySlug="incense-sticks"
+        subjectLabel={mapped.hero.eyebrow}
+        reviewsByScent={mapped.reviewsByScent}
+        reviewTabs={mapped.reviewTabs}
         activeScent={activeReviewScent}
         onSelectScent={setActiveReviewScent}
         sectionRef={reviewsSectionRef}
       />
-      <IncenseFaqSection />
+      <IncenseFaqSection heading={mapped.faqsHeading} faqs={mapped.faqs} />
 
       <StickyOfferBar
         visible={scrolledPastFirstCta}
+        offerPrice={mapped.boxDialog.offerPrice}
+        requiredSlots={mapped.boxDialog.requiredSlots}
+        idleTitle={mapped.stickyIdleTitle}
+        idleSubtitle={mapped.stickyIdleSubtitle}
+        idleCtaLabel={mapped.stickyIdleCtaLabel}
         onChooseBox={() => handleOpenBoxWithScent(null)}
       />
 
@@ -282,6 +396,9 @@ export function IncenseCatalogView() {
             key={`${seeWhyTarget.product.name}-${seeWhyTarget.pack.quantity}`}
             product={seeWhyTarget.product}
             pack={seeWhyTarget.pack}
+            data={mapped.seeWhyData}
+            traitMetrics={buildProductTraitMetrics(rawSeeWhySummaryProduct)}
+            buyerReviews={mapped.reviewsByScent[seeWhyTarget.product.name] ?? []}
             onClose={handleCloseSeeWhy}
             onAddToCart={handleAddSingleToCart}
             onStartBox={(s) => handleOpenBoxWithScent(s)}
@@ -292,6 +409,8 @@ export function IncenseCatalogView() {
           <LazyBoxBuilderDialog
             key={`box-${boxInitialMsg}`}
             isOpen={isBoxOpen}
+            products={mapped.products}
+            boxConfig={mapped.boxDialog}
             picked={boxPicked}
             initialMessage={boxInitialMsg}
             onPickedChange={setBoxPicked}

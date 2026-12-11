@@ -1,155 +1,244 @@
-import clsx from "clsx";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type {
+  StorefrontProductDetail,
+  StorefrontProductSummary,
+  StorefrontVariant,
+} from "@repo/shared";
+import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useUiStore } from "@/stores/ui.store";
-import type { PdpCrossSellItem, PdpPackOption, ProductDetailConfig } from "../../types";
-import { PdpBuyBox } from "../PdpBuyBox";
-import { PdpBuyersSection } from "../PdpBuyersSection";
-import { PdpCraftDetails } from "../PdpCraftDetails";
-import { PdpGallery } from "../PdpGallery";
+import { PdpBuyBox } from "../PdpBuyBox/PdpBuyBox";
+import { PdpBuyersSection } from "../PdpBuyersSection/PdpBuyersSection";
+import { PdpCraftDetails } from "../PdpCraftDetails/PdpCraftDetails";
+import { PdpGallery, type PdpGallerySlide } from "../PdpGallery/PdpGallery";
+import { PdpSeeWhyModal } from "../PdpSeeWhyModal/PdpSeeWhyModal";
 import styles from "./ProductDetailView.module.css";
 
-const LazyPdpSeeWhyModal = lazy(() =>
-  import("../PdpSeeWhyModal").then((m) => ({ default: m.PdpSeeWhyModal })),
-);
+type ProductDetailViewProps = {
+  data: StorefrontProductDetail;
+};
 
-interface ProductDetailViewProps {
-  product: ProductDetailConfig;
-}
-
-export function ProductDetailView({ product }: ProductDetailViewProps) {
+export function ProductDetailView({ data }: ProductDetailViewProps) {
+  const { product, selectedVariantId: initialVariantId } = data;
   const addToCart = useUiStore((s) => s.addToCart);
+  const openCart = useUiStore((s) => s.openCart);
 
-  const defaultPack = product.packs.find((p) => p.defaultSelected) ?? product.packs[0];
-  const [selectedPackId, setSelectedPackId] = useState(defaultPack?.id ?? "");
-  const [whyOpen, setWhyOpen] = useState(false);
-  const [stickyVisible, setStickyVisible] = useState(false);
+  const defaultVarId = initialVariantId ?? product.variants[0]?.id ?? "";
+  const defaultVariant = product.variants.find((item) => item.id === defaultVarId);
 
-  const buyBtnRef = useRef<HTMLButtonElement>(null);
-  const reviewsRef = useRef<HTMLElement>(null);
+  const [selectedVariantId, setSelectedVariantId] = useState<string>(defaultVarId);
+  const [selectedRefillScent, setSelectedRefillScent] = useState<string>(
+    defaultVariant?.refillScentName ?? product.name,
+  );
+  const [seeWhyOpen, setSeeWhyOpen] = useState(false);
+  const [showStickyBar, setShowStickyBar] = useState(false);
+  const [activeSlideIndex, setActiveSlideIndex] = useState<number | undefined>(
+    undefined,
+  );
 
-  const selectedPack =
-    product.packs.find((p) => p.id === selectedPackId) ?? product.packs[0];
+  const selectedVariant: StorefrontVariant | null = useMemo(
+    () =>
+      product.variants.find((v) => v.id === selectedVariantId) ??
+      product.variants[0] ??
+      null,
+    [product.variants, selectedVariantId],
+  );
 
-  useEffect(() => {
-    const el = buyBtnRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        setStickyVisible(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0);
-      },
-      { threshold: 0 },
+  // Build ordered unique gallery slides from primaryImage + media + secondSlide + variant images
+  const gallerySlides: PdpGallerySlide[] = useMemo(() => {
+    const seen = new Set<string>();
+    const list: PdpGallerySlide[] = [];
+
+    const push = (rawUrl: string | null | undefined, alt: string) => {
+      if (!rawUrl) return;
+      const resolved = resolveDisplayMediaUrl(rawUrl, "products", product.id);
+      if (!resolved || seen.has(resolved)) return;
+      seen.add(resolved);
+      list.push({ src: resolved, alt });
+    };
+
+    push(
+      product.primaryImageUrl,
+      product.primaryImageAlt ?? product.fullName,
     );
-    io.observe(el);
-    return () => io.disconnect();
+    for (const m of product.media) {
+      push(m.url, m.alt ?? product.fullName);
+    }
+    push(
+      product.secondSlideImageUrl,
+      product.secondSlideAlt ?? product.fullName,
+    );
+    for (const v of product.variants) {
+      push(v.imageUrl, `${product.fullName} — ${v.label}`);
+    }
+    return list;
+  }, [product]);
+
+  // Show sticky bar on scroll on mobile
+  useEffect(() => {
+    const onScroll = () => {
+      setShowStickyBar(window.scrollY > 420);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const handleAddPack = useCallback(
-    (pack: PdpPackOption) => {
-      addToCart({
-        id: pack.id,
-        title: `${product.fullName} (${pack.label})`,
-        subtitle: `${pack.cupsCount} cups · Free ceramic stand`,
-        price: pack.price,
-        compareAtPrice: pack.compareAtPrice,
-        image: pack.image,
-        rating: `${product.rating} (${product.reviewCount})`,
-        href: `/products/${product.slug}`,
-      });
-    },
-    [addToCart, product],
-  );
+  const handleSelectVariant = (variantId: string) => {
+    setSelectedVariantId(variantId);
+    const matched = product.variants.find((v) => v.id === variantId);
+    if (matched?.refillScentName) {
+      setSelectedRefillScent(matched.refillScentName);
+    }
+    if (matched?.imageUrl) {
+      const targetUrl = resolveDisplayMediaUrl(
+        matched.imageUrl,
+        "products",
+        product.id,
+      );
+      const slideIdx = gallerySlides.findIndex((s) => s.src === targetUrl);
+      if (slideIdx !== -1) setActiveSlideIndex(slideIdx);
+    }
+  };
 
-  const handleAddUpsellBundle = useCallback(() => {
+  const handleAddSelected = () => {
+    const price = selectedVariant?.price ?? product.price;
+    const compareAtPrice =
+      selectedVariant?.compareAtPrice ?? product.compareAtPrice ?? undefined;
+    const itemImage = resolveDisplayMediaUrl(
+      selectedVariant?.imageUrl ?? product.primaryImageUrl,
+      "products",
+      product.id,
+    );
+
     addToCart({
-      id: product.upsellBundle.id,
-      title: "3-in-1 Havan Cup Combo (60 cups)",
-      subtitle: "Chandan + Guggal + Loban · Free Nagchampa pack",
-      price: product.upsellBundle.price,
-      compareAtPrice: product.upsellBundle.compareAtPrice,
-      image: product.upsellBundle.image,
-      rating: `${product.rating} (${product.reviewCount})`,
-      href: `/products/${product.slug}`,
+      id: selectedVariant?.id ?? product.id,
+      title: product.name,
+      subtitle: selectedVariant?.label ?? product.packSummaryLabel ?? "",
+      price,
+      compareAtPrice,
+      image: itemImage,
+      rating: product.rating > 0 ? product.rating.toFixed(1) : undefined,
+      href: selectedVariant?.href ?? product.href,
+      refillScent: selectedVariant?.isRefillPack
+        ? selectedRefillScent
+        : undefined,
+      isPerfume: selectedVariant?.isPerfume ?? product.isPerfume,
     });
-  }, [addToCart, product]);
+    openCart();
+  };
 
-  const handleAddCrossSell = useCallback(
-    (item: PdpCrossSellItem) => {
-      addToCart({
-        id: item.id,
-        title: item.name,
-        subtitle: item.subtitle ?? "Sadhna.co",
-        price: item.price,
-        image: item.image,
-        href: item.href,
-      });
-    },
-    [addToCart],
-  );
+  const handleAddUpsell = () => {
+    if (!product.upsellBundle) return;
+    const bundle = product.upsellBundle;
+    addToCart({
+      id: bundle.targetVariantId ?? bundle.targetProductId,
+      title: bundle.title,
+      subtitle: bundle.subtitle ?? "",
+      price: bundle.price,
+      compareAtPrice: bundle.compareAtPrice ?? undefined,
+      image: resolveDisplayMediaUrl(
+        bundle.imageUrl,
+        "products",
+        bundle.targetProductId,
+      ),
+      href: bundle.href,
+    });
+    openCart();
+  };
 
-  if (!selectedPack) return null;
+  const handleAddCompanion = (companion: StorefrontProductSummary) => {
+    const defVar =
+      companion.variants.find((v) => v.isDefault) ?? companion.variants[0];
+    addToCart({
+      id: defVar?.id ?? companion.id,
+      title: companion.name,
+      subtitle: defVar?.label ?? companion.shortDescription,
+      price: defVar?.price ?? companion.price,
+      compareAtPrice:
+        defVar?.compareAtPrice ?? companion.compareAtPrice ?? undefined,
+      image: resolveDisplayMediaUrl(
+        defVar?.imageUrl ?? companion.primaryImageUrl,
+        "products",
+        companion.id,
+      ),
+      rating: companion.rating > 0 ? companion.rating.toFixed(1) : undefined,
+      href: defVar?.href ?? companion.href,
+      isPerfume: companion.isPerfume,
+    });
+  };
+
+  const activePrice = selectedVariant?.price ?? product.price;
+  const activeCompareAt =
+    selectedVariant?.compareAtPrice ?? product.compareAtPrice;
 
   return (
     <div className={styles.pdRoot}>
-      <div className={styles.pdMain}>
-        <div className={styles.top}>
-          <PdpGallery images={product.gallery} />
+      <main className={styles.pdMain}>
+        <section className={styles.top}>
+          <PdpGallery
+            images={gallerySlides}
+            activeSlideIndex={activeSlideIndex}
+          />
+
           <PdpBuyBox
             product={product}
-            selectedPack={selectedPack}
-            buyBtnRef={buyBtnRef}
-            onSelectPack={setSelectedPackId}
-            onAddPackToCart={handleAddPack}
-            onAddUpsellBundle={handleAddUpsellBundle}
-            onOpenSeeWhy={() => setWhyOpen(true)}
-            onJumpToReviews={() =>
-              reviewsRef.current?.scrollIntoView({ behavior: "smooth" })
-            }
+            selectedVariant={selectedVariant}
+            selectedRefillScent={selectedRefillScent}
+            onSelectVariant={handleSelectVariant}
+            onSelectRefillScent={setSelectedRefillScent}
+            onAddSelected={handleAddSelected}
+            onAddUpsell={handleAddUpsell}
+            onOpenSeeWhy={() => setSeeWhyOpen(true)}
           />
-        </div>
+        </section>
 
         <div className={styles.buyersWrap}>
           <div className={styles.buyersGrid}>
             <PdpBuyersSection
-              reviewsRef={reviewsRef}
+              productId={product.id}
+              productSlug={product.slug}
+              categorySlug={product.category?.slug}
+              productName={product.name}
               rating={product.rating}
               reviewCount={product.reviewCount}
-              highlightImages={product.buyerHighlightImages}
-              ugcItems={product.ugcItems}
-              ugcSummaryLabel={product.ugcSummaryLabel}
-              reviews={product.schemaReviews}
+              reviews={product.reviews}
             />
           </div>
         </div>
 
-        <PdpCraftDetails product={product} onAddCrossSell={handleAddCrossSell} />
+        <PdpCraftDetails
+          product={product}
+          onAddCompanion={handleAddCompanion}
+        />
 
         <div className={styles.endSpacer} />
-      </div>
+      </main>
 
-      <div className={clsx(styles.stickyBar, stickyVisible && styles.stickyOn)}>
+      <div
+        className={`${styles.stickyBar} ${showStickyBar ? styles.stickyOn : ""}`}
+        role="region"
+        aria-label="Quick add bar"
+      >
         <div className={styles.stickyInfo}>
           <b>
-            {product.name} · {selectedPack.cupsCount} cups
+            {product.name}
+            {selectedVariant ? ` · ${selectedVariant.label}` : ""}
           </b>
-          <s>₹{selectedPack.compareAtPrice.toLocaleString("en-IN")}</s>
-          <span>₹{selectedPack.price.toLocaleString("en-IN")}</span>
+          {activeCompareAt && activeCompareAt > activePrice && (
+            <s>₹{activeCompareAt.toLocaleString("en-IN")}</s>
+          )}
+          <span>₹{activePrice.toLocaleString("en-IN")}</span>
         </div>
-        <button type="button" onClick={() => handleAddPack(selectedPack)}>
-          Add to cart
+        <button type="button" onClick={handleAddSelected}>
+          Add to cart · ₹{activePrice.toLocaleString("en-IN")}
         </button>
       </div>
 
-      {whyOpen ? (
-        <Suspense fallback={null}>
-          <LazyPdpSeeWhyModal
-            why={product.whyModal}
-            onClose={() => setWhyOpen(false)}
-            onUpsell={handleAddUpsellBundle}
-          />
-        </Suspense>
-      ) : null}
+      <PdpSeeWhyModal
+        open={seeWhyOpen}
+        onClose={() => setSeeWhyOpen(false)}
+        config={product.seeWhy}
+        onUpsellAction={product.upsellBundle ? handleAddUpsell : undefined}
+      />
     </div>
   );
 }

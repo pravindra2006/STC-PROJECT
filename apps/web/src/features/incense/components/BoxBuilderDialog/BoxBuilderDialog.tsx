@@ -1,11 +1,12 @@
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
-import { INCENSE_PRODUCTS } from "../../data/incense";
-import type { ScentName } from "../../types";
+import type { IncenseBoxDialogConfig, IncenseProduct, ScentName } from "../../types";
 import styles from "./BoxBuilderDialog.module.css";
 
 interface BoxBuilderDialogProps {
   isOpen: boolean;
+  products: readonly IncenseProduct[];
+  boxConfig: IncenseBoxDialogConfig;
   picked: ScentName[];
   initialMessage?: string;
   onPickedChange: (next: ScentName[]) => void;
@@ -16,6 +17,8 @@ interface BoxBuilderDialogProps {
 
 export function BoxBuilderDialog({
   isOpen,
+  products,
+  boxConfig,
   picked,
   initialMessage = "",
   onPickedChange,
@@ -52,11 +55,12 @@ export function BoxBuilderDialog({
 
   if (!isOpen) return null;
 
+  const requiredSlots = Math.max(1, boxConfig.requiredSlots);
   const count = picked.length;
-  const remaining = 3 - count;
+  const remaining = Math.max(0, requiredSlots - count);
   const lastScent = count > 0 ? picked[count - 1] : null;
 
-  let lidTitle = "Pick any 3 scents";
+  let lidTitle = `Pick any ${requiredSlots} scents`;
   let lidSub = "The attar is free";
   if (addedToCart) {
     lidTitle = "Your box is in the cart";
@@ -64,8 +68,8 @@ export function BoxBuilderDialog({
   } else if (count > 0 && remaining > 0) {
     lidTitle = `Pick ${remaining} more`;
     lidSub = `${lastScent} is in. The attar is free`;
-  } else if (count === 3) {
-    lidTitle = "Your 3 scents are in";
+  } else if (count >= requiredSlots) {
+    lidTitle = `Your ${requiredSlots} scents are in`;
     lidSub = "Your free attar is in too";
   }
 
@@ -87,7 +91,7 @@ export function BoxBuilderDialog({
       setMessage("");
       return;
     }
-    if (picked.length >= 3) {
+    if (picked.length >= requiredSlots) {
       setMessage("Your box is full. Tap a pack in the box to swap it.");
       return;
     }
@@ -112,7 +116,7 @@ export function BoxBuilderDialog({
       onOpenCart();
       return;
     }
-    if (picked.length < 3) {
+    if (picked.length < requiredSlots) {
       triggerHint(`Tap ${remaining}${picked.length > 0 ? " more." : " scents."}`);
       return;
     }
@@ -121,15 +125,14 @@ export function BoxBuilderDialog({
     setAddedToCart(true);
   };
 
-  const productByName = (name: ScentName) =>
-    INCENSE_PRODUCTS.find((p) => p.name === name);
+  const productByName = (name: ScentName) => products.find((p) => p.name === name);
 
   return (
     <div className={styles.overlay}>
       <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
       <section
         id="bxs"
-        className={clsx(styles.dialog, count === 3 && styles.isDone)}
+        className={clsx(styles.dialog, count === requiredSlots && styles.isDone)}
         role="dialog"
         aria-modal="true"
         aria-labelledby="bxh"
@@ -152,7 +155,7 @@ export function BoxBuilderDialog({
             </div>
 
             <div className={styles.well}>
-              {[0, 1, 2].map((slotIdx) => {
+              {Array.from({ length: requiredSlots }).map((_, slotIdx) => {
                 const slotScent = picked[slotIdx];
                 const slotProduct = slotScent ? productByName(slotScent) : undefined;
                 return (
@@ -186,8 +189,8 @@ export function BoxBuilderDialog({
               <div className={styles.gift}>
                 <img
                   className={styles.bottle}
-                  src="/assets/menu/sgc-x-at-chandan-1.webp"
-                  alt="Free 100 ml Chandan attar spray"
+                  src={boxConfig.freeAttarImage}
+                  alt={boxConfig.freeAttarAlt}
                   width={80}
                   height={140}
                 />
@@ -196,14 +199,14 @@ export function BoxBuilderDialog({
               <div className={styles.stands}>
                 <img
                   className={styles.standImg}
-                  src="/assets/brand/sgc-x-stand-free.webp"
+                  src={boxConfig.freeStandsImage}
                   alt=""
                   width={48}
                   height={48}
                 />
                 <img
                   className={clsx(styles.standImg, styles.standImgSecond)}
-                  src="/assets/brand/sgc-x-stand-free.webp"
+                  src={boxConfig.freeStandsImage}
                   alt=""
                   width={48}
                   height={48}
@@ -212,7 +215,7 @@ export function BoxBuilderDialog({
             </div>
 
             <div className={styles.front}>
-              {[0, 1, 2].map((slotIdx) => {
+              {Array.from({ length: requiredSlots }).map((_, slotIdx) => {
                 const slotScent = picked[slotIdx];
                 return (
                   <span
@@ -224,10 +227,12 @@ export function BoxBuilderDialog({
                 );
               })}
               <span className={clsx(styles.freeLabel, styles.freeAttar)}>
-                <b>Free</b>100 ml attar
+                <b>Free</b>
+                {boxConfig.freeAttarLabel}
               </span>
               <span className={clsx(styles.freeLabel, styles.freeStands)}>
-                <b>Free</b>2 stands
+                <b>Free</b>
+                {boxConfig.freeStandsLabel}
               </span>
             </div>
           </div>
@@ -238,12 +243,12 @@ export function BoxBuilderDialog({
             ref={tilesRef}
             className={clsx(styles.tiles, highlightTiles && styles.tilesHighlight)}
           >
-            {INCENSE_PRODUCTS.map((product) => {
+            {products.map((product) => {
               const selectedQty = picked.filter((n) => n === product.name).length;
               const isSelected = selectedQty > 0;
               return (
                 <button
-                  key={product.name}
+                  key={product.id}
                   type="button"
                   className={clsx(styles.tile, isSelected && styles.tileOn)}
                   aria-pressed={isSelected}
@@ -271,8 +276,8 @@ export function BoxBuilderDialog({
 
           <div className={styles.foot}>
             <p>
-              <b>₹1,099</b>
-              <span>₹3.66 a stick</span>
+              <b>₹{boxConfig.offerPrice.toLocaleString("en-IN")}</b>
+              <span>{boxConfig.unitPriceText}</span>
             </p>
             <button
               type="button"
@@ -285,7 +290,7 @@ export function BoxBuilderDialog({
               {addedToCart
                 ? "View cart"
                 : count === 0
-                  ? "Pick 3 scents"
+                  ? `Pick ${requiredSlots} scents`
                   : remaining > 0
                     ? `Pick ${remaining} more`
                     : "Add box to cart"}

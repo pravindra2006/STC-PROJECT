@@ -1,7 +1,13 @@
 import clsx from "clsx";
 import type { CSSProperties, RefObject } from "react";
-import { noteCutoutImage, PERFUME_OFFER } from "../../data/perfume";
-import type { PerfumeItem, PerfumeScentCategory, PerfumeSortBy } from "../../types";
+import { StateBanner } from "@/components/ui/StateFeedback";
+import { StoreLink } from "@/features/storefront";
+import type {
+  PerfumeItem,
+  PerfumeOfferConfig,
+  PerfumeScentCategory,
+  PerfumeSortBy,
+} from "../../types";
 import styles from "./PerfumeGridSection.module.css";
 
 interface PerfumeGridSectionProps {
@@ -9,6 +15,8 @@ interface PerfumeGridSectionProps {
   gridRef: RefObject<HTMLDivElement | null>;
   stripRef: RefObject<HTMLDivElement | null>;
   perfumes: readonly PerfumeItem[];
+  totalCount: number;
+  offer: PerfumeOfferConfig;
   activeScent: PerfumeScentCategory | null;
   sortBy: PerfumeSortBy;
   picking: boolean;
@@ -27,6 +35,8 @@ export function PerfumeGridSection({
   gridRef,
   stripRef,
   perfumes,
+  totalCount,
+  offer,
   activeScent,
   sortBy,
   picking,
@@ -88,7 +98,7 @@ export function PerfumeGridSection({
         {activeScent && !picking ? (
           <p className={styles.ghOn}>
             <span>
-              {activeScent} · {perfumes.length} of 6
+              {activeScent} · {perfumes.length} of {totalCount}
             </span>
             <button type="button" onClick={onClearFilter}>
               Clear
@@ -98,23 +108,38 @@ export function PerfumeGridSection({
 
         {picking ? (
           <p className={styles.lede}>
-            {pickCount === 3
-              ? "Three chosen. Tap one to swap it out."
-              : "Tap the three you will actually wear."}
+            Tap any three bottles to choose your trio.
+            <button type="button" className={styles.undoBtn} onClick={onStopPicking}>
+              Cancel
+            </button>
           </p>
         ) : null}
 
-        <div
-          ref={gridRef}
-          className={clsx(
-            styles.grid,
-            picking && styles.picking,
-            pickCount === 3 && styles.full,
-          )}
-        >
+        {perfumes.length === 0 ? (
+          <StateBanner
+            variant="info"
+            prominence="exaggerated"
+            title={
+              activeScent
+                ? `No perfumes found for “${activeScent}”`
+                : "No perfumes available right now"
+            }
+            description="Clear the active scent filter to view all body perfumes."
+            actionLabel={activeScent ? "Clear filter" : undefined}
+            onAction={activeScent ? onClearFilter : undefined}
+          />
+        ) : null}
+
+        <div ref={gridRef} className={styles.grid}>
           {perfumes.map((perfume, idx) => {
             const pickIndex = pickedIds.indexOf(perfume.id);
-            const selected = pickIndex >= 0;
+            const selected = picking && pickIndex >= 0;
+            const noteItems = [
+              { label: perfume.notes.top, image: perfume.noteCutouts.top },
+              { label: perfume.notes.heart, image: perfume.noteCutouts.heart },
+              { label: perfume.notes.base, image: perfume.noteCutouts.base },
+            ].filter((n) => Boolean(n.label));
+
             return (
               <article
                 key={perfume.id}
@@ -131,7 +156,7 @@ export function PerfumeGridSection({
                   if (picking) onTogglePick(perfume.id);
                 }}
               >
-                <a
+                <StoreLink
                   className={styles.tOpen}
                   href={perfume.url}
                   role={picking ? "button" : undefined}
@@ -160,7 +185,7 @@ export function PerfumeGridSection({
                       </span>
                     ) : null}
                   </span>
-                </a>
+                </StoreLink>
 
                 {perfume.nudge ? (
                   <p
@@ -176,7 +201,7 @@ export function PerfumeGridSection({
 
                 <div className={styles.tBody}>
                   <h3 className={styles.nm}>
-                    <a
+                    <StoreLink
                       href={perfume.url}
                       onClick={(e) => {
                         if (picking) {
@@ -186,7 +211,7 @@ export function PerfumeGridSection({
                       }}
                     >
                       {perfume.name}
-                    </a>
+                    </StoreLink>
                   </h3>
                   <p className={styles.sb}>
                     <span lang="hi">{perfume.hindi}</span>
@@ -212,27 +237,29 @@ export function PerfumeGridSection({
                   </p>
 
                   <ul className={styles.tNotes} aria-label="Notes">
-                    {[perfume.notes.top, perfume.notes.heart, perfume.notes.base].map(
-                      (note) => (
-                        <li key={note}>
+                    {noteItems.map((note) => (
+                      <li key={note.label}>
+                        {note.image ? (
                           <img
-                            src={noteCutoutImage(note)}
+                            src={note.image}
                             alt=""
                             width={176}
                             height={176}
                             loading="lazy"
                             decoding="async"
                           />
-                          <span>{note}</span>
-                        </li>
-                      ),
-                    )}
+                        ) : null}
+                        <span>{note.label}</span>
+                      </li>
+                    ))}
                   </ul>
 
                   <p className={styles.pr}>
-                    <b>₹{PERFUME_OFFER.price}</b>
-                    <s>₹{PERFUME_OFFER.mrp.toLocaleString("en-IN")}</s>
-                    <span className={styles.sv}>Save ₹{PERFUME_OFFER.saveSingle}</span>
+                    <b>₹{perfume.price}</b>
+                    <s>₹{perfume.mrp.toLocaleString("en-IN")}</s>
+                    <span className={styles.sv}>
+                      Save ₹{Math.max(0, perfume.mrp - perfume.price)}
+                    </span>
                   </p>
 
                   {!picking ? (
@@ -264,8 +291,8 @@ export function PerfumeGridSection({
               pickCount === 3 ? (
                 <>
                   <span className={styles.stripPrice}>
-                    ₹{PERFUME_OFFER.trioPrice.toLocaleString("en-IN")}{" "}
-                    <s>₹{(3 * PERFUME_OFFER.price).toLocaleString("en-IN")}</s>
+                    ₹{offer.trioPrice.toLocaleString("en-IN")}{" "}
+                    <s>₹{(3 * offer.price).toLocaleString("en-IN")}</s>
                   </span>
                   <small>Third bottle free</small>
                 </>
@@ -278,11 +305,10 @@ export function PerfumeGridSection({
             ) : (
               <>
                 <span className={styles.stripPrice}>
-                  ₹{PERFUME_OFFER.price}{" "}
-                  <s>₹{PERFUME_OFFER.mrp.toLocaleString("en-IN")}</s>
+                  ₹{offer.price} <s>₹{offer.mrp.toLocaleString("en-IN")}</s>
                 </span>
                 <small>
-                  Each · any three for ₹{PERFUME_OFFER.trioPrice.toLocaleString("en-IN")}
+                  Each · any three for ₹{offer.trioPrice.toLocaleString("en-IN")}
                 </small>
               </>
             )}

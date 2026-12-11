@@ -1,0 +1,254 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(43, 26, 18, 0.11);
+  background: var(--surface-card, #ffffff);
+  box-shadow: 0 2px 8px rgba(43, 26, 18, 0.04);
+  break-inside: avoid;
+}
+
+.cardHighlight {
+  padding: 10px;
+  gap: 6px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffcf6 0%, #ffffff 100%);
+  border-color: rgba(154, 98, 18, 0.24);
+  box-shadow: 0 4px 12px rgba(43, 26, 18, 0.06);
+}
+
+.cardCompact {
+  padding: 12px;
+  gap: 6px;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: #e69d00;
+  font-size: 13.5px;
+  line-height: 1;
+  letter-spacing: 1px;
+}
+
+.starsDim {
+  color: rgba(43, 26, 18, 0.18);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #edf7f0;
+  color: #1f7a3d;
+  white-space: nowrap;
+}
+
+/* Row body layout: text + optional compact square photo thumb in default mode */
+.bodyRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.bodyText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.message {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: var(--ink-cream, #2b1a12);
+  word-break: break-word;
+}
+
+.cardHighlight .message {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.expandBtn {
+  align-self: flex-start;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--br, #9a6212);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Compact inline square photo thumbnail for default/list cards */
+.thumbBtn {
+  flex: none;
+  position: relative;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 1px solid rgba(43, 26, 18, 0.12);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--band, #f4f0e6);
+  cursor: zoom-in;
+}
+
+.thumbImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Top bounded photo frame used ONLY on highlight / compact horizontal carousel cards */
+.attachmentBtn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid rgba(43, 26, 18, 0.08);
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--band, #f4f0e6);
+  cursor: zoom-in;
+  position: relative;
+}
+
+.attachmentImg {
+  display: block;
+  width: 100%;
+  height: 132px;
+  object-fit: cover;
+}
+
+.attachmentCompact .attachmentImg {
+  height: 120px;
+}
+
+.attachmentCaption {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(23, 17, 13, 0.72);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.footer {
+  margin-top: auto;
+  padding-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.avatar {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #f1dfc1;
+  color: #6c4933;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.authorMeta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.username {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink-cream, #2b1a12);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subMeta {
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--ink-cream-muted, #6b5646);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Lightbox dialog */
+
+.lightboxBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: rgba(16, 11, 8, 0.8);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.lightboxCard {
+  position: relative;
+  max-width: 640px;
+  width: 100%;
+  background: #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.lightboxImg {
+  display: block;
+  width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+  background: #17110d;
+}
+
+.lightboxBody {
+  padding: 14px 16px;
+}
+
+.lightboxClose {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(16, 11, 8, 0.72);
+  color: #ffffff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}

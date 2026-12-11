@@ -1,12 +1,15 @@
 import clsx from "clsx";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { INCENSE_MARQUEE_ITEMS } from "../../data/incense";
 import styles from "./IncenseMarquee.module.css";
 
-function MarqueeSequence() {
+interface IncenseMarqueeProps {
+  items: readonly string[];
+}
+
+function MarqueeSequence({ items }: { items: readonly string[] }) {
   return (
     <>
-      {INCENSE_MARQUEE_ITEMS.map((item) => (
+      {items.map((item) => (
         <Fragment key={item}>
           <span>{item}</span>
           <i aria-hidden="true" />
@@ -16,7 +19,7 @@ function MarqueeSequence() {
   );
 }
 
-export function IncenseMarquee() {
+export function IncenseMarquee({ items }: IncenseMarqueeProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(true);
 
@@ -34,14 +37,16 @@ export function IncenseMarquee() {
     return () => io.disconnect();
   }, []);
 
+  if (items.length === 0) return null;
+
   return (
     <div ref={rootRef} className={styles.marquee} role="note">
       <div className={clsx(styles.track, !inView && styles.paused)}>
         <div>
-          <MarqueeSequence />
+          <MarqueeSequence items={items} />
         </div>
         <div aria-hidden="true">
-          <MarqueeSequence />
+          <MarqueeSequence items={items} />
         </div>
       </div>
     </div>

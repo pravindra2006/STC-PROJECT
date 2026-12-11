@@ -1,122 +1,183 @@
-import { useState, type RefObject } from "react";
-import type { PdpReviewItem, PdpUgcItem } from "../../types";
+import clsx from "clsx";
+import { useState } from "react";
+import type { StorefrontReview } from "@repo/shared";
+import { StateBanner } from "@/components/ui/StateFeedback";
+import {
+  ReviewCard,
+  type ReviewCardItem,
+  ReviewPhotoDialog,
+  WriteReviewForm,
+} from "@/features/reviews";
 import styles from "./PdpBuyersSection.module.css";
 
-interface PdpBuyersSectionProps {
-  reviewsRef: RefObject<HTMLElement | null>;
-  rating: string;
+type PdpBuyersSectionProps = {
+  productId: string;
+  productSlug?: string;
+  categorySlug?: string;
+  productName: string;
+  rating: number;
   reviewCount: number;
-  highlightImages: readonly { src: string; alt: string }[];
-  ugcItems: readonly PdpUgcItem[];
-  ugcSummaryLabel: string;
-  reviews: readonly PdpReviewItem[];
+  reviews: StorefrontReview[];
+};
+
+function toReviewCardItem(
+  r: StorefrontReview,
+  productId: string,
+): ReviewCardItem {
+  const cleanPhoto =
+    r.photoUrl && !/sgc-pdp-rv-/.test(r.photoUrl) ? r.photoUrl : null;
+  return {
+    id: r.id,
+    username: r.authorName,
+    userInitial: r.authorInitial,
+    rating: r.rating,
+    message: r.quote,
+    attachedImageUrl: cleanPhoto,
+    attachedImageAlt: r.photoAlt,
+    attachedImageEntity: "products",
+    attachedImageEntityId: productId,
+    isVerified: r.isVerified,
+    dateLabel: r.reviewDateLabel,
+    productLabel: r.productLabel,
+    roleLabel: r.authorRole,
+  };
 }
 
 export function PdpBuyersSection({
-  reviewsRef,
+  productId,
+  productSlug,
+  categorySlug,
+  productName,
   rating,
   reviewCount,
-  highlightImages,
-  ugcItems,
-  ugcSummaryLabel,
   reviews,
 }: PdpBuyersSectionProps) {
-  const [showAllReviews, setShowAllReviews] = useState(false);
-  const [showAllPhotos, setShowAllPhotos] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [activePhoto, setActivePhoto] = useState<{
+    photoUrl: string;
+    review: ReviewCardItem;
+  } | null>(null);
 
-  const visibleUgc = showAllPhotos ? ugcItems : ugcItems.slice(0, 18);
-  const visibleReviews = showAllReviews ? reviews : reviews.slice(0, 5);
+  const highlightReviews = reviews
+    .filter(
+      (r) =>
+        r.placements.includes("BUYER_HIGHLIGHT") ||
+        r.placements.includes("UGC_GALLERY"),
+    )
+    .slice(0, 12);
+  const textReviews = reviews.filter(
+    (r) =>
+      !r.placements.includes("BUYER_HIGHLIGHT") &&
+      !r.placements.includes("UGC_GALLERY"),
+  );
+
+  const hasHighlights = highlightReviews.length > 0;
+  const visibleReviews = expanded ? textReviews : textReviews.slice(0, 4);
 
   return (
     <>
-      <section className={styles.sec}>
-        <h2 className={styles.h2}>Real Sadhna.co buyers</h2>
-        <div className={styles.buyers}>
-          {highlightImages.map((card) => (
-            <img
-              key={card.src}
-              src={card.src}
-              alt={card.alt}
-              width={420}
-              height={684}
-              loading="lazy"
-              decoding="async"
-            />
-          ))}
-          {visibleUgc.map((item) => (
-            <figure key={item.image} className={styles.ug}>
-              <div>
-                <img
-                  src={item.image}
-                  alt={`Photo by ${item.author}`}
-                  width={360}
-                  height={340}
-                  loading="lazy"
-                  decoding="async"
+      {hasHighlights && (
+        <section className={styles.sec}>
+          <h2 className={styles.h2}>Real Sadhna.co buyers</h2>
+          <div className={styles.buyers}>
+            {highlightReviews.map((item) => {
+              const cardItem = toReviewCardItem(item, productId);
+              return (
+                <ReviewCard
+                  key={item.id}
+                  variant="highlight"
+                  review={cardItem}
+                  onOpenPhoto={(url, rv) => setActivePhoto({ photoUrl: url, review: rv })}
                 />
-                <i role="img" aria-label="5 stars">
-                  ★★★★★
-                </i>
-                <blockquote>{item.quote}</blockquote>
-                <figcaption>
-                  <b>{item.author}</b>
-                  {item.productName}
-                </figcaption>
-              </div>
-            </figure>
-          ))}
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section
+        className={clsx(styles.sec, !hasHighlights && styles.secFull)}
+        id="reviews"
+      >
+        <h2 className={styles.h2}>What {productName} buyers say</h2>
+
+        <div className={styles.summaryRow}>
+          <p className={styles.rvh}>
+            <span className={styles.st5} aria-hidden="true">
+              ★★★★★
+            </span>
+            <span>
+              {rating.toFixed(1)} ·{" "}
+              {reviewCount > 0 ? `${reviewCount} reviews` : `${textReviews.length} reviews`}
+            </span>
+          </p>
+          <button
+            type="button"
+            className={styles.writeTriggerBtn}
+            aria-expanded={composerOpen}
+            onClick={() => setComposerOpen((prev) => !prev)}
+          >
+            {composerOpen ? "Close review form" : "Write a review"}
+          </button>
         </div>
-        <p className={styles.ugn}>{ugcSummaryLabel}</p>
-        {!showAllPhotos && ugcItems.length > 18 ? (
+
+        {composerOpen ? (
+          <div style={{ maxWidth: 560, margin: "0 auto 14px" }}>
+            <WriteReviewForm
+              defaultOpen
+              hideCollapsedTrigger
+              productId={productId}
+              productSlug={productSlug}
+              categorySlug={categorySlug}
+              subjectLabel={productName}
+              onRequestClose={() => setComposerOpen(false)}
+            />
+          </div>
+        ) : null}
+
+        {visibleReviews.length > 0 ? (
+          <div className={styles.rcs}>
+            {visibleReviews.map((rv) => {
+              const cardItem = toReviewCardItem(rv, productId);
+              return (
+                <ReviewCard
+                  key={rv.id}
+                  review={cardItem}
+                  onOpenPhoto={(url, item) => setActivePhoto({ photoUrl: url, review: item })}
+                />
+              );
+            })}
+          </div>
+        ) : (
+          <StateBanner
+            variant="info"
+            prominence="normal"
+            title="No written reviews yet"
+            description={`Be the first to rate ${productName}, share your experience, and attach an optional photo.`}
+            actionLabel={composerOpen ? undefined : "Write a review"}
+            onAction={composerOpen ? undefined : () => setComposerOpen(true)}
+          />
+        )}
+
+        {textReviews.length > 4 && !expanded && (
           <button
             type="button"
             className={styles.moreBtn}
-            onClick={() => setShowAllPhotos(true)}
+            onClick={() => setExpanded(true)}
           >
-            Show all {ugcItems.length} buyer photos
+            Show all {textReviews.length} reviews
           </button>
-        ) : null}
+        )}
       </section>
 
-      <section ref={reviewsRef} className={styles.sec} id="reviews">
-        <h2 className={styles.h2}>Customer reviews</h2>
-        <p className={styles.rvh}>
-          <span className={styles.st5} aria-hidden="true">
-            ★★★★★
-          </span>
-          <span>
-            {rating} · {reviewCount} verified reviews
-          </span>
-        </p>
-
-        <div className={styles.rcs}>
-          {visibleReviews.map((review) => (
-            <figure key={`${review.author}-${review.date}`} className={styles.rc}>
-              <span className={styles.rcStars} aria-label="5 stars">
-                ★★★★★
-              </span>
-              <blockquote>“{review.body}”</blockquote>
-              <figcaption>
-                <span className={styles.av} aria-hidden="true">
-                  {review.author.charAt(0).toUpperCase()}
-                </span>
-                <span>{review.author}</span>
-                <span className={styles.revMeta}>{review.date}</span>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-
-        {!showAllReviews && reviews.length > 5 ? (
-          <button
-            type="button"
-            className={styles.moreBtn}
-            onClick={() => setShowAllReviews(true)}
-          >
-            Read more reviews
-          </button>
-        ) : null}
-      </section>
+      {activePhoto ? (
+        <ReviewPhotoDialog
+          photoUrl={activePhoto.photoUrl}
+          review={activePhoto.review}
+          onClose={() => setActivePhoto(null)}
+        />
+      ) : null}
     </>
   );
 }

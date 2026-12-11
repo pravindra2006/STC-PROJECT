@@ -3,19 +3,8 @@ import type { MouseEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { useUiStore } from "@/stores/ui.store";
-import {
-  ACCOUNT_URL,
-  ANY_THREE_OFFER_URL,
-  MOBILE_CATEGORY_TILES,
-  MOBILE_MOST_REVIEWED,
-  MOBILE_POOJA_CHIPS,
-  MOBILE_SCENT_STRIP,
-  MOBILE_SUBMENUS,
-  SUPPORT_EMAIL,
-  WHATSAPP_TRACK_URL,
-  WHATSAPP_URL,
-} from "../../data/navigation";
-import type { MobileSubMenuKey } from "../../types";
+import { resolveDisplayMediaUrl } from "@/lib/media";
+import { useStorefrontShell } from "../../api";
 import {
   CloseIcon,
   MailIcon,
@@ -33,9 +22,39 @@ export function MobileMenuDrawer() {
   const openSearch = useUiStore((s) => s.openSearch);
   const { pathname } = useLocation();
 
-  const [activeSub, setActiveSub] = useState<MobileSubMenuKey | null>(null);
+  const [activeSub, setActiveSub] = useState<string | null>(null);
   const l1Ref = useRef<HTMLDivElement>(null);
   const l2Ref = useRef<HTMLDivElement>(null);
+  const { data: shell } = useStorefrontShell();
+  const settings = shell?.settings;
+  const drawerGroups = (shell?.navGroups ?? [])
+    .filter((g) => g.location === "MOBILE_DRAWER")
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const categoryTiles = drawerGroups.filter((g) => g.key !== "most-reviewed");
+  const mostReviewedProducts =
+    drawerGroups.find((g) => g.key === "most-reviewed")?.featuredProducts ?? [];
+  const scentStripLinks = drawerGroups
+    .flatMap((g) => g.columns)
+    .filter((c) => c.kind === "MOBILE_SCENT_STRIP")
+    .flatMap((c) => c.links);
+  const poojaChipLinks = drawerGroups
+    .flatMap((g) => g.columns)
+    .filter((c) => c.kind === "MOBILE_POOJA_CHIPS")
+    .flatMap((c) => c.links);
+  const primaryOfferHref =
+    settings?.primaryOfferUrl ?? "/pages/999-combo-free-chandan-attar-spray";
+  const whatsappUrl = settings?.whatsappUrl ?? "#";
+  const trackUrl = settings?.whatsappTrackUrl ?? "#";
+  const accountUrl = settings?.accountUrl ?? "/account";
+  const supportEmailRaw = settings?.supportEmail ?? "support@sadhna.co";
+  const supportEmailHref = supportEmailRaw.startsWith("mailto:")
+    ? supportEmailRaw
+    : `mailto:${supportEmailRaw}`;
+  const headerLogoUrl = resolveDisplayMediaUrl(
+    settings?.headerLogoUrl ?? "/assets/brand/sgd-lockup.webp",
+    "settings",
+    "default",
+  );
 
   const handleClose = () => {
     setActiveSub(null);
@@ -77,7 +96,9 @@ export function MobileMenuDrawer() {
     }
   }, [activeSub]);
 
-  const subMenu = activeSub ? MOBILE_SUBMENUS[activeSub] : null;
+  const subMenu = activeSub
+    ? drawerGroups.find((g) => g.key === activeSub) ?? null
+    : null;
 
   return (
     <div
@@ -101,8 +122,8 @@ export function MobileMenuDrawer() {
             >
               <img
                 className={styles.logoImg}
-                src="/assets/brand/sgd-lockup.webp"
-                alt="Sadhna.co"
+                src={headerLogoUrl}
+                alt={settings?.brandName ?? "Sadhna.co"}
                 width={150}
                 height={30}
               />
@@ -119,10 +140,10 @@ export function MobileMenuDrawer() {
 
           <div className={styles.mtop}>
             <div className={styles.sanskrit} lang="sa">
-              शुद्धं समर्पयामि।
+              {settings?.sanskritMotto ?? "शुद्धं समर्पयामि।"}
             </div>
             <div className={styles.quote}>
-              Śuddhaṁ Samarpayāmi · &ldquo;I offer that which is pure.&rdquo;
+              {settings?.mottoTranslation ?? "Śuddhaṁ Samarpayāmi · “I offer that which is pure.”"}
             </div>
           </div>
 
@@ -135,12 +156,12 @@ export function MobileMenuDrawer() {
             }}
           >
             <SearchIcon />
-            Search Chandan, havan cups, gifts…
+            {settings?.searchPlaceholder ?? "Search Chandan, havan cups, gifts…"}
           </button>
 
           <div className={styles.heroStat}>
             <div>
-              <b>5 lakh+</b>
+              <b>{settings?.happyCustomersLabel ?? "5 lakh+"}</b>
               <span className={styles.heroStatLabel}>
                 happy customers ·{" "}
                 <span className={styles.hi} lang="hi">
@@ -151,9 +172,12 @@ export function MobileMenuDrawer() {
           </div>
 
           <div className={styles.trust}>
-            <span>Free delivery on prepaid</span>
-            <span>Cash on delivery</span>
-            <span>Ships in 24 hours · Delivered in 3–4 days</span>
+            <span>{settings?.prepaidShippingLabel ?? "Free delivery on prepaid"}</span>
+            <span>{settings?.codShippingLabel ?? "Cash on delivery"}</span>
+            <span>
+              {settings?.shipsInLabel ?? "Ships in 24 hours"} ·{" "}
+              {settings?.deliveryWindowLabel ?? "Delivered in 3–4 days"}
+            </span>
           </div>
 
           <div className={styles.label}>
@@ -164,41 +188,47 @@ export function MobileMenuDrawer() {
           </div>
 
           <div className={styles.cats}>
-            {MOBILE_CATEGORY_TILES.map((tile) => (
+            {categoryTiles.map((tile) => (
               <button
-                key={tile.key}
+                key={tile.id}
                 type="button"
                 className={clsx(styles.catCard, styles.glass, styles.glassBtn)}
                 onClick={() => setActiveSub(tile.key)}
               >
                 <span
                   className={styles.thumbWrap}
-                  style={{ background: tile.lqipGradient }}
+                  style={{ background: tile.lqipGradient ?? undefined }}
                 >
-                  <img
-                    alt=""
-                    width={180}
-                    height={96}
-                    loading="eager"
-                    decoding="async"
-                    src={tile.image}
-                  />
+                  {tile.imageUrl && (
+                    <img
+                      alt=""
+                      width={180}
+                      height={96}
+                      loading="eager"
+                      decoding="async"
+                      src={resolveDisplayMediaUrl(tile.imageUrl, "navigation", tile.id)}
+                    />
+                  )}
                 </span>
-                {tile.isNew ? (
-                  <span className={clsx(styles.tag, styles.tagNew)}>NEW</span>
+                {tile.badgeText ? (
+                  <span className={clsx(styles.tag, styles.tagNew)}>
+                    {tile.badgeText}
+                  </span>
                 ) : null}
-                <b>{tile.title}</b>
-                <span className={styles.hi} lang="hi">
-                  {tile.hindi}
-                </span>
-                <i>{tile.priceHint}</i>
+                <b>{tile.label}</b>
+                {tile.hindiLabel && (
+                  <span className={styles.hi} lang="hi">
+                    {tile.hindiLabel}
+                  </span>
+                )}
+                {tile.priceHint && <i>{tile.priceHint}</i>}
               </button>
             ))}
           </div>
 
           <StoreLink
             className={clsx(styles.offer, styles.glass, styles.glassBtn)}
-            href={ANY_THREE_OFFER_URL}
+            href={primaryOfferHref}
             onClick={handleClose}
           >
             <span className={clsx(styles.thumbWrap, styles.offerThumb)}>
@@ -302,17 +332,19 @@ export function MobileMenuDrawer() {
           </div>
 
           <div className={styles.strip}>
-            {MOBILE_SCENT_STRIP.map((scent) => (
-              <StoreLink key={scent.name} href={scent.href} onClick={handleClose}>
-                <img
-                  alt=""
-                  width={64}
-                  height={64}
-                  loading="lazy"
-                  decoding="async"
-                  src={scent.image}
-                />
-                {scent.name}
+            {scentStripLinks.map((scent) => (
+              <StoreLink key={scent.id} href={scent.href} onClick={handleClose}>
+                {scent.imageUrl && (
+                  <img
+                    alt=""
+                    width={64}
+                    height={64}
+                    loading="lazy"
+                    decoding="async"
+                    src={resolveDisplayMediaUrl(scent.imageUrl, "navigation", scent.id)}
+                  />
+                )}
+                {scent.label}
               </StoreLink>
             ))}
           </div>
@@ -325,9 +357,9 @@ export function MobileMenuDrawer() {
           </div>
 
           <div className={styles.chips}>
-            {MOBILE_POOJA_CHIPS.map((chip) => (
+            {poojaChipLinks.map((chip) => (
               <StoreLink
-                key={chip.label}
+                key={chip.id}
                 className={clsx(styles.glass, styles.glassBtn)}
                 href={chip.href}
                 onClick={handleClose}
@@ -338,28 +370,32 @@ export function MobileMenuDrawer() {
           </div>
 
           <div className={styles.label}>Most reviewed</div>
-          {MOBILE_MOST_REVIEWED.map((item) => (
+          {mostReviewedProducts.map((item) => (
             <StoreLink
-              key={item.title}
+              key={item.id}
               className={clsx(styles.prod, styles.glass, styles.glassBtn)}
               href={item.href}
               onClick={handleClose}
             >
-              <img
-                src={item.image}
-                alt=""
-                width={56}
-                height={56}
-                loading="lazy"
-                decoding="async"
-              />
+              {item.imageUrl && (
+                <img
+                  src={resolveDisplayMediaUrl(item.imageUrl, "products", item.productSlug)}
+                  alt=""
+                  width={56}
+                  height={56}
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
               <div>
                 <b>{item.title}</b>
-                <span className={styles.prodSub}>
-                  <em>{item.rating}</em> · {item.reviews}
-                </span>
+                {item.meta && (
+                  <span className={styles.prodSub}>
+                    <em>{item.meta}</em>
+                  </span>
+                )}
               </div>
-              <u>{item.price}</u>
+              {item.priceLabel && <u>{item.priceLabel}</u>}
             </StoreLink>
           ))}
 
@@ -367,7 +403,7 @@ export function MobileMenuDrawer() {
           <div className={styles.help}>
             <a
               className={clsx(styles.glass, styles.glassBtn)}
-              href={WHATSAPP_URL}
+              href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -376,18 +412,22 @@ export function MobileMenuDrawer() {
             </a>
             <a
               className={clsx(styles.glass, styles.glassBtn)}
-              href={WHATSAPP_TRACK_URL}
+              href={trackUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
               <MobileTruckIcon />
               Track order
             </a>
-            <a className={clsx(styles.glass, styles.glassBtn)} href={ACCOUNT_URL}>
+            <StoreLink
+              className={clsx(styles.glass, styles.glassBtn)}
+              href={accountUrl}
+              onClick={handleClose}
+            >
               <UserIcon />
               My account
-            </a>
-            <a className={clsx(styles.glass, styles.glassBtn)} href={SUPPORT_EMAIL}>
+            </StoreLink>
+            <a className={clsx(styles.glass, styles.glassBtn)} href={supportEmailHref}>
               <MailIcon />
               Email us
             </a>
@@ -402,7 +442,7 @@ export function MobileMenuDrawer() {
           <div
             ref={l2Ref}
             className={clsx(styles.panel, styles.l2, styles.l2On)}
-            aria-label={subMenu.title}
+            aria-label={subMenu.label}
           >
             <div className={styles.subHeader}>
               <div className={styles.subBar}>
@@ -422,73 +462,85 @@ export function MobileMenuDrawer() {
                   <CloseIcon />
                 </button>
               </div>
-              <h2>{subMenu.title}</h2>
+              <h2>{subMenu.label}</h2>
               <div className={styles.subRow}>
-                <span className={styles.hi} lang="hi">
-                  {subMenu.hindi}
-                </span>
-                <StoreLink
-                  className={styles.allPill}
-                  href={subMenu.seeAllHref}
-                  onClick={handleClose}
-                >
-                  <span>{subMenu.seeAllLabel}</span>
-                </StoreLink>
+                {subMenu.hindiLabel && (
+                  <span className={styles.hi} lang="hi">
+                    {subMenu.hindiLabel}
+                  </span>
+                )}
+                {subMenu.allLinkHref && subMenu.allLinkLabel && (
+                  <StoreLink
+                    className={styles.allPill}
+                    href={subMenu.allLinkHref}
+                    onClick={handleClose}
+                  >
+                    <span>{subMenu.allLinkLabel}</span>
+                  </StoreLink>
+                )}
               </div>
             </div>
 
-            <div className={styles.ql}>
-              {subMenu.highlights.map((h) => (
-                <span key={h}>{h}</span>
-              ))}
-            </div>
-
-            <StoreLink
-              className={clsx(styles.nudge, styles.glass, styles.glassBtn)}
-              href={subMenu.nudge.href}
-              onClick={handleClose}
-            >
-              <img
-                src={subMenu.nudge.image}
-                alt=""
-                width={56}
-                height={56}
-                loading="lazy"
-                decoding="async"
-              />
-              <div>
-                <b>{subMenu.nudge.title}</b>
-                <i>{subMenu.nudge.subtitle}</i>
+            {subMenu.highlights.length > 0 && (
+              <div className={styles.ql}>
+                {subMenu.highlights.map((h) => (
+                  <span key={h}>{h}</span>
+                ))}
               </div>
-              <em>→</em>
-            </StoreLink>
+            )}
+
+            {subMenu.nudgeTitle && subMenu.nudgeHref && (
+              <StoreLink
+                className={clsx(styles.nudge, styles.glass, styles.glassBtn)}
+                href={subMenu.nudgeHref}
+                onClick={handleClose}
+              >
+                {subMenu.nudgeImageUrl && (
+                  <img
+                    src={resolveDisplayMediaUrl(subMenu.nudgeImageUrl, "navigation", subMenu.id)}
+                    alt=""
+                    width={56}
+                    height={56}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+                <div>
+                  <b>{subMenu.nudgeTitle}</b>
+                  {subMenu.nudgeSubtitle && <i>{subMenu.nudgeSubtitle}</i>}
+                </div>
+                <em>→</em>
+              </StoreLink>
+            )}
 
             <div className={styles.label}>Choose</div>
-            {subMenu.products.map((prod) => (
+            {subMenu.featuredProducts.map((prod) => (
               <StoreLink
-                key={prod.title}
+                key={prod.id}
                 className={clsx(styles.prod, styles.glass, styles.glassBtn)}
                 href={prod.href}
                 onClick={handleClose}
               >
-                <img
-                  src={prod.image}
-                  alt=""
-                  width={56}
-                  height={56}
-                  loading="lazy"
-                  decoding="async"
-                />
+                {prod.imageUrl && (
+                  <img
+                    src={resolveDisplayMediaUrl(prod.imageUrl, "products", prod.productSlug)}
+                    alt=""
+                    width={56}
+                    height={56}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
                 <div>
                   {prod.tag ? <span className={styles.tag}>{prod.tag}</span> : null}
                   <b>{prod.title}</b>
-                  {prod.rating && prod.reviews ? (
+                  {prod.meta ? (
                     <span className={styles.prodSub}>
-                      <em>{prod.rating}</em> · {prod.reviews}
+                      <em>{prod.meta}</em>
                     </span>
                   ) : null}
                 </div>
-                <u>{prod.price}</u>
+                {prod.priceLabel && <u>{prod.priceLabel}</u>}
               </StoreLink>
             ))}
 

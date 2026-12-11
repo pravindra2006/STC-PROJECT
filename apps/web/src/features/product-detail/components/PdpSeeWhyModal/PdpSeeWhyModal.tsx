@@ -1,21 +1,31 @@
 import { useEffect } from "react";
-import type { ProductDetailConfig } from "../../types";
+import type { StorefrontSeeWhyConfig } from "@repo/shared";
+import { StoreLink } from "@/features/storefront";
 import styles from "./PdpSeeWhyModal.module.css";
 
-interface PdpSeeWhyModalProps {
-  why: ProductDetailConfig["whyModal"];
+type PdpSeeWhyModalProps = {
+  open: boolean;
   onClose: () => void;
-  onUpsell: () => void;
-}
+  config: StorefrontSeeWhyConfig | null;
+  onUpsellAction?: () => void;
+};
 
-export function PdpSeeWhyModal({ why, onClose, onUpsell }: PdpSeeWhyModalProps) {
+export function PdpSeeWhyModal({
+  open,
+  onClose,
+  config,
+  onUpsellAction,
+}: PdpSeeWhyModalProps) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  if (!open || !config) return null;
 
   return (
     <>
@@ -24,49 +34,66 @@ export function PdpSeeWhyModal({ why, onClose, onUpsell }: PdpSeeWhyModalProps) 
         className={styles.sheet}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="pdp-why-h"
+        aria-labelledby="pdp-see-why-title"
       >
-        <h3 id="pdp-why-h">
-          <span>{why.title}</span>
+        <h3 id="pdp-see-why-title">
+          <span>{config.heading}</span>
           <button
             type="button"
             className={styles.closeX}
-            aria-label="Close"
             onClick={onClose}
+            aria-label="Close modal"
           >
             ×
           </button>
         </h3>
 
         <div className={styles.wc}>
-          <p className={styles.wch}>{why.heading}</p>
-          <p className={styles.wcl}>{why.subline}</p>
-          <ul>
-            {why.checks.map((line) => (
-              <li key={line}>{line}</li>
+          <p className={styles.wch}>{config.title}</p>
+          {config.subline && <p className={styles.wcl}>{config.subline}</p>}
+          {config.checks.length > 0 && (
+            <ul>
+              {config.checks.map((chk) => (
+                <li key={chk}>{chk}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {config.bullets.length > 0 && (
+          <ul className={styles.whyl}>
+            {config.bullets.map((b) => (
+              <li key={b}>{b}</li>
             ))}
           </ul>
-        </div>
+        )}
 
-        <ul className={styles.whyl}>
-          {why.bullets.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-
-        <div className={styles.gold}>
-          <p>{why.upsellNote}</p>
-          <button
-            type="button"
-            className={styles.cta}
-            onClick={() => {
-              onUpsell();
-              onClose();
-            }}
-          >
-            {why.upsellCtaLabel}
-          </button>
-        </div>
+        {(config.upsellNote || config.upsellCtaLabel) && (
+          <div className={styles.gold}>
+            {config.upsellNote && <p>{config.upsellNote}</p>}
+            {config.upsellCtaLabel &&
+              (onUpsellAction ? (
+                <button
+                  type="button"
+                  className={styles.cta}
+                  onClick={() => {
+                    onUpsellAction();
+                    onClose();
+                  }}
+                >
+                  {config.upsellCtaLabel}
+                </button>
+              ) : config.upsellHref ? (
+                <StoreLink
+                  href={config.upsellHref}
+                  className={styles.cta}
+                  onClick={onClose}
+                >
+                  {config.upsellCtaLabel}
+                </StoreLink>
+              ) : null)}
+          </div>
+        )}
       </div>
     </>
   );

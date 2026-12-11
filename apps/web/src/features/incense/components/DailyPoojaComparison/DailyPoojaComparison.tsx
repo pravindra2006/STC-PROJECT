@@ -1,19 +1,34 @@
+import type { IncenseComparisonConfig } from "../../types";
 import styles from "./DailyPoojaComparison.module.css";
 
-export function DailyPoojaComparison() {
+interface DailyPoojaComparisonProps {
+  comparison: IncenseComparisonConfig;
+}
+
+export function DailyPoojaComparison({ comparison }: DailyPoojaComparisonProps) {
   return (
     <section className={styles.section} aria-labelledby="daily-pooja-heading">
-      <h2 id="daily-pooja-heading">One stick for daily pooja</h2>
+      <h2 id="daily-pooja-heading">{comparison.heading}</h2>
       <div className={styles.box}>
         <span>
-          <b>₹5.99</b>100 sticks
-          <br />
-          100 days
+          <b>{comparison.leftPrice}</b>
+          {comparison.leftLines[0] ?? ""}
+          {comparison.leftLines[1] ? (
+            <>
+              <br />
+              {comparison.leftLines[1]}
+            </>
+          ) : null}
         </span>
         <span>
-          <b>₹3.66</b>Box of 300
-          <br />
-          300 days
+          <b>{comparison.rightPrice}</b>
+          {comparison.rightLines[0] ?? ""}
+          {comparison.rightLines[1] ? (
+            <>
+              <br />
+              {comparison.rightLines[1]}
+            </>
+          ) : null}
         </span>
       </div>
     </section>

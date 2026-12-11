@@ -1,17 +1,55 @@
 import clsx from "clsx";
+import type { StorefrontCategorySummary, StorefrontPageSection } from "@repo/shared";
 import { StoreLink } from "@/features/storefront";
-import { RITUAL_CATEGORIES } from "../../data/landing";
+import { resolveDisplayMediaUrl } from "@/lib/media";
 import base from "../../styles/landingPrimitives.module.css";
 import styles from "./RitualCategoriesSection.module.css";
 
-export function RitualCategoriesSection() {
+type RitualCategoriesSectionProps = {
+  section?: StorefrontPageSection | null;
+  categories?: readonly StorefrontCategorySummary[];
+};
+
+export function RitualCategoriesSection({
+  section,
+  categories = [],
+}: RitualCategoriesSectionProps = {}) {
+  const items =
+    section && section.items.length > 0
+      ? section.items.map((item) => ({
+          id: item.id,
+          title: item.titleOverride ?? item.category?.name ?? "",
+          meta: item.subtitleOverride ?? item.category?.metaLabel ?? "",
+          href: item.hrefOverride ?? item.category?.href ?? "/collections",
+          image: resolveDisplayMediaUrl(
+            item.imageOverrideUrl ?? item.category?.imageUrl ?? "",
+            "categories",
+            item.category?.id ?? item.id,
+          ),
+          alt: item.imageAlt ?? item.titleOverride ?? item.category?.name ?? "",
+        }))
+      : categories.map((cat) => ({
+          id: cat.id,
+          title: cat.name,
+          meta: cat.metaLabel ?? "",
+          href: cat.href,
+          image: resolveDisplayMediaUrl(cat.imageUrl, "categories", cat.id),
+          alt: cat.imageAlt ?? cat.name,
+        }));
+
+  if (items.length === 0) return null;
+
   return (
     <section className={clsx(base.sdl, base.belowFold)}>
       <div className={base["sdl-w"]}>
         <div className={base["sdl-head"]}>
           <div className={base["sdl-head__t"]}>
-            <p className={base["sdl-eb"]}>Shop by ritual</p>
-            <h2 className={base["sdl-h"]}>Everything your pooja asks for</h2>
+            <p className={base["sdl-eb"]}>
+              {section?.eyebrow ?? "Shop by ritual"}
+            </p>
+            <h2 className={base["sdl-h"]}>
+              {section?.title ?? "Everything your pooja asks for"}
+            </h2>
           </div>
           <StoreLink className={base["sdl-link"]} href="/collections">
             Shop all
@@ -19,29 +57,33 @@ export function RitualCategoriesSection() {
         </div>
 
         <div className={styles.cats}>
-          {RITUAL_CATEGORIES.map((category) => (
+          {items.map((category) => (
             <StoreLink
-              key={category.title}
+              key={category.id}
               className={clsx(styles.cat, base["sdl-card"])}
               href={category.href}
             >
               <span className={styles.frame}>
                 <span>
-                  <img
-                    src={category.image}
-                    alt={category.alt}
-                    width={480}
-                    height={600}
-                    loading="lazy"
-                    decoding="async"
-                    className={base["sdl-zoom"]}
-                    sizes="(min-width: 990px) 190px, 33vw"
-                  />
+                  {category.image ? (
+                    <img
+                      src={category.image}
+                      alt={category.alt}
+                      width={480}
+                      height={600}
+                      loading="lazy"
+                      decoding="async"
+                      className={base["sdl-zoom"]}
+                      sizes="(min-width: 990px) 190px, 33vw"
+                    />
+                  ) : null}
                 </span>
               </span>
               <span>
                 <span className={styles.name}>{category.title}</span>
-                <span className={styles.meta}>{category.meta}</span>
+                {category.meta ? (
+                  <span className={styles.meta}>{category.meta}</span>
+                ) : null}
               </span>
             </StoreLink>
           ))}

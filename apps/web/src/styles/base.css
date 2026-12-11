@@ -10,6 +10,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
 }
 
 @media (max-width: 989px) {
@@ -20,6 +21,7 @@ html {
 
 body {
   min-height: 100dvh;
+  overflow-x: clip;
   font-family: var(--font-sans);
   font-size: var(--text-md);
   line-height: 1.6;
@@ -34,6 +36,11 @@ svg,
 video {
   display: block;
   max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
 }
 
 input,

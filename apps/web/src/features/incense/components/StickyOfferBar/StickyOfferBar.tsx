@@ -5,10 +5,23 @@ import styles from "./StickyOfferBar.module.css";
 
 interface StickyOfferBarProps {
   visible: boolean;
+  offerPrice?: number;
+  requiredSlots?: number;
+  idleTitle?: string;
+  idleSubtitle?: string;
+  idleCtaLabel?: string;
   onChooseBox: () => void;
 }
 
-export function StickyOfferBar({ visible, onChooseBox }: StickyOfferBarProps) {
+export function StickyOfferBar({
+  visible,
+  offerPrice = 1099,
+  requiredSlots = 3,
+  idleTitle = "Any 3 packs ₹1,099",
+  idleSubtitle = "+ a free attar spray + 2 free stands",
+  idleCtaLabel = "Choose my 3",
+  onChooseBox,
+}: StickyOfferBarProps) {
   const cartItems = useUiStore((s) => s.cartItems);
   const openCart = useUiStore((s) => s.openCart);
 
@@ -27,7 +40,7 @@ export function StickyOfferBar({ visible, onChooseBox }: StickyOfferBarProps) {
             <br />
             {hasRefill ? (
               <button type="button" className={styles.inlineLink} onClick={onChooseBox}>
-                Any 3 packs: ₹1,099 box
+                Any {requiredSlots} packs: ₹{offerPrice.toLocaleString(APP_LOCALE)} box
               </button>
             ) : (
               <small>Cash on delivery available</small>
@@ -40,12 +53,12 @@ export function StickyOfferBar({ visible, onChooseBox }: StickyOfferBarProps) {
       ) : (
         <>
           <span>
-            Any 3 packs ₹1,099
+            {idleTitle}
             <br />
-            <small>+ a free attar spray + 2 free stands</small>
+            <small>{idleSubtitle}</small>
           </span>
           <button type="button" className={styles.cta} onClick={onChooseBox}>
-            Choose my 3
+            {idleCtaLabel}
           </button>
         </>
       )}

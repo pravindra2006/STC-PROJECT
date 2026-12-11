@@ -80,10 +80,6 @@ export interface ProductDetailConfig {
     upsellNote: string;
     upsellCtaLabel: string;
   };
-  buyerHighlightImages: readonly {
-    src: string;
-    alt: string;
-  }[];
   ugcItems: readonly PdpUgcItem[];
   ugcSummaryLabel: string;
   schemaReviews: readonly PdpReviewItem[];

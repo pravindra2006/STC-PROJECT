@@ -1,4 +1,5 @@
 export { SgcCollectionView } from "./components/SgcCollectionView";
+export { SgcCategoryPage } from "./components/SgcCategoryPage";
 export { SgcHero } from "./components/SgcHero";
 export { SgcFilterBar } from "./components/SgcFilterBar";
 export { SgcMarquee } from "./components/SgcMarquee";

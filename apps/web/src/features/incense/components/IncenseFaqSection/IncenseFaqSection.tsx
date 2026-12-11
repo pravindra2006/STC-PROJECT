@@ -1,15 +1,20 @@
-import { INCENSE_FAQS } from "../../data/incense";
 import type { IncenseFaqItem } from "../../types";
 import styles from "./IncenseFaqSection.module.css";
 
 interface IncenseFaqSectionProps {
-  faqs?: readonly IncenseFaqItem[];
+  heading?: string;
+  faqs: readonly IncenseFaqItem[];
 }
 
-export function IncenseFaqSection({ faqs = INCENSE_FAQS }: IncenseFaqSectionProps) {
+export function IncenseFaqSection({
+  heading = "Good to know first",
+  faqs,
+}: IncenseFaqSectionProps) {
+  if (faqs.length === 0) return null;
+
   return (
     <section className={styles.section} aria-labelledby="incense-faq-heading">
-      <h2 id="incense-faq-heading">Good to know first</h2>
+      <h2 id="incense-faq-heading">{heading}</h2>
       {faqs.map((faq) => (
         <details key={faq.question} open={faq.defaultOpen}>
           <summary>{faq.question}</summary>

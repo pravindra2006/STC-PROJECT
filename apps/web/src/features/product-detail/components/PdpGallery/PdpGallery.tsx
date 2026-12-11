@@ -1,88 +1,120 @@
-import { useRef, useState } from "react";
-import type { PdpGalleryImage } from "../../types";
+import { useEffect, useRef, useState } from "react";
 import styles from "./PdpGallery.module.css";
 
-interface PdpGalleryProps {
-  images: readonly PdpGalleryImage[];
-}
+export type PdpGallerySlide = {
+  src: string;
+  alt: string;
+};
 
-export function PdpGallery({ images }: PdpGalleryProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
+type PdpGalleryProps = {
+  images: PdpGallerySlide[];
+  activeSlideIndex?: number;
+};
+
+export function PdpGallery({ images, activeSlideIndex }: PdpGalleryProps) {
   const sliderRef = useRef<HTMLDivElement>(null);
+  const [prevPropIndex, setPrevPropIndex] = useState(activeSlideIndex);
+  const [activeIndex, setActiveIndex] = useState(
+    typeof activeSlideIndex === "number" &&
+      activeSlideIndex >= 0 &&
+      activeSlideIndex < images.length
+      ? activeSlideIndex
+      : 0,
+  );
+
+  if (activeSlideIndex !== prevPropIndex) {
+    setPrevPropIndex(activeSlideIndex);
+    if (
+      typeof activeSlideIndex === "number" &&
+      activeSlideIndex >= 0 &&
+      activeSlideIndex < images.length
+    ) {
+      setActiveIndex(activeSlideIndex);
+    }
+  }
 
   const handleScroll = () => {
     const el = sliderRef.current;
-    if (!el || el.clientWidth <= 0) return;
-    const nextIdx = Math.round(el.scrollLeft / el.clientWidth);
-    if (nextIdx !== activeIndex && nextIdx >= 0 && nextIdx < images.length) {
-      setActiveIndex(nextIdx);
+    if (!el || el.clientWidth === 0) return;
+    const idx = Math.round(el.scrollLeft / el.clientWidth);
+    if (idx >= 0 && idx < images.length) {
+      setActiveIndex(idx);
     }
   };
 
-  const scrollToPhoto = (index: number) => {
-    setActiveIndex(index);
+  const goTo = (idx: number) => {
     const el = sliderRef.current;
     if (!el) return;
-    el.scrollTo({ left: index * el.clientWidth, behavior: "smooth" });
+    el.scrollTo({ left: el.clientWidth * idx, behavior: "smooth" });
+    setActiveIndex(idx);
   };
+
+  useEffect(() => {
+    if (
+      typeof activeSlideIndex === "number" &&
+      activeSlideIndex >= 0 &&
+      activeSlideIndex < images.length
+    ) {
+      const el = sliderRef.current;
+      if (el && el.clientWidth > 0) {
+        el.scrollTo({
+          left: el.clientWidth * activeSlideIndex,
+          behavior: "smooth",
+        });
+      }
+    }
+  }, [activeSlideIndex, images.length]);
+
+  if (images.length === 0) return null;
 
   return (
     <div className={styles.gal}>
       <div
-        ref={sliderRef}
         className={styles.slider}
-        tabIndex={0}
-        aria-label="Product photos"
+        ref={sliderRef}
         onScroll={handleScroll}
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Product photographs"
       >
-        {images.map((item, idx) => (
-          <figure key={item.src}>
+        {images.map((img, i) => (
+          <figure key={`${img.src}-${i}`}>
             <img
-              src={item.src}
-              alt={item.alt}
-              width={960}
-              height={1200}
-              loading={idx === 0 ? "eager" : "lazy"}
-              fetchPriority={idx === 0 ? "high" : undefined}
-              decoding="async"
+              src={img.src}
+              alt={img.alt}
+              loading={i === 0 ? "eager" : "lazy"}
+              decoding={i === 0 ? "sync" : "async"}
             />
           </figure>
         ))}
       </div>
 
-      {images.length > 1 ? (
+      {images.length > 1 && (
         <>
           <div className={styles.dots} aria-hidden="true">
-            {images.map((item, idx) => (
+            {images.map((img, i) => (
               <i
-                key={item.src}
-                className={idx === activeIndex ? styles.dotActive : undefined}
+                key={`dot-${img.src}-${i}`}
+                className={i === activeIndex ? styles.dotActive : undefined}
               />
             ))}
           </div>
 
           <div className={styles.thumbs}>
-            {images.map((item, idx) => (
+            {images.slice(0, 5).map((img, i) => (
               <button
-                key={item.thumb}
+                key={`thumb-${img.src}-${i}`}
                 type="button"
-                aria-current={idx === activeIndex ? "true" : "false"}
-                aria-label={`Photo ${idx + 1}`}
-                onClick={() => scrollToPhoto(idx)}
+                aria-label={`View photo ${i + 1}`}
+                aria-current={i === activeIndex ? "true" : undefined}
+                onClick={() => goTo(i)}
               >
-                <img
-                  src={item.thumb}
-                  alt=""
-                  width={160}
-                  height={200}
-                  loading="lazy"
-                  decoding="async"
-                />
+                <img src={img.src} alt="" loading="lazy" />
               </button>
             ))}
           </div>
         </>
-      ) : null}
+      )}
     </div>
   );
 }

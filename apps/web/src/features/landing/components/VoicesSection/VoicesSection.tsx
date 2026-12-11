@@ -1,14 +1,15 @@
 import clsx from "clsx";
 import { StarIcon } from "@/features/storefront";
-import { TESTIMONIALS } from "../../data/landing";
+import { resolveDisplayMediaUrl } from "@/lib/media";
 import base from "../../styles/landingPrimitives.module.css";
 import styles from "./VoicesSection.module.css";
 
 export interface TestimonialCardProps {
+  id?: string;
   quote: string;
   author: string;
   role: string;
-  initial: string;
+  initial?: string | null;
   rating?: number;
 }
 
@@ -30,67 +31,73 @@ export function TestimonialQuoteCard({
       <blockquote>{quote}</blockquote>
       <figcaption>
         <span className={styles.initial} aria-hidden="true">
-          {initial}
+          {initial ?? (author.trim().slice(0, 1).toUpperCase() || "S")}
         </span>
-        <span>
+        <div>
           <b>{author}</b>
           <span>{role}</span>
-        </span>
+        </div>
       </figcaption>
     </figure>
   );
 }
 
 export function VoicesSection({
-  testimonials,
+  testimonials = [],
+  eyebrow = "In their words",
+  featuredQuote = "“Home feels like a temple.”",
+  featuredQuoteAuthor = "MohanaVamsi, verified buyer",
+  backgroundImageUrl = "/assets/landing/sd-home-mandir.png",
 }: {
   testimonials?: readonly TestimonialCardProps[];
+  eyebrow?: string;
+  featuredQuote?: string;
+  featuredQuoteAuthor?: string;
+  backgroundImageUrl?: string;
 } = {}) {
-  const effectiveTestimonials =
-    testimonials && testimonials.length > 0 ? testimonials : TESTIMONIALS;
+  const bgUrl = resolveDisplayMediaUrl(backgroundImageUrl, "pages", "home");
 
   return (
     <section className={clsx(base.sdl, styles.voices, base.belowFold)}>
       <div className={styles.bg} aria-hidden="true">
-        <img
-          src="/assets/landing/sd-home-mandir.png"
-          alt=""
-          width={2000}
-          height={1131}
-          loading="lazy"
-          decoding="async"
-          sizes="100vw"
-        />
+        {bgUrl ? (
+          <img
+            src={bgUrl}
+            alt=""
+            width={2000}
+            height={1131}
+            loading="lazy"
+            decoding="async"
+            sizes="100vw"
+          />
+        ) : null}
       </div>
+      <div className={styles.scrim} aria-hidden="true" />
 
       <div className={clsx(base["sdl-w"], styles.wrap)}>
         <div className={base["sdl-head"]}>
           <div className={base["sdl-head__t"]}>
-            <p className={base["sdl-eb"]}>In their words</p>
-            <h2 className={base["sdl-h"]}>“Home feels like a temple.”</h2>
-            <span className={base["sdl-note"]}>MohanaVamsi, verified buyer</span>
+            <p className={base["sdl-eb"]}>{eyebrow}</p>
+            <h2 className={base["sdl-h"]}>{featuredQuote}</h2>
+            <span className={base["sdl-note"]}>{featuredQuoteAuthor}</span>
           </div>
           <div className={styles.stats}>
             <div>
               <span className={clsx(base["sdl-d"], styles.statNum)}>5 lakh+</span>
-              <span>happy customers</span>
+              <span className={styles.statLbl}>happy customers</span>
             </div>
             <div>
               <span className={clsx(base["sdl-d"], styles.statNum)}>55,000+</span>
-              <span>ordered again</span>
+              <span className={styles.statLbl}>bought more than once</span>
             </div>
           </div>
         </div>
 
         <div className={styles.quotes}>
-          {effectiveTestimonials.map((item) => (
+          {testimonials.map((item, idx) => (
             <TestimonialQuoteCard
-              key={`${item.author}-${item.quote.slice(0, 12)}`}
-              quote={item.quote}
-              author={item.author}
-              role={item.role}
-              initial={item.initial}
-              rating={"rating" in item ? item.rating : 5}
+              key={item.id ?? `${item.author}-${idx}`}
+              {...item}
             />
           ))}
         </div>

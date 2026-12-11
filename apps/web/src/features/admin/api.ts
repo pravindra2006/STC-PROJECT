@@ -305,6 +305,7 @@ export function useProductMutations() {
     void qc.invalidateQueries({ queryKey: [...adminKeys.all, "products"] });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const create = useMutation({
@@ -397,6 +398,7 @@ export function useCategoryMutations() {
     void qc.invalidateQueries({ queryKey: [...adminKeys.all, "categories"] });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const create = useMutation({
@@ -488,6 +490,7 @@ export function useCollectionMutations() {
     void qc.invalidateQueries({ queryKey: [...adminKeys.all, "collections"] });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const create = useMutation({
@@ -557,6 +560,7 @@ export function useOptionMutations() {
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: [...adminKeys.all, "options"] });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const create = useMutation({
@@ -620,6 +624,7 @@ export function useOfferMutations() {
     void qc.invalidateQueries({ queryKey: [...adminKeys.all, "offers"] });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const create = useMutation({
@@ -683,6 +688,7 @@ export function usePageMutations() {
     void qc.invalidateQueries({ queryKey: adminKeys.pages() });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const createPage = useMutation({
@@ -766,6 +772,7 @@ export function useCarouselMutations() {
     void qc.invalidateQueries({ queryKey: adminKeys.pages() });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const create = useMutation({
@@ -815,6 +822,7 @@ export function useNavigationMutations() {
     void qc.invalidateQueries({ queryKey: [...adminKeys.all, "navigation"] });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const create = useMutation({
@@ -867,6 +875,7 @@ export function useAnnouncementMutations() {
     void qc.invalidateQueries({ queryKey: [...adminKeys.all, "announcements"] });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const create = useMutation({
@@ -927,6 +936,7 @@ export function useMarqueeMutations() {
     void qc.invalidateQueries({ queryKey: [...adminKeys.all, "marquees"] });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const create = useMutation({
@@ -977,6 +987,7 @@ export function useTrustFactMutations() {
     void qc.invalidateQueries({ queryKey: [...adminKeys.all, "trustFacts"] });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const create = useMutation({
@@ -1025,6 +1036,7 @@ export function useSocialLinkMutations() {
     void qc.invalidateQueries({ queryKey: adminKeys.socialLinks() });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const create = useMutation({
@@ -1077,6 +1089,7 @@ export function useSiteSettingsMutation() {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: adminKeys.settings() });
+      void qc.invalidateQueries({ queryKey: ["storefront"] });
     },
   });
 }
@@ -1101,6 +1114,7 @@ export function useReviewMutations() {
     void qc.invalidateQueries({ queryKey: [...adminKeys.all, "reviews"] });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const create = useMutation({
@@ -1166,6 +1180,7 @@ export function useFaqMutations() {
     void qc.invalidateQueries({ queryKey: [...adminKeys.all, "faqs"] });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const create = useMutation({
@@ -1216,6 +1231,7 @@ export function useUserMutations() {
     void qc.invalidateQueries({ queryKey: [...adminKeys.all, "users"] });
     void qc.invalidateQueries({ queryKey: adminKeys.stats() });
     void qc.invalidateQueries({ queryKey: adminKeys.tabCounts() });
+    void qc.invalidateQueries({ queryKey: ["storefront"] });
   };
 
   const updateRole = useMutation({
