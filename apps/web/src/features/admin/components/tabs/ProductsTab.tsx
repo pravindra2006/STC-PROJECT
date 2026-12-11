@@ -320,7 +320,10 @@ export function ProductsTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
           </thead>
           <tbody>
             {isLoading ? (
-              <AdminTableSkeleton rows={6} cols={7} />
+              <AdminTableSkeleton
+                rows={6}
+                columns={["thumb", "title", "badge", "title", "badge", "badges", "actions"]}
+              />
             ) : items.length > 0 ? (
               items.map((prod) => (
                 <tr

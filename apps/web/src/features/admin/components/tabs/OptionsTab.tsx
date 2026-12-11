@@ -301,7 +301,10 @@ export function OptionsTab({
           </thead>
           <tbody>
             {isLoading ? (
-              <AdminTableSkeleton rows={4} cols={6} />
+              <AdminTableSkeleton
+                rows={4}
+                columns={["title", "badge", "badge", "badges", "number", "actions"]}
+              />
             ) : groups.length > 0 ? (
               groups.map((group) => (
                 <tr

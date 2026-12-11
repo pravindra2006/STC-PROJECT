@@ -184,27 +184,109 @@ export function AdminPaginationBar({
   );
 }
 
+export type AdminSkeletonColumnKind =
+  | "thumb"
+  | "title"
+  | "badge"
+  | "badges"
+  | "text"
+  | "number"
+  | "actions";
+
+const TEXT_CELL_WIDTHS = ["84%", "68%", "76%", "88%", "64%", "74%"] as const;
+const SUB_CELL_WIDTHS = ["56%", "48%", "62%", "52%", "44%", "58%"] as const;
+
 export function AdminTableSkeleton({
   rows = 5,
   cols = 5,
+  columns,
 }: {
   rows?: number;
   cols?: number;
+  columns?: readonly AdminSkeletonColumnKind[];
 }) {
+  const effectiveColumns: readonly AdminSkeletonColumnKind[] =
+    columns ??
+    Array.from({ length: cols }, (_, idx) =>
+      idx === cols - 1 ? "actions" : "text",
+    );
+
   return (
     <>
-      {Array.from({ length: rows }).map((_, r) => (
-        <tr key={r}>
-          {Array.from({ length: cols }).map((__, c) => (
-            <td key={c}>
-              <div
-                className={styles.skeleton}
-                style={{ height: c === 0 ? 40 : 18, width: "85%" }}
-              />
-            </td>
-          ))}
-        </tr>
-      ))}
+      {Array.from({ length: rows }).map((_, r) => {
+        const textW = TEXT_CELL_WIDTHS[r % TEXT_CELL_WIDTHS.length] ?? "76%";
+        const subW = SUB_CELL_WIDTHS[r % SUB_CELL_WIDTHS.length] ?? "52%";
+
+        return (
+          <tr key={r} aria-hidden="true">
+            {effectiveColumns.map((kind, c) => {
+              switch (kind) {
+                case "thumb":
+                  return (
+                    <td key={c}>
+                      <div className={clsx(styles.skeleton, styles.skeletonThumb)} />
+                    </td>
+                  );
+                case "title":
+                  return (
+                    <td key={c}>
+                      <div className={styles.skeletonTitleStack}>
+                        <div className={styles.skeleton} style={{ height: 15, width: textW }} />
+                        <div className={styles.skeleton} style={{ height: 11, width: subW }} />
+                      </div>
+                    </td>
+                  );
+                case "badge":
+                  return (
+                    <td key={c}>
+                      <div
+                        className={clsx(styles.skeleton, styles.skeletonPill)}
+                        style={{ height: 24, width: 78 + ((r + c) % 3) * 12 }}
+                      />
+                    </td>
+                  );
+                case "badges":
+                  return (
+                    <td key={c}>
+                      <div className={styles.skeletonBadgeRow}>
+                        <div
+                          className={clsx(styles.skeleton, styles.skeletonPill)}
+                          style={{ height: 22, width: 64 }}
+                        />
+                        <div
+                          className={clsx(styles.skeleton, styles.skeletonPill)}
+                          style={{ height: 22, width: 58 }}
+                        />
+                      </div>
+                    </td>
+                  );
+                case "number":
+                  return (
+                    <td key={c}>
+                      <div className={styles.skeleton} style={{ height: 15, width: 32 }} />
+                    </td>
+                  );
+                case "actions":
+                  return (
+                    <td key={c}>
+                      <div className={styles.skeletonActions}>
+                        <div className={styles.skeleton} style={{ height: 29, width: 52 }} />
+                        <div className={styles.skeleton} style={{ height: 29, width: 62 }} />
+                      </div>
+                    </td>
+                  );
+                case "text":
+                default:
+                  return (
+                    <td key={c}>
+                      <div className={styles.skeleton} style={{ height: 15, width: textW }} />
+                    </td>
+                  );
+              }
+            })}
+          </tr>
+        );
+      })}
     </>
   );
 }

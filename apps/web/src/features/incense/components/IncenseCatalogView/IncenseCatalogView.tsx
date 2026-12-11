@@ -3,19 +3,23 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useInView } from "react-intersection-observer";
 import { useLocation, useNavigate } from "react-router";
 import { formatInr } from "@repo/shared";
+import { CatalogFilterBar } from "@/features/catalog/components/CatalogFilterBar/CatalogFilterBar";
+import { CatalogFinderSection } from "@/features/catalog/components/CatalogFinderSection/CatalogFinderSection";
+import { CatalogHero } from "@/features/catalog/components/CatalogHero/CatalogHero";
+import { CatalogMarquee } from "@/features/catalog/components/CatalogMarquee/CatalogMarquee";
+import { CatalogStickyBar } from "@/features/catalog/components/CatalogStickyBar/CatalogStickyBar";
 import {
-  CatalogFilterBar,
-  CatalogFinderSection,
-  CatalogHero,
-  CatalogMarquee,
-  CatalogStickyBar,
-} from "@/features/catalog";
+  loadCatalogComparisonSection,
+  loadCatalogFaqSection,
+  loadCatalogGallerySection,
+  loadCatalogReviewsSection,
+  preloadCatalogSecondaryChunks,
+} from "@/features/catalog/secondaryChunks";
 import {
-  ReviewCardsSkeleton,
+  CatalogSecondarySkeleton,
   StateBanner,
   StoreCatalogSkeleton,
   StoreErrorState,
-  StoreSectionBandSkeleton,
 } from "@/components/ui/StateFeedback";
 import {
   useStorefrontCategoryCore,
@@ -49,24 +53,22 @@ const LazyBoxBuilderDialog = lazy(() =>
 );
 
 const LazyCatalogGallerySection = lazy(() =>
-  import("@/features/catalog/components/CatalogGallerySection/CatalogGallerySection").then(
-    (m) => ({ default: m.CatalogGallerySection }),
-  ),
+  loadCatalogGallerySection().then((m) => ({
+    default: m.CatalogGallerySection,
+  })),
 );
 const LazyCatalogComparisonSection = lazy(() =>
-  import("@/features/catalog/components/CatalogComparisonSection/CatalogComparisonSection").then(
-    (m) => ({ default: m.CatalogComparisonSection }),
-  ),
+  loadCatalogComparisonSection().then((m) => ({
+    default: m.CatalogComparisonSection,
+  })),
 );
 const LazyCatalogReviewsSection = lazy(() =>
-  import("@/features/catalog/components/CatalogReviewsSection/CatalogReviewsSection").then(
-    (m) => ({ default: m.CatalogReviewsSection }),
-  ),
+  loadCatalogReviewsSection().then((m) => ({
+    default: m.CatalogReviewsSection,
+  })),
 );
 const LazyCatalogFaqSection = lazy(() =>
-  import("@/features/catalog/components/CatalogFaqSection/CatalogFaqSection").then(
-    (m) => ({ default: m.CatalogFaqSection }),
-  ),
+  loadCatalogFaqSection().then((m) => ({ default: m.CatalogFaqSection })),
 );
 
 function parseHashAction(
@@ -115,16 +117,22 @@ export function IncenseCatalogView() {
   } | null>(null);
 
   const { ref: secondarySentinelRef, inView: nearSecondary } = useInView({
-    rootMargin: "500px 0px",
+    rootMargin: "1800px 0px",
     triggerOnce: true,
     fallbackInView: true,
   });
 
-  const { data: secondaryCatalog, isPending: isSecondaryPending } =
+  const { data: secondaryCatalog, isError: isSecondaryError } =
     useStorefrontCategorySecondary(
       "incense-sticks",
-      Boolean(coreCatalog) && (nearSecondary || Boolean(seeWhyTarget)),
+      Boolean(coreCatalog) && (nearSecondary || Boolean(seeWhyTarget) || hash === "#reviews"),
     );
+
+  useEffect(() => {
+    if (Boolean(coreCatalog) && (nearSecondary || Boolean(seeWhyTarget) || hash === "#reviews")) {
+      preloadCatalogSecondaryChunks();
+    }
+  }, [coreCatalog, nearSecondary, seeWhyTarget, hash]);
 
   const categoryCatalog = useMemo(() => {
     if (!coreCatalog) return undefined;
@@ -428,13 +436,10 @@ export function IncenseCatalogView() {
       </div>
 
       <div ref={secondarySentinelRef}>
-        {nearSecondary && isSecondaryPending && !secondaryCatalog ? (
-          <>
-            <StoreSectionBandSkeleton cards={3} />
-            <ReviewCardsSkeleton count={4} />
-          </>
+        {!secondaryCatalog && !isSecondaryError ? (
+          <CatalogSecondarySkeleton />
         ) : (
-          <Suspense fallback={<StoreSectionBandSkeleton cards={3} />}>
+          <Suspense fallback={<CatalogSecondarySkeleton />}>
             <LazyCatalogGallerySection
               heading={mapped.reorderHeading}
               items={mapped.reorderPhotos}

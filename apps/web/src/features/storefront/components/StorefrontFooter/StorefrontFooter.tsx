@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import skStyles from "@/components/ui/StateFeedback/StoreSkeletons.module.css";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useStorefrontShell } from "../../api";
 import {
@@ -29,7 +30,7 @@ function FactIcon({ icon }: { icon: string | null | undefined }) {
 
 export function StorefrontFooter() {
   const isWide = useMediaQuery("(min-width: 750px)", true);
-  const { data: shell } = useStorefrontShell();
+  const { data: shell, isPending } = useStorefrontShell();
   const settings = shell?.settings;
   const footerFacts = (shell?.trustFacts ?? []).filter(
     (tf) => tf.placement === "FOOTER",
@@ -48,6 +49,128 @@ export function StorefrontFooter() {
       : `mailto:${supportEmailRaw}`
     : "";
   const supportEmailLabel = supportEmailRaw.replace(/^mailto:/, "");
+
+  if (isPending && !shell) {
+    return (
+      <footer
+        className={styles.footer}
+        role="contentinfo"
+        aria-busy="true"
+        aria-label="Loading footer"
+      >
+        <div className={styles.inner}>
+          <section className={styles.help}>
+            <div
+              className={styles.hi}
+              style={{
+                display: "grid",
+                gap: 8,
+                justifyItems: isWide ? "start" : "center",
+              }}
+            >
+              <span
+                className={skStyles.shimmer}
+                style={{ display: "block", width: 120, height: 18 }}
+              />
+              <span
+                className={skStyles.shimmer}
+                style={{ display: "block", width: 220, height: 26 }}
+              />
+            </div>
+            <span
+              className={skStyles.shimmer}
+              style={{
+                display: "block",
+                width: isWide ? 240 : "100%",
+                height: 54,
+                borderRadius: 12,
+              }}
+            />
+            <span
+              className={skStyles.shimmer}
+              style={{
+                display: "block",
+                width: 180,
+                height: 15,
+                marginTop: 10,
+                marginInline: isWide ? 0 : "auto",
+              }}
+            />
+          </section>
+
+          <div className={clsx(styles.grp, styles.facts)}>
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} style={{ paddingBlock: 14, display: "grid", gap: 6 }}>
+                <span
+                  className={skStyles.shimmer}
+                  style={{ display: "block", width: "68%", height: 16 }}
+                />
+                <span
+                  className={skStyles.shimmer}
+                  style={{ display: "block", width: "86%", height: 13 }}
+                />
+              </div>
+            ))}
+          </div>
+
+          <nav className={clsx(styles.grp, styles.links)} aria-label="Footer loading">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} style={{ paddingBlock: 14, display: "grid", gap: 10 }}>
+                <span
+                  className={skStyles.shimmer}
+                  style={{ display: "block", width: "58%", height: 14 }}
+                />
+                {isWide
+                  ? Array.from({ length: 4 }).map((__, j) => (
+                      <span
+                        key={j}
+                        className={skStyles.shimmer}
+                        style={{
+                          display: "block",
+                          width: `${62 + ((j * 9) % 24)}%`,
+                          height: 13,
+                        }}
+                      />
+                    ))
+                  : null}
+              </div>
+            ))}
+          </nav>
+        </div>
+
+        <div className={styles.bandSpacer} aria-hidden="true" />
+        <div className={styles.band}>
+          <span
+            className={skStyles.shimmer}
+            style={{
+              display: "block",
+              width: 140,
+              height: 18,
+              margin: isWide ? 0 : "0 auto 8px",
+            }}
+          />
+          <span
+            className={skStyles.shimmer}
+            style={{
+              display: "block",
+              width: 160,
+              height: 22,
+              margin: isWide ? 0 : "0 auto 8px",
+            }}
+          />
+          <span
+            className={skStyles.shimmer}
+            style={{
+              display: "block",
+              width: "min(280px, 80%)",
+              height: 14,
+              margin: isWide ? 0 : "0 auto",
+            }}
+          />
+        </div>
+      </footer>
+    );
+  }
 
   return (
     <footer className={styles.footer} role="contentinfo">

@@ -1,17 +1,18 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { ViewportLazy } from "@/components/ViewportLazy/ViewportLazy";
 import { Seo } from "@/components/seo/Seo";
 import {
+  HomeSectionBandSkeleton,
   StoreErrorState,
   StoreHomeSkeleton,
-  StoreSectionBandSkeleton,
+  type HomeBandKey,
 } from "@/components/ui/StateFeedback";
 import {
   HeroSection,
   type HeroSlideViewProps,
-  RitualCategoriesSection,
-  ScentRibbon,
-} from "@/features/landing";
+} from "@/features/landing/components/HeroSection/HeroSection";
+import { RitualCategoriesSection } from "@/features/landing/components/RitualCategoriesSection/RitualCategoriesSection";
+import { ScentRibbon } from "@/features/landing/components/ScentRibbon/ScentRibbon";
 import {
   useStorefrontHome,
   useStorefrontHomeSection,
@@ -19,77 +20,92 @@ import {
 } from "@/features/storefront";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 
+const loadHouseOfferSection = () =>
+  import("@/features/landing/components/HouseOfferSection/HouseOfferSection");
+const loadBestsellersSection = () =>
+  import("@/features/landing/components/BestsellersSection/BestsellersSection");
+const loadPlacesSection = () =>
+  import("@/features/landing/components/PlacesSection/PlacesSection");
+const loadHavanSection = () =>
+  import("@/features/landing/components/HavanSection/HavanSection");
+const loadPerfumeSection = () =>
+  import("@/features/landing/components/PerfumeSection/PerfumeSection");
+const loadCraftSection = () =>
+  import("@/features/landing/components/CraftSection/CraftSection");
+const loadVoicesSection = () =>
+  import("@/features/landing/components/VoicesSection/VoicesSection");
+const loadGiftingSection = () =>
+  import("@/features/landing/components/GiftingSection/GiftingSection");
+
+const BAND_CHUNK_LOADERS = {
+  house_offer: loadHouseOfferSection,
+  bestsellers: loadBestsellersSection,
+  places: loadPlacesSection,
+  havan_feature: loadHavanSection,
+  perfume_showcase: loadPerfumeSection,
+  craft: loadCraftSection,
+  voices: loadVoicesSection,
+  gifting: loadGiftingSection,
+} as const satisfies Record<HomeBandKey, () => Promise<unknown>>;
+
 const LazyHouseOfferSection = lazy(() =>
-  import("@/features/landing/components/HouseOfferSection/HouseOfferSection").then(
-    (m) => ({ default: m.HouseOfferSection }),
-  ),
+  loadHouseOfferSection().then((m) => ({ default: m.HouseOfferSection })),
 );
 const LazyBestsellersSection = lazy(() =>
-  import("@/features/landing/components/BestsellersSection/BestsellersSection").then(
-    (m) => ({ default: m.BestsellersSection }),
-  ),
+  loadBestsellersSection().then((m) => ({ default: m.BestsellersSection })),
 );
 const LazyPlacesSection = lazy(() =>
-  import("@/features/landing/components/PlacesSection/PlacesSection").then((m) => ({
-    default: m.PlacesSection,
-  })),
+  loadPlacesSection().then((m) => ({ default: m.PlacesSection })),
 );
 const LazyHavanSection = lazy(() =>
-  import("@/features/landing/components/HavanSection/HavanSection").then((m) => ({
-    default: m.HavanSection,
-  })),
+  loadHavanSection().then((m) => ({ default: m.HavanSection })),
 );
 const LazyPerfumeSection = lazy(() =>
-  import("@/features/landing/components/PerfumeSection/PerfumeSection").then((m) => ({
-    default: m.PerfumeSection,
-  })),
+  loadPerfumeSection().then((m) => ({ default: m.PerfumeSection })),
 );
 const LazyCraftSection = lazy(() =>
-  import("@/features/landing/components/CraftSection/CraftSection").then((m) => ({
-    default: m.CraftSection,
-  })),
+  loadCraftSection().then((m) => ({ default: m.CraftSection })),
 );
 const LazyVoicesSection = lazy(() =>
-  import("@/features/landing/components/VoicesSection/VoicesSection").then((m) => ({
-    default: m.VoicesSection,
-  })),
+  loadVoicesSection().then((m) => ({ default: m.VoicesSection })),
 );
 const LazyGiftingSection = lazy(() =>
-  import("@/features/landing/components/GiftingSection/GiftingSection").then((m) => ({
-    default: m.GiftingSection,
-  })),
+  loadGiftingSection().then((m) => ({ default: m.GiftingSection })),
 );
 
 const BAND_CONFIG = [
-  { key: "house_offer", dark: false },
-  { key: "bestsellers", dark: false },
-  { key: "places", dark: false },
-  { key: "havan_feature", dark: true },
-  { key: "perfume_showcase", dark: true },
-  { key: "craft", dark: false },
-  { key: "voices", dark: true },
-  { key: "gifting", dark: false },
-] as const;
+  { key: "house_offer" },
+  { key: "bestsellers" },
+  { key: "places" },
+  { key: "havan_feature" },
+  { key: "perfume_showcase" },
+  { key: "craft" },
+  { key: "voices" },
+  { key: "gifting" },
+] as const satisfies ReadonlyArray<{ key: HomeBandKey }>;
 
 type BandKey = (typeof BAND_CONFIG)[number]["key"];
 
 function HomeLazyBand({
   sectionKey,
-  dark,
   happyCustomersLabel,
   repeatCustomersLabel,
   bulkWhatsappUrl,
 }: {
   sectionKey: BandKey;
-  dark: boolean;
   happyCustomersLabel?: string | null;
   repeatCustomersLabel?: string | null;
   bulkWhatsappUrl?: string | null;
 }) {
   const { data, isPending } = useStorefrontHomeSection(sectionKey);
 
+  // Preload the lazy section module in parallel with its API payload.
+  useEffect(() => {
+    void BAND_CHUNK_LOADERS[sectionKey]();
+  }, [sectionKey]);
+
   if (isPending && !data) {
-    return <StoreSectionBandSkeleton dark={dark} />;
+    return <HomeSectionBandSkeleton sectionKey={sectionKey} />;
   }
 
   const section = data?.sections.find((s) => s.sectionKey === sectionKey);
@@ -270,13 +286,12 @@ export default function HomePage() {
       {visibleBelowBands.map((band) => (
         <ViewportLazy
           key={band.key}
-          rootMargin="500px 0px"
-          fallback={<StoreSectionBandSkeleton dark={band.dark} />}
+          rootMargin="2200px 0px"
+          fallback={<HomeSectionBandSkeleton sectionKey={band.key} />}
         >
-          <Suspense fallback={<StoreSectionBandSkeleton dark={band.dark} />}>
+          <Suspense fallback={<HomeSectionBandSkeleton sectionKey={band.key} />}>
             <HomeLazyBand
               sectionKey={band.key}
-              dark={band.dark}
               happyCustomersLabel={shell?.settings.happyCustomersLabel}
               repeatCustomersLabel={shell?.settings.repeatCustomersLabel}
               bulkWhatsappUrl={shell?.settings.bulkGiftingWhatsappUrl}

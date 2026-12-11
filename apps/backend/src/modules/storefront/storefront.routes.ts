@@ -1,6 +1,7 @@
 import {
   createStorefrontReviewSchema,
   STOREFRONT_REVIEW_LIMITS,
+  type StorefrontHomeSectionsResponse,
   type StorefrontReviewUploadResult,
 } from "@repo/shared";
 import { Hono } from "hono";
@@ -9,9 +10,56 @@ import { CACHE_NAMESPACES } from "../../lib/cache-namespaces.ts";
 import { ok, validate } from "../../lib/http.ts";
 import { getClientIp } from "../../lib/rate-limit.ts";
 import { prepareValidatedMediaUpload } from "../../lib/upload.ts";
-import { cacheResponse } from "../../middleware/cache.ts";
+import { cacheResponse, isCacheBypassRequest } from "../../middleware/cache.ts";
 import type { AppEnv } from "../../types.ts";
 import * as storefrontService from "./storefront.service.ts";
+
+const HOME_SECTIONS_TTL_SECONDS = 300;
+const homeSectionCacheKey = (key: string) => `home-section:${key}`;
+
+function dedupeById<T extends { id: string }>(items: readonly T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const item of items) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    out.push(item);
+  }
+  return out;
+}
+
+function splitHomeSectionFragment(
+  data: StorefrontHomeSectionsResponse,
+  key: string,
+): StorefrontHomeSectionsResponse {
+  return {
+    sections: data.sections.filter((s) => s.sectionKey === key),
+    marqueeItems: key === "scent_ribbon" ? data.marqueeItems : [],
+    trustFacts: key === "craft" ? data.trustFacts : [],
+    reviews: key === "voices" ? data.reviews : [],
+    bestsellers: key === "bestsellers" ? data.bestsellers : [],
+    categories: key === "ritual_categories" ? data.categories : [],
+  };
+}
+
+function mergeHomeSectionFragments(
+  fragments: readonly StorefrontHomeSectionsResponse[],
+): StorefrontHomeSectionsResponse {
+  return {
+    sections: dedupeById(fragments.flatMap((f) => f.sections)).sort(
+      (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
+    ),
+    marqueeItems: dedupeById(fragments.flatMap((f) => f.marqueeItems)).sort(
+      (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
+    ),
+    trustFacts: dedupeById(fragments.flatMap((f) => f.trustFacts)).sort(
+      (a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id),
+    ),
+    reviews: dedupeById(fragments.flatMap((f) => f.reviews)),
+    bestsellers: dedupeById(fragments.flatMap((f) => f.bestsellers)),
+    categories: dedupeById(fragments.flatMap((f) => f.categories)),
+  };
+}
 
 export const storefrontRoutes = new Hono<AppEnv>()
   .get(
@@ -50,7 +98,6 @@ export const storefrontRoutes = new Hono<AppEnv>()
   )
   .get(
     "/home/sections",
-    cacheResponse({ namespace: "pages", ttlSeconds: 300 }),
     async (c) => {
       const keysParam = c.req.query("keys") ?? "";
       const keys = Array.from(
@@ -64,11 +111,68 @@ export const storefrontRoutes = new Hono<AppEnv>()
       if (keys.length === 0) {
         throw new BadRequestError("Query parameter 'keys' must include at least one section key.");
       }
-      const data = await storefrontService.getStorefrontHomeSections(
-        c.var.services.db,
-        keys,
+
+      if (isCacheBypassRequest(c.req.raw.headers)) {
+        const data = await storefrontService.getStorefrontHomeSections(
+          c.var.services.db,
+          keys,
+        );
+        c.header("Cache-Control", "no-store");
+        c.header("X-Cache", "BYPASS");
+        return ok(c, data);
+      }
+
+      const { cache, db } = c.var.services;
+      // Cache each home section individually under the "pages" namespace so any
+      // batch permutation (slow scroll vs fast scroll vs viewport size) hits Redis/L1.
+      const cachedPerKey = await Promise.all(
+        keys.map(async (k) => ({
+          key: k,
+          value: await cache.get<StorefrontHomeSectionsResponse>(
+            "pages",
+            homeSectionCacheKey(k),
+          ),
+        })),
       );
-      return ok(c, data);
+
+      const hits: StorefrontHomeSectionsResponse[] = [];
+      const missingKeys: string[] = [];
+      for (const entry of cachedPerKey) {
+        if (entry.value) hits.push(entry.value);
+        else missingKeys.push(entry.key);
+      }
+
+      if (missingKeys.length === 0) {
+        c.header("X-Cache", "HIT");
+        c.header("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+        return ok(c, mergeHomeSectionFragments(hits));
+      }
+
+      const { value: loaded, status } =
+        await cache.getOrLoad<StorefrontHomeSectionsResponse>(
+          "pages",
+          `/storefront/home/sections?keys=${missingKeys.join(",")}`,
+          HOME_SECTIONS_TTL_SECONDS,
+          async () => ({
+            cacheable: true,
+            value: await storefrontService.getStorefrontHomeSections(db, missingKeys),
+          }),
+        );
+
+      await Promise.all(
+        missingKeys.map((k) =>
+          cache.set(
+            "pages",
+            homeSectionCacheKey(k),
+            splitHomeSectionFragment(loaded, k),
+            HOME_SECTIONS_TTL_SECONDS,
+          ),
+        ),
+      );
+
+      c.header("X-Cache", status);
+      c.header("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+      return ok(c, mergeHomeSectionFragments([...hits, loaded]));
     },
   )
   .get(

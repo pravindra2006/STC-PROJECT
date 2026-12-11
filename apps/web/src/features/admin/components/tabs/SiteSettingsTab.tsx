@@ -769,21 +769,81 @@ function SiteSettingsForm({
   );
 }
 
+function SiteSettingsSkeleton() {
+  return (
+    <div className={s.tabContainer} aria-busy="true" aria-label="Loading site settings">
+      <AdminTabHeader
+        title="Global Site Settings"
+        description="Storefront configuration organized cleanly by topic: brand logos, sacred motto, WhatsApp/support links, dispatch SLAs, and search."
+        actions={
+          <div
+            className={clsx(s.skeleton, s.skeletonPill)}
+            style={{ width: 156, height: 24 }}
+            aria-hidden="true"
+          />
+        }
+      />
+
+      <AdminSectionGuide
+        title="Organized Settings — One Save Button"
+        summary="Switch across the 5 sub-tabs below to find any setting without endless scrolling. Your changes across all tabs stay staged until you click Save Site Settings."
+      />
+
+      <div className={s.formCard}>
+        <div className={s.subTabs} style={{ marginBottom: "1rem" }} aria-hidden="true">
+          {[122, 134, 128, 136, 138].map((w, idx) => (
+            <div
+              key={idx}
+              className={s.skeleton}
+              style={{ width: w, height: 34, borderRadius: "var(--radius-sm)" }}
+            />
+          ))}
+        </div>
+
+        <div className={s.formGrid} aria-hidden="true">
+          <div className={s.formSection}>
+            <div className={s.formSectionHeader}>
+              <div className={s.skeleton} style={{ width: 210, height: 18 }} />
+            </div>
+            <div className={s.formGrid}>
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className={s.field}>
+                  <div className={s.skeleton} style={{ width: "44%", height: 13 }} />
+                  <div className={s.skeleton} style={{ width: "100%", height: 40 }} />
+                </div>
+              ))}
+              {Array.from({ length: 2 }).map((_, i) => (
+                <div key={`up-${i}`} className={s.field}>
+                  <div className={s.skeleton} style={{ width: "48%", height: 13 }} />
+                  <div className={s.uploaderRow}>
+                    <div className={s.skeleton} style={{ width: 88, height: 88 }} />
+                    <div style={{ flex: "1 1 200px", display: "grid", gap: 8 }}>
+                      <div className={s.skeleton} style={{ width: 136, height: 36 }} />
+                      <div className={s.skeleton} style={{ width: "100%", height: 40 }} />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className={clsx(s.fullSpan, s.formFooter)}>
+            <div className={s.formSubmitGroup}>
+              <div className={s.skeleton} style={{ width: 158, height: 40 }} />
+              <div className={s.skeleton} style={{ width: 128, height: 40 }} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function SiteSettingsTab({ showAlert }: AdminTabFeedbackProps) {
   const { data, isLoading } = useAdminSiteSettings();
 
   if (isLoading || !data) {
-    return (
-      <div className={s.tabContainer}>
-        <AdminTabHeader
-          title="Global Site Settings"
-          description="Singleton storefront configuration: legal entity details, support channels, shipping SLAs, search presets, and brand logos."
-        />
-        <div className={s.formCard}>
-          <p className={s.fieldHint}>Loading global site configuration…</p>
-        </div>
-      </div>
-    );
+    return <SiteSettingsSkeleton />;
   }
 
   return <SiteSettingsForm key={data.updatedAt} data={data} showAlert={showAlert} />;

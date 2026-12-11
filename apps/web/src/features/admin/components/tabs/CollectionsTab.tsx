@@ -148,7 +148,10 @@ export function CollectionsTab({ showAlert, showConfirm }: AdminTabFeedbackProps
           </thead>
           <tbody>
             {isLoading ? (
-              <AdminTableSkeleton rows={5} cols={7} />
+              <AdminTableSkeleton
+                rows={5}
+                columns={["thumb", "title", "badge", "badge", "badge", "badge", "actions"]}
+              />
             ) : items.length > 0 ? (
               items.map((col) => (
                 <tr

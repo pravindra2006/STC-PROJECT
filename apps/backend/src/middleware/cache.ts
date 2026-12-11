@@ -7,7 +7,7 @@ type CacheOptions = {
   ttlSeconds?: number;
 };
 
-function isBypass(headers: Headers): boolean {
+export function isCacheBypassRequest(headers: Headers): boolean {
   const flag = headers.get("x-no-cache")?.toLowerCase();
   if (flag === "1" || flag === "true") return true;
   const cc = headers.get("cache-control")?.toLowerCase() ?? "";
@@ -24,7 +24,7 @@ export const cacheResponse = ({ namespace, ttlSeconds = 300 }: CacheOptions) =>
   createMiddleware<AppEnv>(async (c, next) => {
     if (c.req.method !== "GET") return next();
 
-    if (isBypass(c.req.raw.headers)) {
+    if (isCacheBypassRequest(c.req.raw.headers)) {
       await next();
       c.header("Cache-Control", "no-store");
       c.header("X-Cache", "BYPASS");

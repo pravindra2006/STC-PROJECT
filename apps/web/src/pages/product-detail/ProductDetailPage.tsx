@@ -26,14 +26,17 @@ export default function ProductDetailPage() {
     isFetching,
   } = useStorefrontProductCore(slug, variant);
 
+  const wantsReviewsHash =
+    typeof window !== "undefined" && window.location.hash === "#reviews";
+
   const { ref: secondarySentinelRef, inView: nearSecondary } = useInView({
-    rootMargin: "500px 0px",
+    rootMargin: "1800px 0px",
     triggerOnce: true,
     fallbackInView: true,
   });
 
-  const { data: secondaryData, isPending: isSecondaryPending } =
-    useStorefrontProductSecondary(slug, Boolean(coreData) && nearSecondary);
+  const { data: secondaryData, isError: isSecondaryError } =
+    useStorefrontProductSecondary(slug, Boolean(coreData) && (nearSecondary || wantsReviewsHash));
 
   const mergedData = useMemo(() => {
     if (!coreData) return null;
@@ -123,7 +126,8 @@ export default function ProductDetailPage() {
         key={`${mergedData.product.id}-${mergedData.selectedVariantId ?? ""}`}
         data={mergedData}
         secondarySentinelRef={secondarySentinelRef as Ref<HTMLDivElement>}
-        isSecondaryLoading={nearSecondary && isSecondaryPending && !secondaryData}
+        isSecondaryLoading={!secondaryData && !isSecondaryError}
+        prefetchSecondary={nearSecondary || wantsReviewsHash}
       />
     </>
   );

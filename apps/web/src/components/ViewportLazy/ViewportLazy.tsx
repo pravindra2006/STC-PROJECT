@@ -4,7 +4,7 @@ import { useInView } from "react-intersection-observer";
 export interface ViewportLazyProps {
   children: ReactNode;
   fallback: ReactNode;
-  /** IntersectionObserver rootMargin — default `"500px 0px"` preloads below-fold bands ahead of scroll. */
+  /** IntersectionObserver rootMargin — default `"1800px 0px"` (~2 viewports) preloads below-fold bands well ahead of scroll. */
   rootMargin?: string;
   /** Optional minimum height to prevent layout shift prior to hydration. */
   minHeight?: number | string;
@@ -17,7 +17,7 @@ export interface ViewportLazyProps {
 export function ViewportLazy({
   children,
   fallback,
-  rootMargin = "500px 0px",
+  rootMargin = "1800px 0px",
   minHeight,
 }: ViewportLazyProps) {
   const { ref, inView } = useInView({

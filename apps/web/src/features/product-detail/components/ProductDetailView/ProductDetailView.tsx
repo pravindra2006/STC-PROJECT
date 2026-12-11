@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, type Ref } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type Ref } from "react";
 import {
   formatInr,
   type StorefrontProductDetail,
@@ -6,8 +6,8 @@ import {
   type StorefrontVariant,
 } from "@repo/shared";
 import {
-  ReviewCardsSkeleton,
-  StoreSectionBandSkeleton,
+  PdpBuyersSkeleton,
+  PdpCraftDetailsSkeleton,
 } from "@/components/ui/StateFeedback";
 import { useScrolledPast } from "@/hooks/useScrolledPast";
 import { resolveDisplayMediaUrl } from "@/lib/media";
@@ -17,14 +17,17 @@ import { PdpGallery, type PdpGallerySlide } from "../PdpGallery/PdpGallery";
 import { PdpSeeWhyModal } from "../PdpSeeWhyModal/PdpSeeWhyModal";
 import styles from "./ProductDetailView.module.css";
 
+const loadPdpBuyersSection = () => import("../PdpBuyersSection/PdpBuyersSection");
+const loadPdpCraftDetails = () => import("../PdpCraftDetails/PdpCraftDetails");
+
 const LazyPdpBuyersSection = lazy(() =>
-  import("../PdpBuyersSection/PdpBuyersSection").then((m) => ({
+  loadPdpBuyersSection().then((m) => ({
     default: m.PdpBuyersSection,
   })),
 );
 
 const LazyPdpCraftDetails = lazy(() =>
-  import("../PdpCraftDetails/PdpCraftDetails").then((m) => ({
+  loadPdpCraftDetails().then((m) => ({
     default: m.PdpCraftDetails,
   })),
 );
@@ -33,13 +36,20 @@ type ProductDetailViewProps = {
   data: StorefrontProductDetail;
   secondarySentinelRef?: Ref<HTMLDivElement>;
   isSecondaryLoading?: boolean;
+  prefetchSecondary?: boolean;
 };
 
 export function ProductDetailView({
   data,
   secondarySentinelRef,
   isSecondaryLoading = false,
+  prefetchSecondary = false,
 }: ProductDetailViewProps) {
+  useEffect(() => {
+    if (prefetchSecondary) {
+      void Promise.all([loadPdpBuyersSection(), loadPdpCraftDetails()]);
+    }
+  }, [prefetchSecondary]);
   const { product, selectedVariantId: initialVariantId } = data;
   const addToCart = useUiStore((s) => s.addToCart);
   const openCart = useUiStore((s) => s.openCart);
@@ -207,9 +217,9 @@ export function ProductDetailView({
         <div ref={secondarySentinelRef} className={styles.buyersWrap}>
           <div className={styles.buyersGrid}>
             {isSecondaryLoading ? (
-              <ReviewCardsSkeleton count={4} />
+              <PdpBuyersSkeleton />
             ) : (
-              <Suspense fallback={<ReviewCardsSkeleton count={4} />}>
+              <Suspense fallback={<PdpBuyersSkeleton />}>
                 <LazyPdpBuyersSection
                   productId={product.id}
                   productSlug={product.slug}
@@ -225,9 +235,9 @@ export function ProductDetailView({
         </div>
 
         {isSecondaryLoading ? (
-          <StoreSectionBandSkeleton cards={3} />
+          <PdpCraftDetailsSkeleton />
         ) : (
-          <Suspense fallback={<StoreSectionBandSkeleton cards={3} />}>
+          <Suspense fallback={<PdpCraftDetailsSkeleton />}>
             <LazyPdpCraftDetails
               product={product}
               onAddCompanion={handleAddCompanion}
