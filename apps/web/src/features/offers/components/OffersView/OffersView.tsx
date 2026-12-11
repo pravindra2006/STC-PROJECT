@@ -6,20 +6,24 @@ import {
   StoreOfferSkeleton,
 } from "@/components/ui/StateFeedback";
 import {
+  CatalogFaqSection,
+  CatalogFilterBar,
+  CatalogFinderSection,
+  CatalogGallerySection,
+  CatalogReviewsSection,
+} from "@/features/catalog";
+import {
   buildBoxDialogConfig,
   buildProductTraitMetrics,
   buildReorderPhotos,
   buildReviewsState,
   buildSeeWhyData,
-  BuyerReviewsSection,
-  IncenseFaqSection,
-  IncenseFilterBar,
   IncenseProductCard,
+  mapIncenseFinderToCatalog,
+  mapIncenseReviewsToCatalog,
   mapOptionGroupsToFinder,
   mapOptionGroupsToIncenseFilters,
   mapStorefrontProductToIncense,
-  ReorderGallerySection,
-  ScentFinderSection,
   type IncenseFilterKey,
   type IncensePackVariant,
   type IncenseProduct,
@@ -110,8 +114,15 @@ export function OffersView() {
   const requiredSlots = Math.max(1, offer?.requiredSlots ?? 3);
   const boxDialogConfig = useMemo(() => buildBoxDialogConfig(offer), [offer]);
 
-  const [appliedInitialHash, setAppliedInitialHash] = useState(false);
-  const [picks, setPicks] = useState<IncenseProduct[]>([]);
+  const [manualPicks, setManualPicks] = useState<IncenseProduct[] | null>(null);
+  const picks = useMemo(
+    () =>
+      manualPicks ??
+      (offerProducts.length > 0
+        ? parseInitialBoxPicks(offerProducts, requiredSlots)
+        : []),
+    [manualPicks, offerProducts, requiredSlots],
+  );
   const [trayMessage, setTrayMessage] = useState("");
   const [activeFilter, setActiveFilter] = useState<IncenseFilterKey>("");
   const [activeReviewScent, setActiveReviewScent] = useState<"All" | ScentName>("All");
@@ -121,14 +132,6 @@ export function OffersView() {
     product: IncenseProduct;
     pack: IncensePackVariant;
   } | null>(null);
-
-  if (!appliedInitialHash && offerProducts.length > 0) {
-    const initial = parseInitialBoxPicks(offerProducts, requiredSlots);
-    setAppliedInitialHash(true);
-    if (initial.length > 0) {
-      setPicks(initial);
-    }
-  }
 
   const reviewsSectionRef = useRef<HTMLElement>(null);
   const cardRefs = useRef<Partial<Record<ScentName, HTMLElement | null>>>({});
@@ -198,23 +201,24 @@ export function OffersView() {
 
   const handleAddToBox = useCallback(
     (product: IncenseProduct) => {
-      setPicks((prev) => {
-        if (prev.length >= requiredSlots) {
-          setTrayMessage("Your box is full. Tap × in the box to swap.");
-          return prev;
-        }
-        setTrayMessage("");
-        setNudgeFirstUnpicked(false);
-        return [...prev, product];
-      });
+      if (picks.length >= requiredSlots) {
+        setTrayMessage("Your box is full. Tap × in the box to swap.");
+        return;
+      }
+      setTrayMessage("");
+      setNudgeFirstUnpicked(false);
+      setManualPicks([...picks, product]);
     },
-    [requiredSlots],
+    [picks, requiredSlots],
   );
 
-  const handleRemoveAt = useCallback((index: number) => {
-    setTrayMessage("");
-    setPicks((prev) => prev.filter((_, idx) => idx !== index));
-  }, []);
+  const handleRemoveAt = useCallback(
+    (index: number) => {
+      setTrayMessage("");
+      setManualPicks(picks.filter((_, idx) => idx !== index));
+    },
+    [picks],
+  );
 
   const focusNextUnpicked = useCallback(
     (msg: string) => {
@@ -346,7 +350,7 @@ export function OffersView() {
       <OffersHero picks={picks} config={heroConfig} />
 
       <div className={styles.filterWrap}>
-        <IncenseFilterBar
+        <CatalogFilterBar
           filters={filters}
           activeFilter={activeFilter}
           onSelectFilter={setActiveFilter}
@@ -399,10 +403,9 @@ export function OffersView() {
             })}
           </div>
 
-          <ScentFinderSection
+          <CatalogFinderSection
             variant="contained"
-            finder={finder}
-            products={offerProducts}
+            {...mapIncenseFinderToCatalog(finder, offerProducts)}
             onJumpToProduct={handleJumpToProduct}
           />
         </div>
@@ -427,7 +430,7 @@ export function OffersView() {
         />
       </div>
 
-      <ReorderGallerySection heading={reorder.heading} photos={reorder.items} />
+      <CatalogGallerySection heading={reorder.heading} items={reorder.items} />
 
       {offer.valueRows.length > 0 ? (
         <div className={styles.valueSection}>
@@ -448,17 +451,18 @@ export function OffersView() {
         </div>
       ) : null}
 
-      <BuyerReviewsSection
+      <CatalogReviewsSection
         sectionRef={reviewsSectionRef}
+        heading="What buyers say"
         categorySlug="incense-sticks"
         subjectLabel="Any 3 Incense Box"
-        reviewsByScent={reviewsState.reviewsByScent}
-        reviewTabs={reviewsState.reviewTabs}
-        activeScent={activeReviewScent}
-        onSelectScent={setActiveReviewScent}
+        tabs={reviewsState.reviewTabs}
+        reviews={mapIncenseReviewsToCatalog(reviewsState.reviewsByScent, reviewsState.reviewTabs)}
+        activeTab={activeReviewScent}
+        onSelectTab={setActiveReviewScent}
       />
 
-      <IncenseFaqSection faqs={faqs} />
+      <CatalogFaqSection heading="Good to know first" items={faqs} />
 
       {seeWhyTarget ? (
         <Suspense fallback={null}>

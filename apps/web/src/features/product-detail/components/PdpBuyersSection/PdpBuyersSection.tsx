@@ -79,7 +79,7 @@ export function PdpBuyersSection({
     <>
       {hasHighlights && (
         <section className={styles.sec}>
-          <h2 className={styles.h2}>Real Sadhna.co buyers</h2>
+          <h2 className={styles.h2}>Real STC buyers</h2>
           <div className={styles.buyers}>
             {highlightReviews.map((item) => {
               const cardItem = toReviewCardItem(item, productId);

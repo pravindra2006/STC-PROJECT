@@ -1,4 +1,4 @@
-@keyframes sadhnaShimmer {
+@keyframes stcShimmer {
   0% {
     background-position: 200% 0;
   }
@@ -15,7 +15,7 @@
     var(--band, #f2ece1) 75%
   );
   background-size: 200% 100%;
-  animation: sadhnaShimmer 1.5s ease-in-out infinite;
+  animation: stcShimmer 1.5s ease-in-out infinite;
   border-radius: 10px;
 }
 
@@ -27,7 +27,7 @@
     rgba(255, 255, 255, 0.06) 75%
   );
   background-size: 200% 100%;
-  animation: sadhnaShimmer 1.6s ease-in-out infinite;
+  animation: stcShimmer 1.6s ease-in-out infinite;
   border-radius: 14px;
 }
 
@@ -59,10 +59,10 @@
   border-left-width: 5px;
   border-radius: 14px;
   box-shadow: 0 10px 28px rgba(43, 26, 18, 0.09);
-  animation: sadhnaStatePop 0.24s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: stcStatePop 0.24s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-@keyframes sadhnaStatePop {
+@keyframes stcStatePop {
   from {
     opacity: 0;
     transform: translateY(4px) scale(0.99);

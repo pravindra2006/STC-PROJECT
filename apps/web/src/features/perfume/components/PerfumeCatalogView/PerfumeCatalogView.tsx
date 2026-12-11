@@ -1,15 +1,32 @@
 import clsx from "clsx";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { StoreCatalogSkeleton, StoreErrorState } from "@/components/ui/StateFeedback";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useInView } from "react-intersection-observer";
+import { formatInr } from "@repo/shared";
+import { ViewportLazy } from "@/components/ViewportLazy/ViewportLazy";
+import {
+  StoreCatalogSkeleton,
+  StoreErrorState,
+  StoreSectionBandSkeleton,
+} from "@/components/ui/StateFeedback";
 import { useStorefrontCategory } from "@/features/storefront";
 import { useUiStore } from "@/stores/ui.store";
 import { mapStorefrontCategoryToPerfumeCatalog } from "../../mappers";
 import type { PerfumeId, PerfumeItem, PerfumeScentCategory, PerfumeSortBy } from "../../types";
-import { PerfumeEditorialSection } from "../PerfumeEditorialSection";
 import { PerfumeGridSection } from "../PerfumeGridSection";
 import { PerfumeHeroDiscovery } from "../PerfumeHeroDiscovery";
-import { PerfumeOffersFaq } from "../PerfumeOffersFaq";
 import styles from "./PerfumeCatalogView.module.css";
+
+const LazyPerfumeEditorialSection = lazy(() =>
+  import("../PerfumeEditorialSection/PerfumeEditorialSection").then((m) => ({
+    default: m.PerfumeEditorialSection,
+  })),
+);
+
+const LazyPerfumeOffersFaq = lazy(() =>
+  import("../PerfumeOffersFaq/PerfumeOffersFaq").then((m) => ({
+    default: m.PerfumeOffersFaq,
+  })),
+);
 
 function parseInitialPickIds(perfumes: readonly PerfumeItem[]): PerfumeId[] {
   if (typeof window === "undefined" || perfumes.length === 0) return [];
@@ -70,19 +87,29 @@ export function PerfumeCatalogView() {
   const scentFilters = useMemo(() => mapped?.scentFilters ?? [], [mapped]);
   const offer = mapped?.offer;
 
-  const [appliedUrlPick, setAppliedUrlPick] = useState(false);
+  const initialPickIds = useMemo(() => parseInitialPickIds(perfumes), [perfumes]);
   const [selectedPersonaId, setSelectedPersonaId] = useState<PerfumeId | null>(null);
   const [activeScent, setActiveScent] = useState<PerfumeScentCategory | null>(null);
   const [editorialScent, setEditorialScent] = useState<PerfumeScentCategory | null>(null);
   const [sortBy, setSortBy] = useState<PerfumeSortBy>("featured");
-  const [picking, setPicking] = useState(false);
-  const [pickedIds, setPickedIds] = useState<PerfumeId[]>([]);
+  const [manualPicking, setManualPicking] = useState<boolean | null>(null);
+  const [manualPickedIds, setManualPickedIds] = useState<PerfumeId[] | null>(null);
+  const picking = manualPicking ?? initialPickIds.length > 0;
+  const pickedIds = manualPickedIds ?? initialPickIds;
   const [openSheet, setOpenSheet] = useState<"filter" | "sort" | null>(null);
   const [snackState, setSnackState] = useState<{ title: string; sub: string } | null>(null);
 
   const [isPastHero, setIsPastHero] = useState(false);
-  const [isStripVisible, setIsStripVisible] = useState(false);
-  const [isGridVisible, setIsGridVisible] = useState(false);
+  const { ref: stripInViewRef, inView: isStripVisible } = useInView({
+    rootMargin: "0px 0px -72px 0px",
+    initialInView: false,
+    fallbackInView: false,
+  });
+  const { ref: gridInViewRef, inView: isGridVisible } = useInView({
+    rootMargin: "-80px 0px -80px 0px",
+    initialInView: false,
+    fallbackInView: false,
+  });
 
   const firstFoldRef = useRef<HTMLDivElement>(null);
   const browseSectionRef = useRef<HTMLElement>(null);
@@ -90,14 +117,20 @@ export function PerfumeCatalogView() {
   const gridRef = useRef<HTMLDivElement>(null);
   const snackTimerRef = useRef<number | null>(null);
 
-  if (!appliedUrlPick && perfumes.length > 0) {
-    const initial = parseInitialPickIds(perfumes);
-    setAppliedUrlPick(true);
-    if (initial.length > 0) {
-      setPicking(true);
-      setPickedIds(initial);
-    }
-  }
+  const assignStripRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      stripRef.current = el;
+      stripInViewRef(el);
+    },
+    [stripInViewRef],
+  );
+  const assignGridRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      gridRef.current = el;
+      gridInViewRef(el);
+    },
+    [gridInViewRef],
+  );
 
   const showSnack = useCallback((title: string, sub: string) => {
     setSnackState({ title, sub });
@@ -118,10 +151,12 @@ export function PerfumeCatalogView() {
     };
   }, []);
 
+  const scrolledFromUrl = useRef(false);
   useEffect(() => {
-    if (!appliedUrlPick || !picking) return;
+    if (scrolledFromUrl.current || initialPickIds.length === 0) return;
+    scrolledFromUrl.current = true;
     browseSectionRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
-  }, [appliedUrlPick, picking]);
+  }, [initialPickIds.length]);
 
   useEffect(() => {
     const checkPast = () => {
@@ -135,33 +170,6 @@ export function PerfumeCatalogView() {
     return () => {
       window.removeEventListener("scroll", checkPast);
       window.removeEventListener("resize", checkPast);
-    };
-  }, [perfumes.length]);
-
-  useEffect(() => {
-    if (!("IntersectionObserver" in window)) return;
-    const observers: IntersectionObserver[] = [];
-
-    if (stripRef.current) {
-      const stripObs = new IntersectionObserver(
-        ([entry]) => setIsStripVisible(Boolean(entry?.isIntersecting)),
-        { rootMargin: "0px 0px -72px 0px" },
-      );
-      stripObs.observe(stripRef.current);
-      observers.push(stripObs);
-    }
-
-    if (gridRef.current) {
-      const gridObs = new IntersectionObserver(
-        ([entry]) => setIsGridVisible(Boolean(entry?.isIntersecting)),
-        { rootMargin: "-80px 0px -80px 0px" },
-      );
-      gridObs.observe(gridRef.current);
-      observers.push(gridObs);
-    }
-
-    return () => {
-      for (const observer of observers) observer.disconnect();
     };
   }, [perfumes.length]);
 
@@ -224,7 +232,7 @@ export function PerfumeCatalogView() {
     const mod = perfumeCount % 3;
     const nudge =
       perfumeCount > 0 && mod === 1
-        ? `Add 2 more and pay for 2 (any three ₹${trioPrice.toLocaleString("en-IN")})`
+        ? `Add 2 more and pay for 2 (any three ${formatInr(trioPrice)})`
         : perfumeCount > 0 && mod === 2
           ? "Add 1 more perfume free with your trio"
           : `${offer?.freeGiftTitle || "Free Panch Mukhi Rudraksh bracelet"} included`;
@@ -240,7 +248,7 @@ export function PerfumeCatalogView() {
   );
 
   const handleStartPickThree = useCallback(() => {
-    setPicking(true);
+    setManualPicking(true);
     setActiveScent(null);
     scrollToBrowse();
   }, [scrollToBrowse]);
@@ -254,12 +262,12 @@ export function PerfumeCatalogView() {
         );
         return;
       }
-      setPickedIds((prev) => {
-        if (prev.includes(id)) {
-          return prev.filter((entry) => entry !== id);
-        }
-        return [...prev, id];
-      });
+      setManualPicking(true);
+      setManualPickedIds(
+        pickedIds.includes(id)
+          ? pickedIds.filter((entry) => entry !== id)
+          : [...pickedIds, id],
+      );
     },
     [pickedIds, showSnack],
   );
@@ -273,8 +281,8 @@ export function PerfumeCatalogView() {
       const found = perfumes.find((item) => item.id === id);
       if (found) addToCart(toCartItem(found));
     }
-    setPicking(false);
-    setPickedIds([]);
+    setManualPicking(false);
+    setManualPickedIds([]);
     openCart();
   }, [addToCart, openCart, perfumes, pickedIds, scrollToBrowse]);
 
@@ -313,18 +321,18 @@ export function PerfumeCatalogView() {
   const pickCount = pickedIds.length;
   const stickyPriceText = picking
     ? pickCount === 3
-      ? `₹${offer.trioPrice.toLocaleString("en-IN")}`
+      ? formatInr(offer.trioPrice)
       : `${pickCount} of 3 chosen`
     : cartSummary.count === 0
-      ? `₹${offer.price} each`
-      : `${cartSummary.count} in cart · ₹${cartSummary.total.toLocaleString("en-IN")}`;
+      ? `${formatInr(offer.price)} each`
+      : `${cartSummary.count} in cart · ${formatInr(cartSummary.total)}`;
 
   const stickyNote = picking
     ? pickCount === 3
       ? "Third bottle free"
       : "Buy two, the third is free"
     : cartSummary.count === 0
-      ? `Any three for ₹${offer.trioPrice.toLocaleString("en-IN")}`
+      ? `Any three for ${formatInr(offer.trioPrice)}`
       : cartSummary.nudge;
 
   const stickyActionLabel = picking
@@ -370,8 +378,8 @@ export function PerfumeCatalogView() {
 
         <PerfumeGridSection
           sectionRef={browseSectionRef}
-          gridRef={gridRef}
-          stripRef={stripRef}
+          gridRef={assignGridRef}
+          stripRef={assignStripRef}
           perfumes={gridPerfumes}
           totalCount={perfumes.length}
           offer={offer}
@@ -384,30 +392,37 @@ export function PerfumeCatalogView() {
           onClearFilter={() => setActiveScent(null)}
           onTogglePick={handleTogglePick}
           onStopPicking={() => {
-            setPicking(false);
-            setPickedIds([]);
+            setManualPicking(false);
+            setManualPickedIds([]);
           }}
           onPickAction={handlePickAction}
           onAddOne={handleAddOne}
         />
 
-        <PerfumeEditorialSection
-          perfumes={editorialPerfumes}
-          scentFilters={scentFilters}
-          offer={offer}
-          activeScent={editorialScent}
-          onSelectScent={setEditorialScent}
-          onAddOne={handleAddOne}
-        />
+        <ViewportLazy
+          rootMargin="500px 0px"
+          fallback={<StoreSectionBandSkeleton dark cards={3} />}
+        >
+          <Suspense fallback={<StoreSectionBandSkeleton dark cards={3} />}>
+            <LazyPerfumeEditorialSection
+              perfumes={editorialPerfumes}
+              scentFilters={scentFilters}
+              offer={offer}
+              activeScent={editorialScent}
+              onSelectScent={setEditorialScent}
+              onAddOne={handleAddOne}
+            />
 
-        <PerfumeOffersFaq
-          perfumes={perfumes}
-          offer={offer}
-          faqs={mapped.faqs}
-          faqsHeading={mapped.faqsHeading}
-          onStartPickThree={handleStartPickThree}
-          onAddAllSix={handleAddAllSix}
-        />
+            <LazyPerfumeOffersFaq
+              perfumes={perfumes}
+              offer={offer}
+              faqs={mapped.faqs}
+              faqsHeading={mapped.faqsHeading}
+              onStartPickThree={handleStartPickThree}
+              onAddAllSix={handleAddAllSix}
+            />
+          </Suspense>
+        </ViewportLazy>
       </div>
 
       <div className={styles.sticky}>
@@ -415,7 +430,7 @@ export function PerfumeCatalogView() {
           <span className={styles.skPrice}>
             {stickyPriceText}
             {picking && pickCount === 3 ? (
-              <s>₹{(3 * offer.price).toLocaleString("en-IN")}</s>
+              <s>{formatInr(3 * offer.price)}</s>
             ) : null}
           </span>
           <small className={styles.skNote}>{stickyNote}</small>
@@ -424,8 +439,8 @@ export function PerfumeCatalogView() {
               type="button"
               className={styles.undo}
               onClick={() => {
-                setPicking(false);
-                setPickedIds([]);
+                setManualPicking(false);
+                setManualPickedIds([]);
               }}
             >
               Stop choosing

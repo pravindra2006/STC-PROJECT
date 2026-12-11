@@ -1,16 +1,32 @@
-.root {
+.dim {
   position: fixed;
   inset: 0;
+  z-index: 2147483645;
+  background: #1a0c04a6;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: 44px;
   z-index: 2147483646;
   font: 500 16px / 24px var(--font-ui);
   color: var(--sgf-ink);
+  background: var(--sgf-bg);
+  border-radius: 20px 20px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  outline: 0;
 }
 
-.root * {
+.sheet * {
   box-sizing: border-box;
 }
 
-.root button {
+.sheet button {
   font: inherit;
   color: inherit;
   border: 0;
@@ -19,35 +35,15 @@
   cursor: pointer;
 }
 
-.root a {
+.sheet a {
   color: inherit;
 }
 
-.root p,
-.root h2,
-.root h4,
-.root h5 {
+.sheet p,
+.sheet h2,
+.sheet h4,
+.sheet h5 {
   margin: 0;
-}
-
-.dim {
-  position: absolute;
-  inset: 0;
-  background: #1a0c04a6;
-}
-
-.sheet {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  top: 44px;
-  background: var(--sgf-bg);
-  border-radius: 20px 20px 0 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  outline: 0;
 }
 
 @media (min-width: 750px) {
@@ -110,7 +106,7 @@
   padding: 0 20px 20px;
 }
 
-.root svg {
+.sheet svg {
   width: 20px;
   height: 20px;
   fill: none;
@@ -683,7 +679,7 @@
   text-decoration: none;
 }
 
-.root :focus-visible {
+.sheet :focus-visible {
   outline: 2px solid var(--sgf-br);
   outline-offset: 2px;
 }

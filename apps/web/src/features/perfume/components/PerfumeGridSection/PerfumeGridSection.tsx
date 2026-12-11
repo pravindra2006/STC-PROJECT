@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { CSSProperties, RefObject } from "react";
+import type { CSSProperties, Ref, RefObject } from "react";
 import { StateBanner } from "@/components/ui/StateFeedback";
 import { StoreLink } from "@/features/storefront";
 import type {
@@ -12,8 +12,8 @@ import styles from "./PerfumeGridSection.module.css";
 
 interface PerfumeGridSectionProps {
   sectionRef: RefObject<HTMLElement | null>;
-  gridRef: RefObject<HTMLDivElement | null>;
-  stripRef: RefObject<HTMLDivElement | null>;
+  gridRef: Ref<HTMLDivElement>;
+  stripRef: Ref<HTMLDivElement>;
   perfumes: readonly PerfumeItem[];
   totalCount: number;
   offer: PerfumeOfferConfig;

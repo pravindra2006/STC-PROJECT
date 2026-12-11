@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" fill="none">
+  <path
+    d="M120 12c3.2 4.6 4.8 8.3 4.8 11.4 0 2.7-2.1 4.8-4.8 4.8s-4.8-2.1-4.8-4.8c0-3.1 1.6-6.8 4.8-11.4Z"
+    fill="#D4A43E"
+  />
+  <path
+    d="M101 26c5.8-.7 11.2 1.6 14.8 6.2-5.6 1.6-11.2-.7-14.8-6.2Zm38 0c-5.8-.7-11.2 1.6-14.8 6.2 5.6 1.6 11.2-.7 14.8-6.2Z"
+    fill="#E8C678"
+  />
+  <rect x="44" y="38.5" width="60" height="1" rx="0.5" fill="#D4A43E" opacity="0.65" />
+  <circle cx="120" cy="39" r="2.5" fill="#D4A43E" />
+  <rect x="136" y="38.5" width="60" height="1" rx="0.5" fill="#D4A43E" opacity="0.65" />
+  <text
+    x="120"
+    y="82"
+    text-anchor="middle"
+    fill="#F5EFE2"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="44"
+    font-weight="600"
+    letter-spacing="13"
+  >
+    STC
+  </text>
+  <text
+    x="120"
+    y="105"
+    text-anchor="middle"
+    fill="#D4A43E"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="9.5"
+    font-weight="600"
+    letter-spacing="3"
+  >
+    OFFER ONLY WHAT IS PURE
+  </text>
+</svg>

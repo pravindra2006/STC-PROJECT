@@ -1,23 +1,45 @@
-import { useEffect, useMemo, useState } from "react";
-import type {
-  StorefrontProductDetail,
-  StorefrontProductSummary,
-  StorefrontVariant,
+import { lazy, Suspense, useMemo, useState, type Ref } from "react";
+import {
+  formatInr,
+  type StorefrontProductDetail,
+  type StorefrontProductSummary,
+  type StorefrontVariant,
 } from "@repo/shared";
+import {
+  ReviewCardsSkeleton,
+  StoreSectionBandSkeleton,
+} from "@/components/ui/StateFeedback";
+import { useScrolledPast } from "@/hooks/useScrolledPast";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useUiStore } from "@/stores/ui.store";
 import { PdpBuyBox } from "../PdpBuyBox/PdpBuyBox";
-import { PdpBuyersSection } from "../PdpBuyersSection/PdpBuyersSection";
-import { PdpCraftDetails } from "../PdpCraftDetails/PdpCraftDetails";
 import { PdpGallery, type PdpGallerySlide } from "../PdpGallery/PdpGallery";
 import { PdpSeeWhyModal } from "../PdpSeeWhyModal/PdpSeeWhyModal";
 import styles from "./ProductDetailView.module.css";
 
+const LazyPdpBuyersSection = lazy(() =>
+  import("../PdpBuyersSection/PdpBuyersSection").then((m) => ({
+    default: m.PdpBuyersSection,
+  })),
+);
+
+const LazyPdpCraftDetails = lazy(() =>
+  import("../PdpCraftDetails/PdpCraftDetails").then((m) => ({
+    default: m.PdpCraftDetails,
+  })),
+);
+
 type ProductDetailViewProps = {
   data: StorefrontProductDetail;
+  secondarySentinelRef?: Ref<HTMLDivElement>;
+  isSecondaryLoading?: boolean;
 };
 
-export function ProductDetailView({ data }: ProductDetailViewProps) {
+export function ProductDetailView({
+  data,
+  secondarySentinelRef,
+  isSecondaryLoading = false,
+}: ProductDetailViewProps) {
   const { product, selectedVariantId: initialVariantId } = data;
   const addToCart = useUiStore((s) => s.addToCart);
   const openCart = useUiStore((s) => s.openCart);
@@ -30,7 +52,7 @@ export function ProductDetailView({ data }: ProductDetailViewProps) {
     defaultVariant?.refillScentName ?? product.name,
   );
   const [seeWhyOpen, setSeeWhyOpen] = useState(false);
-  const [showStickyBar, setShowStickyBar] = useState(false);
+  const showStickyBar = useScrolledPast(420);
   const [activeSlideIndex, setActiveSlideIndex] = useState<number | undefined>(
     undefined,
   );
@@ -72,15 +94,6 @@ export function ProductDetailView({ data }: ProductDetailViewProps) {
     }
     return list;
   }, [product]);
-
-  // Show sticky bar on scroll on mobile
-  useEffect(() => {
-    const onScroll = () => {
-      setShowStickyBar(window.scrollY > 420);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   const handleSelectVariant = (variantId: string) => {
     setSelectedVariantId(variantId);
@@ -191,24 +204,36 @@ export function ProductDetailView({ data }: ProductDetailViewProps) {
           />
         </section>
 
-        <div className={styles.buyersWrap}>
+        <div ref={secondarySentinelRef} className={styles.buyersWrap}>
           <div className={styles.buyersGrid}>
-            <PdpBuyersSection
-              productId={product.id}
-              productSlug={product.slug}
-              categorySlug={product.category?.slug}
-              productName={product.name}
-              rating={product.rating}
-              reviewCount={product.reviewCount}
-              reviews={product.reviews}
-            />
+            {isSecondaryLoading ? (
+              <ReviewCardsSkeleton count={4} />
+            ) : (
+              <Suspense fallback={<ReviewCardsSkeleton count={4} />}>
+                <LazyPdpBuyersSection
+                  productId={product.id}
+                  productSlug={product.slug}
+                  categorySlug={product.category?.slug}
+                  productName={product.name}
+                  rating={product.rating}
+                  reviewCount={product.reviewCount}
+                  reviews={product.reviews}
+                />
+              </Suspense>
+            )}
           </div>
         </div>
 
-        <PdpCraftDetails
-          product={product}
-          onAddCompanion={handleAddCompanion}
-        />
+        {isSecondaryLoading ? (
+          <StoreSectionBandSkeleton cards={3} />
+        ) : (
+          <Suspense fallback={<StoreSectionBandSkeleton cards={3} />}>
+            <LazyPdpCraftDetails
+              product={product}
+              onAddCompanion={handleAddCompanion}
+            />
+          </Suspense>
+        )}
 
         <div className={styles.endSpacer} />
       </main>
@@ -224,12 +249,12 @@ export function ProductDetailView({ data }: ProductDetailViewProps) {
             {selectedVariant ? ` · ${selectedVariant.label}` : ""}
           </b>
           {activeCompareAt && activeCompareAt > activePrice && (
-            <s>₹{activeCompareAt.toLocaleString("en-IN")}</s>
+            <s>{formatInr(activeCompareAt)}</s>
           )}
-          <span>₹{activePrice.toLocaleString("en-IN")}</span>
+          <span>{formatInr(activePrice)}</span>
         </div>
         <button type="button" onClick={handleAddSelected}>
-          Add to cart · ₹{activePrice.toLocaleString("en-IN")}
+          Add to cart · {formatInr(activePrice)}
         </button>
       </div>
 

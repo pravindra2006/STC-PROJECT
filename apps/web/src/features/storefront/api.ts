@@ -3,43 +3,63 @@ import {
   type CreateStorefrontReviewResponse,
   STOREFRONT_REVIEW_LIMITS,
   type StorefrontCategoryCatalog,
+  type StorefrontCategorySecondary,
   type StorefrontCollectionsDirectory,
   type StorefrontHome,
+  type StorefrontHomeSectionsResponse,
   type StorefrontOfferDetail,
   type StorefrontProductDetail,
+  type StorefrontProductSecondary,
   type StorefrontReviewUploadResult,
   type StorefrontSearch,
   type StorefrontShell,
   createStorefrontReviewResponseSchema,
   storefrontCategoryCatalogSchema,
+  storefrontCategorySecondarySchema,
   storefrontCollectionsDirectorySchema,
   storefrontHomeSchema,
   storefrontOfferDetailSchema,
   storefrontProductDetailSchema,
+  storefrontProductSecondarySchema,
   storefrontReviewUploadResultSchema,
   storefrontSearchSchema,
   storefrontShellSchema,
 } from "@repo/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api/client";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { api, fetchBatchedHomeSection } from "@/lib/api";
 import { ApiError } from "@/lib/api/errors";
 
 export const storefrontKeys = {
   all: ["storefront"] as const,
   shell: () => [...storefrontKeys.all, "shell"] as const,
-  home: () => [...storefrontKeys.all, "home"] as const,
+  home: (band: "above" | "all" = "all") => [...storefrontKeys.all, "home", band] as const,
+  homeSection: (sectionKey: string) =>
+    [...storefrontKeys.all, "homeSection", sectionKey] as const,
   collections: (page: number, limit?: number) =>
     [...storefrontKeys.all, "collections", page, limit ?? "default"] as const,
-  category: (slug: string) => [...storefrontKeys.all, "category", slug] as const,
+  collectionsInfinite: (limit: number) =>
+    [...storefrontKeys.all, "collections-infinite", limit] as const,
+  category: (slug: string, part: "core" | "all" = "all") =>
+    [...storefrontKeys.all, "category", slug, part] as const,
+  categorySecondary: (slug: string) =>
+    [...storefrontKeys.all, "category-secondary", slug] as const,
   offer: (slug: string) => [...storefrontKeys.all, "offer", slug] as const,
-  product: (slug: string, variant?: string) =>
-    [...storefrontKeys.all, "product", slug, variant ?? "default"] as const,
+  product: (slug: string, variant?: string, part: "core" | "all" = "all") =>
+    [...storefrontKeys.all, "product", slug, variant ?? "default", part] as const,
+  productSecondary: (slug: string) =>
+    [...storefrontKeys.all, "product-secondary", slug] as const,
   search: (query: string) => [...storefrontKeys.all, "search", query] as const,
 };
 
-export function useStorefrontShell() {
+export function useStorefrontShell(options: { enabled?: boolean } = {}) {
   return useQuery<StorefrontShell>({
     queryKey: storefrontKeys.shell(),
+    enabled: options.enabled ?? true,
     queryFn: () =>
       api.get("/storefront/shell", {
         schema: storefrontShellSchema,
@@ -48,13 +68,28 @@ export function useStorefrontShell() {
   });
 }
 
-export function useStorefrontHome() {
+export function useStorefrontHome(options: { band?: "above" | "all" } = {}) {
+  const band = options.band ?? "all";
   return useQuery<StorefrontHome>({
-    queryKey: storefrontKeys.home(),
+    queryKey: storefrontKeys.home(band),
     queryFn: () =>
       api.get("/storefront/home", {
+        query: band === "above" ? { band: "above" } : undefined,
         schema: storefrontHomeSchema,
       }),
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
+/**
+ * Loads a single below-the-fold home section via `fetchBatchedHomeSection`, compacting
+ * simultaneous viewport-adjacent mounts into a single `/storefront/home/sections?keys=...` call.
+ */
+export function useStorefrontHomeSection(sectionKey: string, enabled = true) {
+  return useQuery<StorefrontHomeSectionsResponse>({
+    queryKey: storefrontKeys.homeSection(sectionKey),
+    enabled: Boolean(sectionKey) && enabled,
+    queryFn: () => fetchBatchedHomeSection(sectionKey),
     staleTime: 1000 * 60 * 2,
   });
 }
@@ -71,12 +106,54 @@ export function useStorefrontCollections(page = 1, limit?: number) {
   });
 }
 
+export function useInfiniteStorefrontCollections(limit = 12) {
+  return useInfiniteQuery<StorefrontCollectionsDirectory>({
+    queryKey: storefrontKeys.collectionsInfinite(limit),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      api.get("/storefront/collections", {
+        query: { page: typeof pageParam === "number" ? pageParam : 1, limit },
+        schema: storefrontCollectionsDirectorySchema,
+      }),
+    getNextPageParam: (lastPage) =>
+      lastPage.pagination.page < lastPage.pagination.totalPages
+        ? lastPage.pagination.page + 1
+        : undefined,
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
 export function useStorefrontCategory(slug: string, enabled = true) {
   return useQuery<StorefrontCategoryCatalog>({
-    queryKey: storefrontKeys.category(slug),
+    queryKey: storefrontKeys.category(slug, "all"),
     queryFn: () =>
       api.get(`/storefront/categories/${encodeURIComponent(slug)}`, {
         schema: storefrontCategoryCatalogSchema,
+      }),
+    enabled: Boolean(slug) && enabled,
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
+export function useStorefrontCategoryCore(slug: string, enabled = true) {
+  return useQuery<StorefrontCategoryCatalog>({
+    queryKey: storefrontKeys.category(slug, "core"),
+    queryFn: () =>
+      api.get(`/storefront/categories/${encodeURIComponent(slug)}`, {
+        query: { part: "core" },
+        schema: storefrontCategoryCatalogSchema,
+      }),
+    enabled: Boolean(slug) && enabled,
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
+export function useStorefrontCategorySecondary(slug: string, enabled = true) {
+  return useQuery<StorefrontCategorySecondary>({
+    queryKey: storefrontKeys.categorySecondary(slug),
+    queryFn: () =>
+      api.get(`/storefront/categories/${encodeURIComponent(slug)}/secondary`, {
+        schema: storefrontCategorySecondarySchema,
       }),
     enabled: Boolean(slug) && enabled,
     staleTime: 1000 * 60 * 2,
@@ -101,11 +178,40 @@ export function useStorefrontProduct(
   enabled = true,
 ) {
   return useQuery<StorefrontProductDetail>({
-    queryKey: storefrontKeys.product(slug, variant),
+    queryKey: storefrontKeys.product(slug, variant, "all"),
     queryFn: () =>
       api.get(`/storefront/products/${encodeURIComponent(slug)}`, {
         query: variant ? { variant } : undefined,
         schema: storefrontProductDetailSchema,
+      }),
+    enabled: Boolean(slug) && enabled,
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
+export function useStorefrontProductCore(
+  slug: string,
+  variant?: string,
+  enabled = true,
+) {
+  return useQuery<StorefrontProductDetail>({
+    queryKey: storefrontKeys.product(slug, variant, "core"),
+    queryFn: () =>
+      api.get(`/storefront/products/${encodeURIComponent(slug)}`, {
+        query: variant ? { variant, part: "core" } : { part: "core" },
+        schema: storefrontProductDetailSchema,
+      }),
+    enabled: Boolean(slug) && enabled,
+    staleTime: 1000 * 60 * 2,
+  });
+}
+
+export function useStorefrontProductSecondary(slug: string, enabled = true) {
+  return useQuery<StorefrontProductSecondary>({
+    queryKey: storefrontKeys.productSecondary(slug),
+    queryFn: () =>
+      api.get(`/storefront/products/${encodeURIComponent(slug)}/secondary`, {
+        schema: storefrontProductSecondarySchema,
       }),
     enabled: Boolean(slug) && enabled,
     staleTime: 1000 * 60 * 2,

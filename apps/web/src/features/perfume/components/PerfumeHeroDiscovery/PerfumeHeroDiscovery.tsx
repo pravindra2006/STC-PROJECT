@@ -36,19 +36,21 @@ export function PerfumeHeroDiscovery({
     >
       <section className={styles.hero} aria-labelledby="pv5-hero-h">
         <h1 className={styles.vh} id="pv5-hero-h">
-          Sadhna.co alcohol-free body perfumes
+          STC alcohol-free body perfumes
         </h1>
         <p className={styles.vh}>{perfumes.length} scents, 30 ml. IFRA compliant.</p>
-        <img
-          className={styles.heroImg}
-          src={hero.bannerUrl}
-          alt={hero.bannerAlt}
-          width={2688}
-          height={1152}
-          loading="eager"
-          fetchPriority="high"
-          decoding="async"
-        />
+        {hero.bannerUrl ? (
+          <img
+            className={styles.heroImg}
+            src={hero.bannerUrl}
+            alt={hero.bannerAlt}
+            width={2688}
+            height={1152}
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+          />
+        ) : null}
       </section>
 
       <section className={styles.disc} aria-labelledby="pv5-disc-h">

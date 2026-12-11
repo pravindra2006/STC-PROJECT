@@ -7,6 +7,7 @@ import {
 } from "@repo/shared";
 import { Hono } from "hono";
 import { z } from "zod";
+import { CACHE_NAMESPACES } from "../../lib/cache-namespaces.ts";
 import { ok, validate } from "../../lib/http.ts";
 import type { AppEnv } from "../../types.ts";
 import {
@@ -37,7 +38,7 @@ export const adminOffersRoutes = new Hono<AppEnv>()
   .post("/offers", validate("json", upsertOfferSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createOffer(c.var.services.db, input);
-    await c.var.services.cache.invalidate("offers", "catalog", "categories", "pages");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.OFFER);
     return ok(c, created, 201);
   })
   .put(
@@ -48,7 +49,7 @@ export const adminOffersRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const updated = await updateOffer(c.var.services.db, id, input);
-      await c.var.services.cache.invalidate("offers", "catalog", "categories", "pages");
+      await c.var.services.cache.invalidate(...CACHE_NAMESPACES.OFFER);
       return ok(c, updated);
     },
   )
@@ -60,13 +61,13 @@ export const adminOffersRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const { isActive } = c.req.valid("json");
       const updated = await patchOfferQuick(c.var.services.db, id, isActive);
-      await c.var.services.cache.invalidate("offers", "catalog", "categories", "pages");
+      await c.var.services.cache.invalidate(...CACHE_NAMESPACES.OFFER);
       return ok(c, updated);
     },
   )
   .delete("/offers/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deleteOffer(c.var.services.db, id);
-    await c.var.services.cache.invalidate("offers", "catalog", "categories", "pages");
+    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.OFFER);
     return ok(c, result);
   });

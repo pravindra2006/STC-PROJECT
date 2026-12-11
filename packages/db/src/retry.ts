@@ -65,7 +65,8 @@ export async function withRetry<T>(
       return await fn();
     } catch (err) {
       if (attempt >= maxAttempts || !isRetryable(err, operation)) throw err;
-      const backoff = baseDelayMs * 2 ** (attempt - 1) + Math.random() * baseDelayMs;
+      const slotOffset = (operation.length * 17 + attempt * 13) % Math.max(1, baseDelayMs);
+      const backoff = baseDelayMs * 2 ** (attempt - 1) + slotOffset;
       await new Promise((r) => setTimeout(r, Math.min(backoff, maxDelayMs)));
     }
   }

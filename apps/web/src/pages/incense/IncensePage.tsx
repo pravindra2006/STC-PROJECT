@@ -5,9 +5,9 @@ export default function IncensePage() {
   return (
     <>
       <Seo
-        title="Bambooless Incense Sticks – Low Smoke & Eco-Friendly – Sadhna.co™"
+        title="Bambooless Incense Sticks – Low Smoke & Eco-Friendly – STC™"
         exactTitle
-        description="Handcrafted bambooless incense sticks with zero bamboo core, low smoke, and 40+ minutes burn time across 12 traditional Indian scents from Sadhna.co."
+        description="Handcrafted bambooless incense sticks with zero bamboo core, low smoke, and 40+ minutes burn time across 12 traditional Indian scents from STC."
       />
       <IncenseCatalogView />
     </>

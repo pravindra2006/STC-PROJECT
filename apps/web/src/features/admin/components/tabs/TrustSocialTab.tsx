@@ -236,7 +236,7 @@ export function TrustSocialTab({ showAlert, showConfirm }: AdminTabFeedbackProps
       />
 
       <AdminSectionGuide
-        title="Where Trust Facts appear across Sadhna"
+        title="Where Trust Facts appear across STC"
         summary="Trust Facts reuse one clean model for Homepage Craft Pillars, Website Footer promises, Cart Drawer reassurance badges, and 'See Why' policy rows."
         steps={[
           "Pick a clear Placement from the dropdown to see exactly where on the storefront the badge renders.",
@@ -615,7 +615,7 @@ export function TrustSocialTab({ showAlert, showConfirm }: AdminTabFeedbackProps
                 className={s.input}
                 value={socLabel}
                 onChange={(e) => setSocLabel(e.target.value)}
-                placeholder="@sadhnaco"
+                placeholder="@stc.store"
                 required
               />
             </div>

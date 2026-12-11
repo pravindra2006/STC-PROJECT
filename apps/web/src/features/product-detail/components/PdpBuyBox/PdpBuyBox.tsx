@@ -1,47 +1,13 @@
 import { useMemo } from "react";
-import { APP_TIMEZONE, type StorefrontProductDetail, type StorefrontVariant } from "@repo/shared";
+import {
+  getDeliveryEstimate,
+  type StorefrontProductDetail,
+  type StorefrontVariant,
+} from "@repo/shared";
 import { StoreIcon } from "@/components/icons/StoreIcon";
 import { StoreLink } from "@/features/storefront";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import styles from "./PdpBuyBox.module.css";
-
-function getDeliveryEstimate(minDays: number, maxDays: number) {
-  const now = new Date();
-  const addDays = (days: number) => {
-    const d = new Date(now.getTime() + days * 86_400_000);
-    const weekday = new Intl.DateTimeFormat("en-US", {
-      weekday: "short",
-      timeZone: APP_TIMEZONE,
-    }).format(d);
-    return weekday === "Sun" ? new Date(d.getTime() + 86_400_000) : d;
-  };
-  const fmt = (d: Date, withMonth: boolean) =>
-    new Intl.DateTimeFormat("en-IN", {
-      weekday: "short",
-      day: "numeric",
-      ...(withMonth ? { month: "short" } : {}),
-      timeZone: APP_TIMEZONE,
-    }).format(d);
-
-  const a = addDays(Math.max(1, minDays));
-  const b = addDays(Math.max(minDays, maxDays));
-  const monthA = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    timeZone: APP_TIMEZONE,
-  }).format(a);
-  const monthB = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    timeZone: APP_TIMEZONE,
-  }).format(b);
-
-  return {
-    today: fmt(now, true),
-    window:
-      a.getDate() === b.getDate()
-        ? fmt(b, true)
-        : `${fmt(a, monthA !== monthB)} – ${fmt(b, true)}`,
-  };
-}
 
 type PdpBuyBoxProps = {
   product: StorefrontProductDetail["product"];

@@ -1,5 +1,6 @@
 import clsx from "clsx";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment } from "react";
+import { useInView } from "react-intersection-observer";
 import base from "../../styles/landingPrimitives.module.css";
 import styles from "./ScentRibbon.module.css";
 
@@ -17,27 +18,16 @@ function ScentList({ scents }: { scents: readonly string[] }) {
 }
 
 export function ScentRibbon({ scents = [] }: { scents?: readonly string[] }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(true);
-
-  useEffect(() => {
-    const el = rootRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) setInView(entry.isIntersecting);
-      },
-      { threshold: 0 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+  const { ref, inView } = useInView({
+    threshold: 0,
+    initialInView: true,
+    fallbackInView: true,
+  });
 
   if (scents.length === 0) return null;
 
   return (
-    <div ref={rootRef} className={clsx(base.sdl, styles.ribbon)}>
+    <div ref={ref} className={clsx(base.sdl, styles.ribbon)}>
       <p className={clsx(styles.track, !inView && styles.paused)}>
         <ScentList scents={scents} />
         <span className={styles.dup} aria-hidden="true">

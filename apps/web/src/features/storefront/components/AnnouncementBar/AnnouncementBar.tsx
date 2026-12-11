@@ -22,12 +22,14 @@ export function AnnouncementBar({
   autoPlay = true,
   previewMode = false,
 }: AnnouncementBarProps) {
-  const { data: shell } = useStorefrontShell();
+  const { data: shell } = useStorefrontShell({
+    enabled: slides === undefined && !previewMode,
+  });
   const dbSlides: AnnouncementSlideItem[] = (shell?.announcements ?? []).map(
     (a) => ({
-      id: a.id,
       text: a.text,
-      href: a.linkHref ?? undefined,
+      linkLabel: a.linkLabel,
+      linkHref: a.linkHref,
     }),
   );
   const effectiveSlides =
@@ -36,7 +38,7 @@ export function AnnouncementBar({
   const [paused, setPaused] = useState(false);
 
   const count = effectiveSlides.length;
-  const activeSlide = effectiveSlides[index % count] ?? effectiveSlides[0];
+  const activeSlide = count > 0 ? effectiveSlides[index % count] ?? effectiveSlides[0] : undefined;
 
   useEffect(() => {
     if (!autoPlay || paused || count <= 1) return;
@@ -58,6 +60,10 @@ export function AnnouncementBar({
   const handleNext = () => {
     setIndex((prev) => (prev + 1) % count);
   };
+
+  if (count === 0 && !previewMode) {
+    return null;
+  }
 
   return (
     <div

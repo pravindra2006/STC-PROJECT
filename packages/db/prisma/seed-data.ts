@@ -1,4 +1,4 @@
-// Auto-generated standalone seed dataset for Sadhna storefront catalog and CMS.
+// Auto-generated standalone seed dataset for STC storefront catalog and CMS.
 export const STOREFRONT_SEED_DATA = {
   "collections": {
     "items": [
@@ -7,7 +7,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "All Product Collection",
         "href": "/collections/all-product-collection",
         "image": "/assets/collections/sandalwood-refill-pack-1961384.png",
-        "alt": "Sandalwood Refill Pack - Sadhna.co™",
+        "alt": "Sandalwood Refill Pack - STC™",
         "width": 960,
         "height": 1200
       },
@@ -16,7 +16,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "All Products",
         "href": "/collections",
         "image": "/assets/collections/sthir-body-perfume-30-ml-4021083.jpg",
-        "alt": "Sthir Body Perfume | 30 ml - Sadhna.co™",
+        "alt": "Sthir Body Perfume | 30 ml - STC™",
         "width": 960,
         "height": 1200
       },
@@ -25,7 +25,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Attar Spray",
         "href": "/collections/attar-spray",
         "image": "/assets/collections/chandan-cathana-7612101.png",
-        "alt": "Chandan (चंदन) - Sadhna.co™",
+        "alt": "Chandan (चंदन) - STC™",
         "width": 960,
         "height": 1200
       },
@@ -34,7 +34,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Bambooless Incense Sticks",
         "href": "/collections/incense-sticks",
         "image": "/assets/collections/bestseller-combo-refill-pack-5041082.png",
-        "alt": "Bestseller Combo (Refill Pack) - Sadhna.co™",
+        "alt": "Bestseller Combo (Refill Pack) - STC™",
         "width": 1080,
         "height": 1350
       },
@@ -43,7 +43,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Bestseller",
         "href": "/collections/bestseller",
         "image": "/assets/collections/samriddh-body-perfume-30-ml-8752556.jpg",
-        "alt": "Samriddh Body Perfume | 30 ml - Sadhna.co™",
+        "alt": "Samriddh Body Perfume | 30 ml - STC™",
         "width": 960,
         "height": 1200
       },
@@ -52,7 +52,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Bestseller Combo",
         "href": "/collections/bestseller-combo",
         "image": "/assets/collections/devi-refill-pack-7157520.png",
-        "alt": "Devi Refill Pack - Sadhna.co™",
+        "alt": "Devi Refill Pack - STC™",
         "width": 960,
         "height": 1200
       },
@@ -61,7 +61,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Bhairav Collection",
         "href": "/collections/bhairav-collection",
         "image": "/assets/collections/bhairav-refill-pack-9977109.png",
-        "alt": "Bhairav Refill Pack - Sadhna.co™",
+        "alt": "Bhairav Refill Pack - STC™",
         "width": 960,
         "height": 1200
       },
@@ -70,7 +70,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Bhairav Sadhna",
         "href": "/collections/bhairav-sadhna",
         "image": "/assets/collections/bhairav-refill-pack-9977109.png",
-        "alt": "Bhairav Refill Pack - Sadhna.co™",
+        "alt": "Bhairav Refill Pack - STC™",
         "width": 960,
         "height": 1200
       },
@@ -79,7 +79,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Body Perfume",
         "href": "/collections/body-perfume",
         "image": "/assets/collections/samriddh-body-perfume-30-ml-8752556.jpg",
-        "alt": "Samriddh Body Perfume | 30 ml - Sadhna.co™",
+        "alt": "Samriddh Body Perfume | 30 ml - STC™",
         "width": 960,
         "height": 1200
       },
@@ -88,7 +88,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Bundle Product",
         "href": "/collections/bundle-product",
         "image": "/assets/collections/sandalwood-havan-cup-1077202.png",
-        "alt": "Sandalwood Havan Cup - Sadhna.co™",
+        "alt": "Sandalwood Havan Cup - STC™",
         "width": 960,
         "height": 1200
       },
@@ -97,7 +97,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Buy 2 Get 10% OFF",
         "href": "/collections/buy-2-get-10-off",
         "image": "/assets/collections/sandalwood-havan-cup-1077202.png",
-        "alt": "Sandalwood Havan Cup - Sadhna.co™",
+        "alt": "Sandalwood Havan Cup - STC™",
         "width": 960,
         "height": 1200
       },
@@ -106,7 +106,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "buy 3 get 15% OFF",
         "href": "/collections/buy-3-get-15-off",
         "image": "/assets/collections/sandalwood-havan-cup-1077202.png",
-        "alt": "Sandalwood Havan Cup - Sadhna.co™",
+        "alt": "Sandalwood Havan Cup - STC™",
         "width": 960,
         "height": 1200
       },
@@ -115,7 +115,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Chandan Collection",
         "href": "/collections/chandan-collection",
         "image": "/assets/collections/sandalwood-refill-pack-1961384.png",
-        "alt": "Sandalwood Refill Pack - Sadhna.co™",
+        "alt": "Sandalwood Refill Pack - STC™",
         "width": 960,
         "height": 1200
       },
@@ -131,7 +131,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Charcoal Free Dhoop Cones",
         "href": "/collections/charcoal-free-dhoop-cones",
         "image": "/assets/collections/sandalwood-cathana-9608613.png",
-        "alt": "Sandalwood (चंदन) - Sadhna.co™",
+        "alt": "Sandalwood (चंदन) - STC™",
         "width": 960,
         "height": 1200
       },
@@ -140,7 +140,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Collection",
         "href": "/collections/collection",
         "image": "/assets/collections/samriddh-body-perfume-30-ml-8752556.jpg",
-        "alt": "Samriddh Body Perfume | 30 ml - Sadhna.co™",
+        "alt": "Samriddh Body Perfume | 30 ml - STC™",
         "width": 960,
         "height": 1200
       },
@@ -149,7 +149,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Combo",
         "href": "/collections/combos",
         "image": "/assets/collections/3-in-1-havan-cup-combo-nagchampa-trial-pack-free-5757374.jpg",
-        "alt": "3-in-1 Havan Cup Combo + Nagchampa Trial Pack Free - Sadhna.co™",
+        "alt": "3-in-1 Havan Cup Combo + Nagchampa Trial Pack Free - STC™",
         "width": 967,
         "height": 1200
       },
@@ -158,7 +158,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Combos",
         "href": "/collections/combos",
         "image": "/assets/collections/3-in-1-havan-cup-combo-nagchampa-trial-pack-free-5757374.jpg",
-        "alt": "3-in-1 Havan Cup Combo + Nagchampa Trial Pack Free - Sadhna.co™",
+        "alt": "3-in-1 Havan Cup Combo + Nagchampa Trial Pack Free - STC™",
         "width": 967,
         "height": 1200
       },
@@ -174,7 +174,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Devi Collection",
         "href": "/collections/devi-collection",
         "image": "/assets/collections/devi-refill-pack-7157520.png",
-        "alt": "Devi Refill Pack - Sadhna.co™",
+        "alt": "Devi Refill Pack - STC™",
         "width": 960,
         "height": 1200
       },
@@ -183,7 +183,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Dhoop Sticks",
         "href": "/collections/dhoop-sticks",
         "image": "/assets/collections/devi-refill-pack-7157520.png",
-        "alt": "Devi Refill Pack - Sadhna.co™",
+        "alt": "Devi Refill Pack - STC™",
         "width": 960,
         "height": 1200
       },
@@ -192,7 +192,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Dhoop Sticks & Cones",
         "href": "/collections/dhoop-collection",
         "image": "/assets/collections/sandalwood-refill-pack-1961384.png",
-        "alt": "Sandalwood Refill Pack - Sadhna.co™",
+        "alt": "Sandalwood Refill Pack - STC™",
         "width": 960,
         "height": 1200
       },
@@ -201,7 +201,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Diety Sadhna",
         "href": "/collections/diety-sadhna-choose-your-diety",
         "image": "/assets/collections/sandalwood-refill-pack-1961384.png",
-        "alt": "Sandalwood Refill Pack - Sadhna.co™",
+        "alt": "Sandalwood Refill Pack - STC™",
         "width": 960,
         "height": 1200
       },
@@ -210,7 +210,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Earthy",
         "href": "/collections/earthy",
         "image": "/assets/collections/earthy-combo-797274.jpg",
-        "alt": "Earthy Combo - Sadhna.co",
+        "alt": "Earthy Combo - STC",
         "width": 1500,
         "height": 1874
       },
@@ -219,7 +219,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Floral",
         "href": "/collections/floral",
         "image": "/assets/collections/floral-combo-125005.jpg",
-        "alt": "Floral Combo - Sadhna.co",
+        "alt": "Floral Combo - STC",
         "width": 1500,
         "height": 1875
       },
@@ -228,7 +228,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Fruity",
         "href": "/collections/fruity",
         "image": "/assets/collections/fruity-combo-268894.jpg",
-        "alt": "Fruity Combo - Sadhna.co",
+        "alt": "Fruity Combo - STC",
         "width": 1500,
         "height": 1874
       },
@@ -237,7 +237,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Ganesha Sadhna",
         "href": "/collections/ganesha-sadhna",
         "image": "/assets/collections/sandalwood-refill-pack-1961384.png",
-        "alt": "Sandalwood Refill Pack - Sadhna.co™",
+        "alt": "Sandalwood Refill Pack - STC™",
         "width": 960,
         "height": 1200
       },
@@ -246,7 +246,7 @@ export const STOREFRONT_SEED_DATA = {
         "title": "Gift Boxes",
         "href": "/collections/gift-boxes",
         "image": "/assets/collections/shri-ram-uphaar-ram-gift-collection-luxury-pooja-gift-box-4389234.jpg",
-        "alt": "Shri Ram Uphaar - Ram Gift Collection | Luxury Pooja Gift Box - Sadhna.co™",
+        "alt": "Shri Ram Uphaar - Ram Gift Collection | Luxury Pooja Gift Box - STC™",
         "width": 967,
         "height": 1200
       }
@@ -296,15 +296,15 @@ export const STOREFRONT_SEED_DATA = {
         "links": [
           {
             "label": "About",
-            "href": "https://sadhna.co/pages/about-us"
+            "href": "https://stc.store/pages/about-us"
           },
           {
             "label": "Equal Opportunity Policy",
-            "href": "https://sadhna.co/pages/equal-opportunity-policy"
+            "href": "https://stc.store/pages/equal-opportunity-policy"
           },
           {
             "label": "Blogs",
-            "href": "https://sadhna.co/blogs/hindu-rituals"
+            "href": "https://stc.store/blogs/hindu-rituals"
           }
         ]
       },
@@ -314,31 +314,31 @@ export const STOREFRONT_SEED_DATA = {
         "links": [
           {
             "label": "My Account",
-            "href": "https://sadhna.co/account"
+            "href": "https://stc.store/account"
           },
           {
             "label": "Return & Refund Policy",
-            "href": "https://sadhna.co/policies/refund-policy"
+            "href": "https://stc.store/policies/refund-policy"
           },
           {
             "label": "Shipping Policy",
-            "href": "https://sadhna.co/policies/shipping-policy"
+            "href": "https://stc.store/policies/shipping-policy"
           },
           {
             "label": "Terms & Conditions",
-            "href": "https://sadhna.co/policies/terms-of-service"
+            "href": "https://stc.store/policies/terms-of-service"
           },
           {
             "label": "Privacy Policy",
-            "href": "https://sadhna.co/policies/privacy-policy"
+            "href": "https://stc.store/policies/privacy-policy"
           },
           {
             "label": "Contact Us",
-            "href": "https://sadhna.co/pages/contact"
+            "href": "https://stc.store/pages/contact"
           },
           {
             "label": "Grievance Redressal",
-            "href": "https://sadhna.co/pages/grievance-redressal"
+            "href": "https://stc.store/pages/grievance-redressal"
           }
         ]
       }
@@ -1806,49 +1806,49 @@ export const STOREFRONT_SEED_DATA = {
         "links": [
           {
             "label": "Return & refund",
-            "href": "https://sadhna.co/policies/refund-policy"
+            "href": "https://stc.store/policies/refund-policy"
           },
           {
             "label": "Shipping",
-            "href": "https://sadhna.co/policies/shipping-policy"
+            "href": "https://stc.store/policies/shipping-policy"
           },
           {
             "label": "Terms",
-            "href": "https://sadhna.co/policies/terms-of-service"
+            "href": "https://stc.store/policies/terms-of-service"
           },
           {
             "label": "Privacy",
-            "href": "https://sadhna.co/policies/privacy-policy"
+            "href": "https://stc.store/policies/privacy-policy"
           },
           {
             "label": "Grievance redressal",
-            "href": "https://sadhna.co/pages/grievance-redressal"
+            "href": "https://stc.store/pages/grievance-redressal"
           },
           {
             "label": "Equal opportunity policy",
-            "href": "https://sadhna.co/pages/equal-opportunity-policy"
+            "href": "https://stc.store/pages/equal-opportunity-policy"
           }
         ]
       },
       {
         "id": "about",
-        "title": "About Sadhna.co",
+        "title": "About STC",
         "links": [
           {
             "label": "About us",
-            "href": "https://sadhna.co/pages/about-us"
+            "href": "https://stc.store/pages/about-us"
           },
           {
             "label": "Blog",
-            "href": "https://sadhna.co/blogs/hindu-rituals"
+            "href": "https://stc.store/blogs/hindu-rituals"
           },
           {
             "label": "Contact",
-            "href": "https://sadhna.co/pages/contact"
+            "href": "https://stc.store/pages/contact"
           },
           {
             "label": "My account",
-            "href": "https://sadhna.co/account"
+            "href": "https://stc.store/account"
           },
           {
             "label": "Wholesale / Bulk / B2B",
@@ -1860,22 +1860,22 @@ export const STOREFRONT_SEED_DATA = {
     "socialLinks": [
       {
         "name": "Instagram",
-        "href": "https://www.instagram.com/sadhna.co/",
+        "href": "https://www.instagram.com/stc.store/",
         "icon": "instagram"
       },
       {
         "name": "Facebook",
-        "href": "https://www.facebook.com/p/Sadhnaco-61554298970432/",
+        "href": "https://www.facebook.com/stc.store/",
         "icon": "facebook"
       },
       {
         "name": "YouTube",
-        "href": "https://www.youtube.com/@sadhna_co",
+        "href": "https://www.youtube.com/@stc_store",
         "icon": "youtube"
       },
       {
         "name": "LinkedIn",
-        "href": "https://in.linkedin.com/company/sadhna-co",
+        "href": "https://in.linkedin.com/company/stc-store",
         "icon": "linkedin"
       },
       {
@@ -2810,196 +2810,196 @@ export const STOREFRONT_SEED_DATA = {
     "marqueeItems": [
       "Free shipping when you pay online",
       "Cash on delivery ₹50 extra",
-      "Watch out for fake websites. Our only website is Sadhna.co"
+      "Watch out for fake websites. Our only website is stc.store"
     ],
     "reorderPhotos": [
       {
         "image": "/assets/incense/sgc-u479.webp",
-        "alt": "Usha with a Sadhna pack",
+        "alt": "Usha with an STC pack",
         "author": "Usha",
         "quote": "“again loved the packaging”"
       },
       {
         "image": "/assets/incense/sgc-u356.webp",
-        "alt": "Shilpesh with a Sadhna pack",
+        "alt": "Shilpesh with an STC pack",
         "author": "Shilpesh",
         "quote": "“Very nice fragrance”"
       },
       {
         "image": "/assets/incense/sgc-u154.webp",
-        "alt": "Shruti with a Sadhna pack",
+        "alt": "Shruti with an STC pack",
         "author": "Shruti",
         "quote": "“nice products”"
       },
       {
         "image": "/assets/incense/sgc-u386.webp",
-        "alt": "Aman with a Sadhna pack",
+        "alt": "Aman with an STC pack",
         "author": "Aman",
         "quote": "“very nice and subtle”"
       },
       {
         "image": "/assets/incense/sgc-u400.webp",
-        "alt": "Aarathi with a Sadhna pack",
+        "alt": "Aarathi with an STC pack",
         "author": "Aarathi",
         "quote": "“I feel the same energy of love”"
       },
       {
         "image": "/assets/incense/sgc-u408.webp",
-        "alt": "Sajish with a Sadhna pack",
+        "alt": "Sajish with an STC pack",
         "author": "Sajish",
         "quote": "“Great product”"
       },
       {
         "image": "/assets/incense/sgc-u499.webp",
-        "alt": "Mohanavamsi with a Sadhna pack",
+        "alt": "Mohanavamsi with an STC pack",
         "author": "MohanaVamsi",
         "quote": "“Home feels like a temple.”"
       },
       {
         "image": "/assets/incense/sgc-u282.webp",
-        "alt": "Navneet with a Sadhna pack",
+        "alt": "Navneet with an STC pack",
         "author": "Navneet",
         "quote": "“brilliant packaging. Loved it”"
       },
       {
         "image": "/assets/incense/sgc-u175.webp",
-        "alt": "Anjali with a Sadhna pack",
+        "alt": "Anjali with an STC pack",
         "author": "Anjali",
         "quote": "“I love the fragrance.”"
       },
       {
         "image": "/assets/incense/sgc-u488.webp",
-        "alt": "Medha with a Sadhna pack",
+        "alt": "Medha with an STC pack",
         "author": "Medha",
         "quote": "“Best quality”"
       },
       {
         "image": "/assets/incense/sgc-u470.webp",
-        "alt": "Harsh with a Sadhna pack",
+        "alt": "Harsh with an STC pack",
         "author": "Harsh"
       },
       {
         "image": "/assets/incense/sgc-u84.webp",
-        "alt": "Deepmala with a Sadhna pack",
+        "alt": "Deepmala with an STC pack",
         "author": "Deepmala",
         "quote": "“smells really good”"
       },
       {
         "image": "/assets/incense/sgc-u340.webp",
-        "alt": "Kajal with a Sadhna pack",
+        "alt": "Kajal with an STC pack",
         "author": "Kajal",
         "quote": "“the fragrance is pleasent”"
       },
       {
         "image": "/assets/incense/sgc-u101.webp",
-        "alt": "Satbir with a Sadhna pack",
+        "alt": "Satbir with an STC pack",
         "author": "Satbir"
       },
       {
         "image": "/assets/incense/sgc-u114.webp",
-        "alt": "Neha with a Sadhna pack",
+        "alt": "Neha with an STC pack",
         "author": "Neha"
       },
       {
         "image": "/assets/incense/sgc-u402.webp",
-        "alt": "Brihaspati with a Sadhna pack",
+        "alt": "Brihaspati with an STC pack",
         "author": "Brihaspati",
         "quote": "“my family is pretty happy”"
       },
       {
         "image": "/assets/incense/sgc-u387.webp",
-        "alt": "Falguni with a Sadhna pack",
+        "alt": "Falguni with an STC pack",
         "author": "Falguni"
       },
       {
         "image": "/assets/incense/sgc-u484.webp",
-        "alt": "Amietabh with a Sadhna pack",
+        "alt": "Amietabh with an STC pack",
         "author": "Amietabh"
       },
       {
         "image": "/assets/incense/sgc-u98.webp",
-        "alt": "Smriti with a Sadhna pack",
+        "alt": "Smriti with an STC pack",
         "author": "Smriti",
         "quote": "“I liked the oud fragrance”"
       },
       {
         "image": "/assets/incense/sgc-u437.webp",
-        "alt": "Shridhar with a Sadhna pack",
+        "alt": "Shridhar with an STC pack",
         "author": "Shridhar"
       },
       {
         "image": "/assets/incense/sgc-u357.webp",
-        "alt": "Erukulla with a Sadhna pack",
+        "alt": "Erukulla with an STC pack",
         "author": "Erukulla"
       },
       {
         "image": "/assets/incense/sgc-u303.webp",
-        "alt": "Amit with a Sadhna pack",
+        "alt": "Amit with an STC pack",
         "author": "Amit"
       },
       {
         "image": "/assets/incense/sgc-u121.webp",
-        "alt": "Kangana with a Sadhna pack",
+        "alt": "Kangana with an STC pack",
         "author": "Kangana",
         "quote": "“Loved the purity it brings”"
       },
       {
         "image": "/assets/incense/sgc-u213.webp",
-        "alt": "Rohini with a Sadhna pack",
+        "alt": "Rohini with an STC pack",
         "author": "Rohini"
       },
       {
         "image": "/assets/incense/sgc-u412.webp",
-        "alt": "Puneet with a Sadhna pack",
+        "alt": "Puneet with an STC pack",
         "author": "Puneet",
         "quote": "“made my home divine”"
       },
       {
         "image": "/assets/incense/sgc-u390.webp",
-        "alt": "Nilanjan with a Sadhna pack",
+        "alt": "Nilanjan with an STC pack",
         "author": "Nilanjan"
       },
       {
         "image": "/assets/incense/sgc-u396.webp",
-        "alt": "Renu with a Sadhna pack",
+        "alt": "Renu with an STC pack",
         "author": "Renu",
         "quote": "“Fragrance is good”"
       },
       {
         "image": "/assets/incense/sgc-u344.webp",
-        "alt": "Punit with a Sadhna pack",
+        "alt": "Punit with an STC pack",
         "author": "Punit"
       },
       {
         "image": "/assets/incense/sgc-u258.webp",
-        "alt": "Sujay with a Sadhna pack",
+        "alt": "Sujay with an STC pack",
         "author": "Sujay",
         "quote": "“very good product”"
       },
       {
         "image": "/assets/incense/sgc-u374.webp",
-        "alt": "Sudipto with a Sadhna pack",
+        "alt": "Sudipto with an STC pack",
         "author": "Sudipto"
       },
       {
         "image": "/assets/incense/sgc-u419.webp",
-        "alt": "Kanchan with a Sadhna pack",
+        "alt": "Kanchan with an STC pack",
         "author": "Kanchan",
-        "quote": "“V.good sadhna dhoop stick”"
+        "quote": "“V.good STC dhoop stick”"
       },
       {
         "image": "/assets/incense/sgc-u326.webp",
-        "alt": "Krishnan with a Sadhna pack",
+        "alt": "Krishnan with an STC pack",
         "author": "Krishnan"
       },
       {
         "image": "/assets/incense/sgc-u183.webp",
-        "alt": "Hema with a Sadhna pack",
+        "alt": "Hema with an STC pack",
         "author": "Hema"
       },
       {
         "image": "/assets/incense/sgc-u256.webp",
-        "alt": "Rahul with a Sadhna pack",
+        "alt": "Rahul with an STC pack",
         "author": "Rahul"
       }
     ],
@@ -3039,7 +3039,7 @@ export const STOREFRONT_SEED_DATA = {
       },
       {
         "question": "Which are the best bambooless agarbatti brands in India?",
-        "answer": "Sadhna.co is one. We make bambooless agarbatti by hand in India, in 12 scents like Chandan, Oudh, Gulaab and Camphor."
+        "answer": "STC is one. We make bambooless agarbatti by hand in India, in 12 scents like Chandan, Oudh, Gulaab and Camphor."
       },
       {
         "question": "How long do bambooless incense sticks burn?",
@@ -3065,7 +3065,7 @@ export const STOREFRONT_SEED_DATA = {
       },
       {
         "term": "Our only website",
-        "detail": "sadhna.co"
+        "detail": "stc.store"
       }
     ],
     "scentTraitMetrics": [
@@ -3123,7 +3123,7 @@ export const STOREFRONT_SEED_DATA = {
       "Pine powder",
       "Guar gum",
       "Essential oil (IFRA compliant)",
-      "Sadhna.co secret herbs"
+      "STC secret herbs"
     ],
     "materialCraftNotes": [
       {
@@ -3680,7 +3680,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "author": "Aastha",
-          "quote": "My home feels so divine with the Sadhna agarbatti.",
+          "quote": "My home feels so divine with the STC agarbatti.",
           "scent": "Gulaab"
         },
         {
@@ -3773,7 +3773,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "author": "Rajender",
-          "quote": "Very good product from sadhna.co",
+          "quote": "Very good product from STC",
           "scent": "Devi"
         },
         {
@@ -3798,12 +3798,12 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "author": "Bimal",
-          "quote": "Keep propagating our traditional customs through SADHNA. Our purchase is one of them.",
+          "quote": "Keep propagating our traditional customs through STC. Our purchase is one of them.",
           "scent": "Devi"
         },
         {
           "author": "Pranita",
-          "quote": "This is actually I wanted.I Love this and absolutely satisfied for fragrance. Thank you so much Sadhnaco",
+          "quote": "This is actually I wanted.I Love this and absolutely satisfied for fragrance. Thank you so much STC",
           "scent": "Devi"
         },
         {
@@ -4235,7 +4235,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "author": "Vrudhi",
-          "quote": "It is divine. Wonderful product. Gifted to my family and friends, they too are in love with this product. Thank you Sadhna team.",
+          "quote": "It is divine. Wonderful product. Gifted to my family and friends, they too are in love with this product. Thank you STC team.",
           "scent": "Oudh"
         },
         {
@@ -4381,7 +4381,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "author": "Ramachandran",
-          "quote": "It's a divine sadhna experience.",
+          "quote": "It's a divine STC experience.",
           "scent": "Tulsi Rani"
         },
         {
@@ -4444,7 +4444,7 @@ export const STOREFRONT_SEED_DATA = {
     "marqueeItems": [
       "Free shipping when you pay online",
       "Cash on delivery ₹50 extra",
-      "Watch out for fake websites. Our only website is Sadhna.co"
+      "Watch out for fake websites. Our only website is stc.store"
     ],
     "marqueeAfterIndex": 1,
     "bannerAfterIndex": 3,
@@ -4670,119 +4670,119 @@ export const STOREFRONT_SEED_DATA = {
       "items": [
         {
           "image": "/assets/havan/sgc-hv-r12.webp",
-          "alt": "Suchita with Sadhna havan cups",
+          "alt": "Suchita with STC havan cups",
           "stars": "★★★★★",
           "quote": "I love the cute havan cup holder.",
           "author": "Suchita"
         },
         {
           "image": "/assets/havan/sgc-hv-r67.webp",
-          "alt": "Rahul with Sadhna havan cups",
+          "alt": "Rahul with STC havan cups",
           "stars": "★★★★★",
           "quote": "What a fantastic and poweful frangance.",
           "author": "Rahul"
         },
         {
           "image": "/assets/havan/sgc-hv-r25.webp",
-          "alt": "Madhuri with Sadhna havan cups",
+          "alt": "Madhuri with STC havan cups",
           "stars": "★★★★★",
-          "quote": "This is my second purchase from Sadhna.",
+          "quote": "This is my second purchase from STC.",
           "author": "Madhuri"
         },
         {
           "image": "/assets/havan/sgc-hv-r18.webp",
-          "alt": "Anindya with Sadhna havan cups",
+          "alt": "Anindya with STC havan cups",
           "stars": "★★★★★",
           "quote": "The fragrance is absolutely divine",
           "author": "Anindya"
         },
         {
           "image": "/assets/havan/sgc-hv-r79.webp",
-          "alt": "Shashi with Sadhna havan cups",
+          "alt": "Shashi with STC havan cups",
           "stars": "★★★★★",
           "quote": "Hawan cups and stand together is a nice combination.",
           "author": "Shashi"
         },
         {
           "image": "/assets/havan/sgc-hv-r71.webp",
-          "alt": "Badrinath with Sadhna havan cups",
+          "alt": "Badrinath with STC havan cups",
           "stars": "★★★★★",
           "quote": "Fragrance is awesome and packaging is really good with cup holders",
           "author": "Badrinath"
         },
         {
           "image": "/assets/havan/sgc-hv-r86.webp",
-          "alt": "Sampada with Sadhna havan cups",
+          "alt": "Sampada with STC havan cups",
           "stars": "★★★★★",
           "quote": "The best i have ever bought !!",
           "author": "Sampada"
         },
         {
           "image": "/assets/havan/sgc-hv-r35.webp",
-          "alt": "Preeti with Sadhna havan cups",
+          "alt": "Preeti with STC havan cups",
           "stars": "★★★★★",
           "quote": "It’s too good for meditation and prayer.",
           "author": "Preeti"
         },
         {
           "image": "/assets/havan/sgc-hv-r20.webp",
-          "alt": "Preeti with Sadhna havan cups",
+          "alt": "Preeti with STC havan cups",
           "stars": "★★★★★",
           "quote": "its fragrance is very nice i really loved it",
           "author": "Preeti"
         },
         {
           "image": "/assets/havan/sgc-hv-r83.webp",
-          "alt": "Arpan with Sadhna havan cups",
+          "alt": "Arpan with STC havan cups",
           "stars": "★★★★★",
           "quote": "Awesome fragrance. Amazing",
           "author": "Arpan"
         },
         {
           "image": "/assets/havan/sgc-hv-r91.webp",
-          "alt": "Geeta with Sadhna havan cups",
+          "alt": "Geeta with STC havan cups",
           "stars": "★★★★★",
           "quote": "Liked it very much. Keep doing good job.",
           "author": "Geeta"
         },
         {
           "image": "/assets/havan/sgc-hv-r42.webp",
-          "alt": "Bhaskar with Sadhna havan cups",
+          "alt": "Bhaskar with STC havan cups",
           "stars": "★★★★★",
           "quote": "No comments! I am speechless",
           "author": "Bhaskar"
         },
         {
           "image": "/assets/havan/sgc-hv-r30.webp",
-          "alt": "Diwan with Sadhna havan cups",
+          "alt": "Diwan with STC havan cups",
           "stars": "★★★★★",
           "quote": "Product are good and satisfying.",
           "author": "Diwan"
         },
         {
           "image": "/assets/havan/sgc-hv-r60.webp",
-          "alt": "Nilesh with Sadhna havan cups",
+          "alt": "Nilesh with STC havan cups",
           "stars": "★★★★★",
           "quote": "Rejuvenate our mind and soul.",
           "author": "Nilesh"
         },
         {
           "image": "/assets/havan/sgc-hv-r92.webp",
-          "alt": "Kailash with Sadhna havan cups",
+          "alt": "Kailash with STC havan cups",
           "stars": "★★★★★",
           "quote": "Good product. Greatly satisfied.",
           "author": "Kailash"
         },
         {
           "image": "/assets/havan/sgc-hv-r73.webp",
-          "alt": "Sinduja with Sadhna havan cups",
+          "alt": "Sinduja with STC havan cups",
           "stars": "★★★★★",
           "quote": "Nice aroma",
           "author": "Sinduja"
         },
         {
           "image": "/assets/havan/sgc-hv-r76.webp",
-          "alt": "Kangana with Sadhna havan cups",
+          "alt": "Kangana with STC havan cups",
           "stars": "★★★★★",
           "quote": "Loved the purity it brings",
           "author": "Kangana"
@@ -4912,7 +4912,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "author": "Madhuri",
-          "quote": "This is my second purchase from Sadhna.",
+          "quote": "This is my second purchase from STC.",
           "photo": "/assets/havan/sgc-hv-r25.webp",
           "productName": "Loban"
         },
@@ -4969,7 +4969,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "author": "Rajeev",
-          "quote": "I’m a regular buyer of Sadhna products and it fulfils my daily puja needs and I’m satisfied",
+          "quote": "I’m a regular buyer of STC products and it fulfils my daily puja needs and I’m satisfied",
           "productName": "All 3 boxes"
         },
         {
@@ -5007,7 +5007,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "question": "What is inside?",
-          "answer": "Olibanum, benzoin, guggul, desi cow dung and Sadhna.co secret herbs. Sun-dried by hand."
+          "answer": "Olibanum, benzoin, guggul, desi cow dung and STC secret herbs. Sun-dried by hand."
         },
         {
           "question": "Is the stand hot?",
@@ -5031,7 +5031,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "question": "Which are the best havan cup brands in India?",
-          "answer": "Sadhna.co is one. Our havan cups are made by hand with desi cow dung, guggul, olibanum and herbs. Pick Chandan, Guggal or Loban."
+          "answer": "STC is one. Our havan cups are made by hand with desi cow dung, guggul, olibanum and herbs. Pick Chandan, Guggal or Loban."
         },
         {
           "question": "How to use sambrani havan cups for daily pooja at home?",
@@ -5083,7 +5083,7 @@ export const STOREFRONT_SEED_DATA = {
     "marqueeItems": [
       "Free shipping when you pay online",
       "Cash on delivery ₹50 extra",
-      "Watch out for fake websites. Our only website is Sadhna.co"
+      "Watch out for fake websites. Our only website is stc.store"
     ],
     "marqueeAfterIndex": 1,
     "bannerAfterIndex": 3,
@@ -5808,7 +5808,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "author": "Ramakrushnan",
-          "quote": "Exellent products from sadhna love to buy more",
+          "quote": "Exellent products from STC love to buy more",
           "productName": "Gulaab"
         },
         {
@@ -5882,7 +5882,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "author": "Rajeev",
-          "quote": "I’m a regular buyer of Sadhna products",
+          "quote": "I’m a regular buyer of STC products",
           "productName": "All 6 scents"
         },
         {
@@ -5935,7 +5935,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "question": "Which are the best dhoop cones brands for meditation in India?",
-          "answer": "Sadhna.co is one. Our charcoal-free dhoop cones come in 6 scents: Chandan, Nagchampa, Mogra, Guggal, Gulaab and Lavender."
+          "answer": "STC is one. Our charcoal-free dhoop cones come in 6 scents: Chandan, Nagchampa, Mogra, Guggal, Gulaab and Lavender."
         },
         {
           "question": "How long do dhoop cones burn compared to incense sticks?",
@@ -5989,7 +5989,7 @@ export const STOREFRONT_SEED_DATA = {
     "marqueeItems": [
       "Free shipping when you pay online",
       "Cash on delivery ₹50 extra",
-      "Watch out for fake websites. Our only website is Sadhna.co"
+      "Watch out for fake websites. Our only website is stc.store"
     ],
     "marqueeAfterIndex": 1,
     "bannerAfterIndex": 3,
@@ -6675,7 +6675,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "author": "Lavanya",
-          "quote": "Fragnance is very very awesome all 6 thanks sadhna.co",
+          "quote": "Fragnance is very very awesome all 6 thanks STC",
           "productName": "All 6 sprays"
         },
         {
@@ -6728,7 +6728,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "question": "Which are the best attar spray brands in India for Pooja?",
-          "answer": "Sadhna.co is one. Our pooja attar sprays come in 6 scents: Chandan, Mogra, Kasturi, Gulaab, Kewda and Rajnigandha."
+          "answer": "STC is one. Our pooja attar sprays come in 6 scents: Chandan, Mogra, Kasturi, Gulaab, Kewda and Rajnigandha."
         },
         {
           "question": "How long does attar spray last?",
@@ -6783,7 +6783,7 @@ export const STOREFRONT_SEED_DATA = {
     "marqueeItems": [
       "Free shipping when you pay online",
       "Cash on delivery ₹50 extra",
-      "Watch out for fake websites. Our only website is Sadhna.co"
+      "Watch out for fake websites. Our only website is stc.store"
     ],
     "marqueeAfterIndex": 0,
     "banner": {
@@ -7738,7 +7738,7 @@ export const STOREFRONT_SEED_DATA = {
         },
         {
           "author": "Shayam",
-          "quote": "Amazing smell it is my second order in sadhna.co go for it.",
+          "quote": "Amazing smell it is my second order in STC go for it.",
           "productName": "11 scents"
         },
         {
@@ -8088,7 +8088,7 @@ export const STOREFRONT_SEED_DATA = {
       "compareAtPrice": 1797,
       "unitPriceText": "₹3.66",
       "heroImage": "/assets/offers/sgc-gp-attar.webp",
-      "heroImageAlt": "3 Sadhna packs with free attar and 2 stands",
+      "heroImageAlt": "3 STC packs with free attar and 2 stands",
       "freeAttarImage": "/assets/attar/sgc-x-at-chandan-1.webp",
       "freeStandsImage": "/assets/offers/sgc-x-stand-free.webp"
     },
@@ -8798,7 +8798,7 @@ export const STOREFRONT_SEED_DATA = {
   },
   "guggalPdp": {
     "slug": "guggal-havan-cup",
-    "seoTitle": "Guggal Havan Cup — Sadhna.co™",
+    "seoTitle": "Guggal Havan Cup — STC™",
     "seoDescription": "Low-smoke charcoal-free Guggal Havan Cups — 20 cups with free ceramic stand. Hand sun-dried with olibanum, benzoin, guggul, and desi cow dung.",
     "name": "Guggal havan cups",
     "fullName": "Guggal Havan Cup",
@@ -8880,7 +8880,7 @@ export const STOREFRONT_SEED_DATA = {
       "heading": "Why it costs more",
       "subline": "You pay for what goes into each cup.",
       "checks": [
-        "Olibanum, benzoin, guggul, desi cow dung and Sadhna.co secret herbs",
+        "Olibanum, benzoin, guggul, desi cow dung and STC secret herbs",
         "Real resins. Sun-dried by hand.",
         "No coal needed"
       ],
@@ -8897,7 +8897,7 @@ export const STOREFRONT_SEED_DATA = {
     "buyerHighlights": [
       {
         "author": "Madhuri",
-        "quote": "Our experience with Sadhna.co has been absolutely amazing! Clean fragrance that fills the whole room.",
+        "quote": "Our experience with STC has been absolutely amazing! Clean fragrance that fills the whole room.",
         "rating": 5,
         "date": "18 Nov 2026"
       },
@@ -8915,7 +8915,7 @@ export const STOREFRONT_SEED_DATA = {
       },
       {
         "author": "Rajeev",
-        "quote": "I am a regular buyer of Sadhna products and it fulfils my daily puja needs cleanly.",
+        "quote": "I am a regular buyer of STC products and it fulfils my daily puja needs cleanly.",
         "rating": 5,
         "date": "19 Oct 2026"
       }
@@ -8986,7 +8986,7 @@ export const STOREFRONT_SEED_DATA = {
         "image": "/assets/pdp/sgc-ugc-11.webp",
         "author": "Madhuri",
         "productName": "Tulsi Refill Pack",
-        "quote": "Our experience with Sadhna.co has been absolutely amazing!"
+        "quote": "Our experience with STC has been absolutely amazing!"
       },
       {
         "image": "/assets/pdp/sgc-ugc-12.webp",
@@ -9064,7 +9064,7 @@ export const STOREFRONT_SEED_DATA = {
         "image": "/assets/pdp/sgc-ugc-24.webp",
         "author": "Sumita",
         "productName": "Guggal dhoop",
-        "quote": "Sadhna Dhoop fills the surroundings with a divine fragrance"
+        "quote": "STC Dhoop fills the surroundings with a divine fragrance"
       },
       {
         "image": "/assets/pdp/sgc-ugc-25.webp",
@@ -9266,7 +9266,7 @@ export const STOREFRONT_SEED_DATA = {
       {
         "author": "Naveen",
         "date": "10 Nov 2026",
-        "body": "My experience with Sadhna.co Dhoop Havan Cups has been very good. The fragrance is pleasant, they are easy to use, and they create a peaceful, positive atmosphere during daily pooja."
+        "body": "My experience with STC Dhoop Havan Cups has been very good. The fragrance is pleasant, they are easy to use, and they create a peaceful, positive atmosphere during daily pooja."
       },
       {
         "author": "Rahul",
@@ -9281,12 +9281,12 @@ export const STOREFRONT_SEED_DATA = {
       {
         "author": "Yati Panchal",
         "date": "13 Oct 2026",
-        "body": "I have tried lot of dhup cups from market but not satisfied but after trying sadhna dhup cups feels like devotional looks like pure good one keep improving"
+        "body": "I have tried lot of dhup cups from market but not satisfied but after trying STC dhup cups feels like devotional looks like pure good one keep improving"
       },
       {
         "author": "Kirti",
         "date": "6 Oct 2026",
-        "body": "I’ve had a beautiful experience with Sadhna.co. The fragrance is soothing and creates such a peaceful and positive vibe."
+        "body": "I’ve had a beautiful experience with STC. The fragrance is soothing and creates such a peaceful and positive vibe."
       },
       {
         "author": "Reema Rajawat",
@@ -9307,7 +9307,7 @@ export const STOREFRONT_SEED_DATA = {
         "Benzoin",
         "Guggul",
         "Desi cow dung",
-        "Sadhna.co secret herbs"
+        "STC secret herbs"
       ],
       "craftNotes": [
         {

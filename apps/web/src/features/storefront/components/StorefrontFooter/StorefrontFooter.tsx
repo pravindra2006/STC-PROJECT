@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { useEffect, useState } from "react";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useStorefrontShell } from "../../api";
 import {
   BoxIcon,
@@ -15,8 +15,6 @@ import {
 import { StoreLink } from "../StoreLink";
 import styles from "./StorefrontFooter.module.css";
 
-const SIGNUP_URL = "https://app.powerfulform.com/share/f1xegw-fe/92300?locale=en";
-
 function FactIcon({ icon }: { icon: string | null | undefined }) {
   switch (icon) {
     case "box":
@@ -30,11 +28,7 @@ function FactIcon({ icon }: { icon: string | null | undefined }) {
 }
 
 export function StorefrontFooter() {
-  const [isWide, setIsWide] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(min-width: 750px)").matches
-      : true,
-  );
+  const isWide = useMediaQuery("(min-width: 750px)", true);
   const { data: shell } = useStorefrontShell();
   const settings = shell?.settings;
   const footerFacts = (shell?.trustFacts ?? []).filter(
@@ -44,61 +38,67 @@ export function StorefrontFooter() {
     .filter((g) => g.location === "FOOTER_STOREFRONT")
     .sort((a, b) => a.sortOrder - b.sortOrder);
   const socialLinks = shell?.socialLinks ?? [];
-  const signupUrl = settings?.newsletterSignupUrl ?? SIGNUP_URL;
-  const whatsappUrl = settings?.whatsappUrl ?? "#";
-  const whatsappTrackUrl = settings?.whatsappTrackUrl ?? "#";
-  const supportEmailRaw = settings?.supportEmail ?? "support@sadhna.co";
-  const supportEmailHref = supportEmailRaw.startsWith("mailto:")
-    ? supportEmailRaw
-    : `mailto:${supportEmailRaw}`;
+  const signupUrl = settings?.newsletterSignupUrl ?? "";
+  const whatsappUrl = settings?.whatsappUrl ?? "";
+  const whatsappTrackUrl = settings?.whatsappTrackUrl ?? "";
+  const supportEmailRaw = settings?.supportEmail ?? "";
+  const supportEmailHref = supportEmailRaw
+    ? supportEmailRaw.startsWith("mailto:")
+      ? supportEmailRaw
+      : `mailto:${supportEmailRaw}`
+    : "";
   const supportEmailLabel = supportEmailRaw.replace(/^mailto:/, "");
-
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 750px)");
-    const onChange = () => setIsWide(mq.matches);
-    onChange();
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
 
   return (
     <footer className={styles.footer} role="contentinfo">
       <div className={styles.inner}>
         <section className={styles.help}>
           <div className={styles.hi}>
-            <em>Namaste ji</em>
-            <h2>We are here to help</h2>
+            {settings?.footerContactEyebrow ? (
+              <em>{settings.footerContactEyebrow}</em>
+            ) : null}
+            {settings?.footerContactHeading ? (
+              <h2>{settings.footerContactHeading}</h2>
+            ) : null}
           </div>
-          <div className={styles.btns}>
-            <a
-              className={styles.waBtn}
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <FooterWhatsAppIcon />
-              <span>
-                Chat on WhatsApp
-                <small>{settings?.supportPhone ?? "+91 92058 09634"}</small>
-              </span>
-            </a>
-          </div>
-          <p className={styles.hrs}>
-            {settings?.supportHours ?? "Open 10:00 am to 6:00 pm"}
-          </p>
+          {whatsappUrl ? (
+            <div className={styles.btns}>
+              <a
+                className={styles.waBtn}
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <FooterWhatsAppIcon />
+                <span>
+                  Chat on WhatsApp
+                  {settings?.supportPhone ? <small>{settings.supportPhone}</small> : null}
+                </span>
+              </a>
+            </div>
+          ) : null}
+          {settings?.supportHours ? (
+            <p className={styles.hrs}>{settings.supportHours}</p>
+          ) : null}
           <div className={styles.mini}>
-            <a href={whatsappTrackUrl} target="_blank" rel="noopener noreferrer">
-              <MobileTruckIcon />
-              Track my order
-            </a>
-            <a href={supportEmailHref}>
-              <MailIcon />
-              {supportEmailLabel}
-            </a>
-            <a href={signupUrl} target="_blank" rel="noopener noreferrer">
-              <GiftIcon />
-              Sign up for updates
-            </a>
+            {whatsappTrackUrl ? (
+              <a href={whatsappTrackUrl} target="_blank" rel="noopener noreferrer">
+                <MobileTruckIcon />
+                Track my order
+              </a>
+            ) : null}
+            {supportEmailHref ? (
+              <a href={supportEmailHref}>
+                <MailIcon />
+                {supportEmailLabel}
+              </a>
+            ) : null}
+            {signupUrl ? (
+              <a href={signupUrl} target="_blank" rel="noopener noreferrer">
+                <GiftIcon />
+                Sign up for updates
+              </a>
+            ) : null}
           </div>
         </section>
 
@@ -146,7 +146,7 @@ export function StorefrontFooter() {
       <div className={styles.bandSpacer} aria-hidden="true" />
 
       <div className={styles.band}>
-        <h2>{settings?.footerBandHeading ?? "Pooja samagri & vidhi"}</h2>
+        {settings?.footerBandHeading ? <h2>{settings.footerBandHeading}</h2> : null}
         <ul className={styles.soc}>
           {socialLinks.map((soc) => {
             const platformKey = soc.platform.toLowerCase() as
@@ -170,36 +170,35 @@ export function StorefrontFooter() {
           })}
         </ul>
 
-        <p className={styles.warn}>
-          <ShieldWarnIcon />
-          <span>
-            {settings?.antiCounterfeitHeading ?? "Watch out for fake websites."}
-            <br />
-            {settings?.antiCounterfeitBody ?? "Our only website is Sadhna.co"}
-          </span>
-        </p>
+        {(settings?.antiCounterfeitHeading || settings?.antiCounterfeitBody) ? (
+          <p className={styles.warn}>
+            <ShieldWarnIcon />
+            <span>
+              {settings.antiCounterfeitHeading ?? ""}
+              {settings.antiCounterfeitHeading && settings.antiCounterfeitBody ? <br /> : null}
+              {settings.antiCounterfeitBody ?? ""}
+            </span>
+          </p>
+        ) : null}
 
-        <p className={styles.mantra} lang="hi">
-          <span>
-            {settings?.mantraText ??
-              "ॐ भूर् भुवः स्वः। तत् सवितुर्वरेण्यं। भर्गो देवस्य धीमहि। धियो यो नः प्रचोदयात् ॥"}
-          </span>
-        </p>
+        {settings?.mantraText ? (
+          <p className={styles.mantra} lang="hi">
+            <span>{settings.mantraText}</span>
+          </p>
+        ) : null}
 
-        <p className={styles.legal}>
-          {settings?.copyrightText ?? "© 2026 Ashtaveda Wellness LLP (Sadhna.co)"}
-          {settings?.registeredAddress && (
-            <>
-              <br />
-              {settings.registeredAddress}
-            </>
-          )}
-        </p>
+        {(settings?.copyrightText || settings?.registeredAddress) ? (
+          <p className={styles.legal}>
+            {settings.copyrightText ?? ""}
+            {settings.copyrightText && settings.registeredAddress ? <br /> : null}
+            {settings.registeredAddress ?? ""}
+          </p>
+        ) : null}
 
         <p className={clsx(styles.legal, styles.legalLinks)}>
-          <a href="https://sadhna.co/policies/terms-of-service">Terms</a> ·{" "}
-          <a href="https://sadhna.co/policies/privacy-policy">Privacy</a> ·{" "}
-          <a href="https://sadhna.co/pages/grievance-redressal">Grievance redressal</a>
+          <a href="https://stc.store/policies/terms-of-service">Terms</a> ·{" "}
+          <a href="https://stc.store/policies/privacy-policy">Privacy</a> ·{" "}
+          <a href="https://stc.store/pages/grievance-redressal">Grievance redressal</a>
         </p>
       </div>
     </footer>

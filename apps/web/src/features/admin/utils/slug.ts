@@ -1,3 +1,5 @@
+import { formatInr as sharedFormatInr } from "@repo/shared";
+
 export function toSlug(input: string): string {
   return input
     .trim()
@@ -8,5 +10,5 @@ export function toSlug(input: string): string {
 
 export function formatInr(amount: number | null | undefined): string {
   if (amount === null || amount === undefined) return "—";
-  return `₹${amount.toLocaleString("en-IN")}`;
+  return sharedFormatInr(amount, { maxFractionDigits: 0 });
 }

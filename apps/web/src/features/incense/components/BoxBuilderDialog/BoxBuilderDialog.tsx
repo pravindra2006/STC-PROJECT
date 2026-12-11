@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
+import { ModalDialog, ModalDialogClose } from "@/components/ui/ModalDialog";
 import type { IncenseBoxDialogConfig, IncenseProduct, ScentName } from "../../types";
 import styles from "./BoxBuilderDialog.module.css";
 
@@ -36,22 +37,13 @@ export function BoxBuilderDialog({
 
   useEffect(() => {
     if (!isOpen) return;
-
-    document.documentElement.style.overflow = "hidden";
     const t = window.setTimeout(() => closeBtnRef.current?.focus(), 20);
     if (tilesRef.current) tilesRef.current.scrollTop = 0;
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
     return () => {
       window.clearTimeout(t);
       if (hlTimerRef.current !== null) window.clearTimeout(hlTimerRef.current);
-      document.documentElement.style.overflow = "";
-      document.removeEventListener("keydown", onKey);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -128,24 +120,27 @@ export function BoxBuilderDialog({
   const productByName = (name: ScentName) => products.find((p) => p.name === name);
 
   return (
-    <div className={styles.overlay}>
-      <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
-      <section
-        id="bxs"
-        className={clsx(styles.dialog, count === requiredSlots && styles.isDone)}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="bxh"
-      >
-        <button
-          ref={closeBtnRef}
-          type="button"
-          className={styles.closeBtn}
-          aria-label="Close"
-          onClick={onClose}
-        >
-          ×
-        </button>
+    <ModalDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={lidTitle}
+      variant="custom"
+      overlayClassName={styles.backdrop}
+      contentClassName={styles.overlay}
+      cardClassName={clsx(styles.dialog, count === requiredSlots && styles.isDone)}
+    >
+        <ModalDialogClose asChild>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            className={styles.closeBtn}
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </ModalDialogClose>
 
         <div className={styles.stage}>
           <div className={styles.box}>
@@ -186,32 +181,36 @@ export function BoxBuilderDialog({
                 );
               })}
 
-              <div className={styles.gift}>
-                <img
-                  className={styles.bottle}
-                  src={boxConfig.freeAttarImage}
-                  alt={boxConfig.freeAttarAlt}
-                  width={80}
-                  height={140}
-                />
-              </div>
+              {boxConfig.freeAttarImage ? (
+                <div className={styles.gift}>
+                  <img
+                    className={styles.bottle}
+                    src={boxConfig.freeAttarImage}
+                    alt={boxConfig.freeAttarAlt}
+                    width={80}
+                    height={140}
+                  />
+                </div>
+              ) : null}
 
-              <div className={styles.stands}>
-                <img
-                  className={styles.standImg}
-                  src={boxConfig.freeStandsImage}
-                  alt=""
-                  width={48}
-                  height={48}
-                />
-                <img
-                  className={clsx(styles.standImg, styles.standImgSecond)}
-                  src={boxConfig.freeStandsImage}
-                  alt=""
-                  width={48}
-                  height={48}
-                />
-              </div>
+              {boxConfig.freeStandsImage ? (
+                <div className={styles.stands}>
+                  <img
+                    className={styles.standImg}
+                    src={boxConfig.freeStandsImage}
+                    alt=""
+                    width={48}
+                    height={48}
+                  />
+                  <img
+                    className={clsx(styles.standImg, styles.standImgSecond)}
+                    src={boxConfig.freeStandsImage}
+                    alt=""
+                    width={48}
+                    height={48}
+                  />
+                </div>
+              ) : null}
             </div>
 
             <div className={styles.front}>
@@ -297,7 +296,6 @@ export function BoxBuilderDialog({
             </button>
           </div>
         </div>
-      </section>
-    </div>
+    </ModalDialog>
   );
 }

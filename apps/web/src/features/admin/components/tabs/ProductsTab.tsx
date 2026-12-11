@@ -220,7 +220,7 @@ export function ProductsTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
     <div className={s.tabContainer}>
       <AdminTabHeader
         title="Products & Variants Catalog"
-        description="Manage Sadhna.co products, pack variants, stock levels, fragrance notes, specs, and relations."
+        description="Manage STC products, pack variants, stock levels, fragrance notes, specs, and relations."
         actions={
           <button
             type="button"
@@ -1053,7 +1053,7 @@ function ProductEditorForm({
               price: 599,
               pricePerUnit: "",
               description: shortDescription.trim() || "Pure botanical sacred incense",
-              tooltipTitle: fullName.trim() || name.trim() || "Sadhna Product",
+              tooltipTitle: fullName.trim() || name.trim() || "STC Product",
               whySummary: "",
               href: `/products/${slug || "preview"}`,
               defaultSelected: true,

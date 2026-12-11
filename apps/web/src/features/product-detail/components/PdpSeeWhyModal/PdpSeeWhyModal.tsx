@@ -1,5 +1,5 @@
-import { useEffect } from "react";
 import type { StorefrontSeeWhyConfig } from "@repo/shared";
+import { ModalDialog, ModalDialogClose } from "@/components/ui/ModalDialog";
 import { StoreLink } from "@/features/storefront";
 import styles from "./PdpSeeWhyModal.module.css";
 
@@ -16,37 +16,31 @@ export function PdpSeeWhyModal({
   config,
   onUpsellAction,
 }: PdpSeeWhyModalProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
-
   if (!open || !config) return null;
 
   return (
-    <>
-      <div className={styles.shade} onClick={onClose} aria-hidden="true" />
-      <div
-        className={styles.sheet}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="pdp-see-why-title"
-      >
-        <h3 id="pdp-see-why-title">
-          <span>{config.heading}</span>
+    <ModalDialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) onClose();
+      }}
+      title={config.heading}
+      variant="custom"
+      overlayClassName={styles.shade}
+      contentClassName={styles.sheet}
+    >
+      <h3 id="pdp-see-why-title">
+        <span>{config.heading}</span>
+        <ModalDialogClose asChild>
           <button
             type="button"
             className={styles.closeX}
-            onClick={onClose}
             aria-label="Close modal"
           >
             ×
           </button>
-        </h3>
+        </ModalDialogClose>
+      </h3>
 
         <div className={styles.wc}>
           <p className={styles.wch}>{config.title}</p>
@@ -94,7 +88,6 @@ export function PdpSeeWhyModal({
               ) : null)}
           </div>
         )}
-      </div>
-    </>
+    </ModalDialog>
   );
 }

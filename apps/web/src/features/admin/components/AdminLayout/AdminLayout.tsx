@@ -16,7 +16,7 @@ function getInitials(name: string | undefined | null): string {
 export function AdminLayout({ children }: { children: ReactNode }) {
   const { user } = useCurrentUser();
   const navigate = useNavigate();
-  const displayName = user?.name ?? "Sadhna Admin";
+  const displayName = user?.name ?? "STC Admin";
   const displayEmail = user?.email ?? "";
   const initials = getInitials(displayName);
 
@@ -29,13 +29,14 @@ export function AdminLayout({ children }: { children: ReactNode }) {
     <div className={styles.shell}>
       <Seo
         title="Admin Control Panel"
-        description="Storefront catalog and CMS control panel for Sadhna.co."
+        description="Storefront catalog and CMS control panel for STC."
+        noIndex
       />
 
       <header className={styles.topbar}>
         <div className={styles.brand}>
           <div className={styles.brandTitle}>
-            SADHNA.CO<span className={styles.brandAccent}>ADMIN</span>
+            STC<span className={styles.brandAccent}>ADMIN</span>
           </div>
           <span className={styles.badgePill}>Control Panel</span>
         </div>

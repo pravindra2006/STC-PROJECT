@@ -9,4 +9,5 @@ export {
   StoreOfferSkeleton,
   StorePdpSkeleton,
   StoreSearchSkeleton,
+  StoreSectionBandSkeleton,
 } from "./StoreSkeletons";

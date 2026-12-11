@@ -1,4 +1,4 @@
-import { APP_LOCALE, STOREFRONT_REVIEW_LIMITS } from "@repo/shared";
+import { formatInr, STOREFRONT_REVIEW_LIMITS } from "@repo/shared";
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { Seo } from "@/components/seo/Seo";
@@ -13,22 +13,34 @@ import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useUiStore } from "@/stores/ui.store";
 import styles from "./SearchPage.module.css";
 
-function formatInr(amount: number) {
-  return `₹${amount.toLocaleString(APP_LOCALE, { maximumFractionDigits: 0 })}`;
-}
-
 export default function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const committedQuery = (searchParams.get("q") ?? "").trim();
-  const [prevCommittedQuery, setPrevCommittedQuery] = useState(committedQuery);
+
+  return (
+    <SearchPageContent
+      key={committedQuery}
+      committedQuery={committedQuery}
+      onUpdateQuery={(next) => {
+        if (next) {
+          setSearchParams({ q: next });
+        } else {
+          setSearchParams({});
+        }
+      }}
+    />
+  );
+}
+
+function SearchPageContent({
+  committedQuery,
+  onUpdateQuery,
+}: {
+  committedQuery: string;
+  onUpdateQuery: (next: string) => void;
+}) {
   const [draft, setDraft] = useState(committedQuery);
   const [submitError, setSubmitError] = useState("");
-
-  if (committedQuery !== prevCommittedQuery) {
-    setPrevCommittedQuery(committedQuery);
-    setDraft(committedQuery);
-    setSubmitError("");
-  }
 
   const trimmedDraft = draft.trim();
   const maxQueryLen = STOREFRONT_REVIEW_LIMITS.MAX_SEARCH_QUERY_LENGTH;
@@ -49,11 +61,7 @@ export default function SearchPage() {
       return;
     }
     setSubmitError("");
-    if (trimmedDraft) {
-      setSearchParams({ q: trimmedDraft });
-    } else {
-      setSearchParams({});
-    }
+    onUpdateQuery(trimmedDraft);
   };
 
   const products = data?.products ?? [];
@@ -65,8 +73,8 @@ export default function SearchPage() {
       <Seo
         title={
           committedQuery
-            ? `Search results for "${committedQuery}" — Sadhna.co™`
-            : "Search Sacred Essentials — Sadhna.co™"
+            ? `Search results for "${committedQuery}" — STC™`
+            : "Search Sacred Essentials — STC™"
         }
         description="Search handcrafted bambooless incense sticks, havan cups, charcoal-free dhoop cones, attar sprays, and alcohol-free body perfumes."
       />
@@ -97,7 +105,7 @@ export default function SearchPage() {
                   }
                 }}
                 placeholder="Search chandan, guggal, havan, perfume, combos..."
-                aria-label="Search Sadhna.co products"
+                aria-label="Search STC products"
                 aria-invalid={isOverLimit || Boolean(submitError)}
               />
               {draft ? (
@@ -108,7 +116,7 @@ export default function SearchPage() {
                   onClick={() => {
                     setDraft("");
                     setSubmitError("");
-                    setSearchParams({});
+                    onUpdateQuery("");
                   }}
                 >
                   ×

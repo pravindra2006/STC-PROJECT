@@ -1,34 +1,39 @@
 import type { Database, Prisma, ReviewPlacement } from "@repo/db";
-import type {
-  CreateStorefrontReviewInput,
-  CreateStorefrontReviewResponse,
-  StorefrontActionButton,
-  StorefrontCategoryCatalog,
-  StorefrontCategorySummary,
-  StorefrontCollectionCard,
-  StorefrontCollectionsDirectory,
-  StorefrontFaq,
-  StorefrontHome,
-  StorefrontMarqueeItem,
-  StorefrontNavMenuGroup,
-  StorefrontOfferDetail,
-  StorefrontOptionGroup,
-  StorefrontPageSection,
-  StorefrontProductDetail,
-  StorefrontProductSummary,
-  StorefrontRefillScent,
-  StorefrontReview,
-  StorefrontSearch,
-  StorefrontSeeWhyConfig,
-  StorefrontShell,
-  StorefrontSiteSettings,
-  StorefrontTrustFact,
-  StorefrontUpsellBundle,
-  StorefrontVariant,
+import {
+  formatDate,
+  type CreateStorefrontReviewInput,
+  type CreateStorefrontReviewResponse,
+  type StorefrontActionButton,
+  type StorefrontCategoryCatalog,
+  type StorefrontCategorySecondary,
+  type StorefrontCategorySummary,
+  type StorefrontCollectionCard,
+  type StorefrontCollectionsDirectory,
+  type StorefrontFaq,
+  type StorefrontHome,
+  type StorefrontHomeSectionsResponse,
+  type StorefrontMarqueeItem,
+  type StorefrontNavMenuGroup,
+  type StorefrontOfferDetail,
+  type StorefrontOfferSummary,
+  type StorefrontOptionGroup,
+  type StorefrontPageSection,
+  type StorefrontProductDetail,
+  type StorefrontProductSecondary,
+  type StorefrontProductSummary,
+  type StorefrontRefillScent,
+  type StorefrontReview,
+  type StorefrontSearch,
+  type StorefrontSeeWhyConfig,
+  type StorefrontShell,
+  type StorefrontSiteSettings,
+  type StorefrontTrustFact,
+  type StorefrontUpsellBundle,
+  type StorefrontVariant,
 } from "@repo/shared";
 import { BadRequestError, NotFoundError } from "../../errors/app-error.ts";
 
-const LOCAL_SADHNA_PATHS = [
+const INTERNAL_STOREFRONT_PATHS = [
   "/products/",
   "/collections/",
   "/pages/999-combo-free-chandan-attar-spray",
@@ -36,8 +41,8 @@ const LOCAL_SADHNA_PATHS = [
 ];
 
 /**
- * Normalizes legacy external Sadhna product/collection/search URLs stored in DB
- * into in-app SPA routes while leaving external URLs (WhatsApp, policies) intact.
+ * Normalizes legacy absolute storefront URLs into in-app SPA routes
+ * while leaving external URLs (WhatsApp, social links, forms) intact.
  */
 export function normalizeStorefrontHref(
   raw: string | null | undefined,
@@ -47,7 +52,7 @@ export function normalizeStorefrontHref(
   if (!value) return fallback;
   if (value.startsWith("/") || value.startsWith("#")) return value;
 
-  if (value.includes("sadhna.co")) {
+  if (value.includes("sadhna.co") || value.includes("stc.store")) {
     try {
       const parsed = new URL(
         value.startsWith("http") ? value : `https://${value}`,
@@ -56,7 +61,7 @@ export function normalizeStorefrontHref(
       if (
         parsed.pathname === "/" ||
         parsed.pathname === "/collections" ||
-        LOCAL_SADHNA_PATHS.some((prefix) => parsed.pathname.startsWith(prefix))
+        INTERNAL_STOREFRONT_PATHS.some((prefix) => parsed.pathname.startsWith(prefix))
       ) {
         return pathWithQuery;
       }
@@ -537,54 +542,14 @@ function mapCollectionCard(
   };
 }
 
-const DEFAULT_SETTINGS: StorefrontSiteSettings = {
-  brandName: "Sadhna",
-  legalEntityName: "Sadhna",
-  copyrightText: "Sadhna",
-  registeredAddress: "",
-  llpin: null,
-  gstin: null,
-  headerLogoUrl: null,
-  footerLogoUrl: null,
-  sanskritMotto: null,
-  mottoTranslation: null,
-  mantraText: null,
-  antiCounterfeitHeading: null,
-  antiCounterfeitBody: null,
-  supportPhone: null,
-  supportEmail: null,
-  supportHours: null,
-  whatsappUrl: null,
-  whatsappTrackUrl: null,
-  bulkGiftingWhatsappUrl: null,
-  newsletterSignupUrl: null,
-  wholesaleInquiryUrl: null,
-  accountUrl: null,
-  primaryOfferUrl: "/pages/999-combo-free-chandan-attar-spray",
-  megaMenuOfferLabel: null,
-  megaMenuOfferHref: "/pages/999-combo-free-chandan-attar-spray",
-  shipsInLabel: "Ships in 1-2 days",
-  deliveryWindowLabel: "3-5 days delivery",
-  minDispatchDays: 1,
-  maxDispatchDays: 2,
-  codFee: 29,
-  prepaidShippingLabel: "FREE shipping",
-  codShippingLabel: "+₹29 COD",
-  exchangeWindowHours: 48,
-  happyCustomersLabel: null,
-  repeatCustomersLabel: null,
-  popularSearchTerms: [],
-  searchPlaceholder: "Search scents, havan cups, perfumes...",
-  footerContactEyebrow: null,
-  footerContactHeading: null,
-  footerBandHeading: null,
-  collectionsFooterHeading: null,
-};
-
 function mapSiteSettings(
   settings: Prisma.SiteSettingsGetPayload<Record<string, never>> | null,
 ): StorefrontSiteSettings {
-  if (!settings) return DEFAULT_SETTINGS;
+  if (!settings) {
+    throw new NotFoundError(
+      "Storefront settings have not been configured in database.",
+    );
+  }
   return {
     brandName: settings.brandName,
     legalEntityName: settings.legalEntityName,
@@ -892,18 +857,28 @@ export async function getStorefrontShell(
       }),
     ]);
 
-  const [marqueeItems, cartCrossSellProducts, refillScents] = await Promise.all([
+  const [marqueeItems, cartCrossSellProducts, refillScents, cartPage] = await Promise.all([
     db.marqueeItem.findMany({
       where: { isActive: true, placement: "COLLECTIONS_FOOTER" },
-      orderBy: { sortOrder: "asc" },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
       include: { category: { select: { slug: true } } },
     }),
     db.product.findMany({
       where: { status: "ACTIVE", showInCartCrossSell: true },
-      orderBy: { sortOrder: "asc" },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
       include: PRODUCT_SUMMARY_INCLUDE,
     }),
     getRefillScents(db),
+    db.pageConfig.findFirst({
+      where: { pageKey: "cart", isActive: true },
+      include: {
+        sections: {
+          where: { isActive: true, sectionType: "CART_EMPTY" },
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          include: SECTION_INCLUDE,
+        },
+      },
+    }),
   ]);
 
   const mappedNavGroups: StorefrontNavMenuGroup[] = navGroups.map((group) => ({
@@ -1013,6 +988,9 @@ export async function getStorefrontShell(
     marqueeItems: marqueeItems.map(mapMarqueeItem),
     cartCrossSells: cartCrossSellProducts.map(mapProductSummary),
     refillScents,
+    cartEmptySection: cartPage?.sections[0]
+      ? mapPageSection(cartPage.sections[0])
+      : null,
   };
 }
 
@@ -1116,73 +1094,172 @@ export async function getStorefrontSearch(
   };
 }
 
-export async function getStorefrontHome(db: Database): Promise<StorefrontHome> {
-  const [page, marqueeItems, trustFacts, reviews, bestsellers, categories] =
+const ABOVE_THE_FOLD_HOME_KEYS = ["hero", "scent_ribbon", "ritual_categories"] as const;
+
+export async function getStorefrontHome(
+  db: Database,
+  options: { band?: "above" | "all" } = {},
+): Promise<StorefrontHome> {
+  const band = options.band ?? "all";
+  const pageMeta = await db.pageConfig.findFirst({
+    where: { pageKey: "home", isActive: true },
+    include: {
+      sections: {
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        select: { sectionKey: true },
+      },
+    },
+  });
+
+  if (!pageMeta) {
+    throw new NotFoundError("Home page configuration was not found in database.");
+  }
+
+  const availableSectionKeys = pageMeta.sections.map((s) => s.sectionKey);
+
+  const [sections, marqueeItems, trustFacts, reviews, bestsellers, categories] =
     await Promise.all([
-      db.pageConfig.findFirst({
-        where: { pageKey: "home", isActive: true },
-        include: {
-          sections: {
-            where: { isActive: true },
-            orderBy: { sortOrder: "asc" },
-            include: SECTION_INCLUDE,
-          },
+      db.pageSection.findMany({
+        where: {
+          pageId: pageMeta.id,
+          isActive: true,
+          ...(band === "above"
+            ? { sectionKey: { in: [...ABOVE_THE_FOLD_HOME_KEYS] } }
+            : {}),
         },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        include: SECTION_INCLUDE,
       }),
       db.marqueeItem.findMany({
         where: { isActive: true, placement: "LANDING_RIBBON" },
-        orderBy: { sortOrder: "asc" },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
         include: { category: { select: { slug: true } } },
       }),
-      db.storeTrustFact.findMany({
-        where: { isActive: true, placement: "CRAFT_PILLAR" },
-        orderBy: { sortOrder: "asc" },
-      }),
-      db.review.findMany({
-        where: {
-          isApproved: true,
-          placements: { has: "LANDING_VOICES" },
-        },
-        orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }],
-        include: {
-          product: { select: { slug: true, name: true } },
-          category: { select: { slug: true } },
-          offer: { select: { slug: true } },
-        },
-      }),
-      db.product.findMany({
-        where: { status: "ACTIVE", isBestseller: true },
-        orderBy: { sortOrder: "asc" },
-        include: PRODUCT_SUMMARY_INCLUDE,
-      }),
+      band === "above"
+        ? Promise.resolve([])
+        : db.storeTrustFact.findMany({
+            where: { isActive: true, placement: "CRAFT_PILLAR" },
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          }),
+      band === "above"
+        ? Promise.resolve([])
+        : db.review.findMany({
+            where: {
+              isApproved: true,
+              placements: { has: "LANDING_VOICES" },
+            },
+            orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }, { id: "asc" }],
+            include: {
+              product: { select: { slug: true, name: true } },
+              category: { select: { slug: true } },
+              offer: { select: { slug: true } },
+            },
+          }),
+      band === "above"
+        ? Promise.resolve([])
+        : db.product.findMany({
+            where: { status: "ACTIVE", isBestseller: true },
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+            include: PRODUCT_SUMMARY_INCLUDE,
+          }),
       db.category.findMany({
         where: { isActive: true, showInRituals: true },
-        orderBy: { sortOrder: "asc" },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
         include: { _count: { select: { products: true } } },
       }),
     ]);
 
   return {
-    page: page
-      ? {
-          id: page.id,
-          pageKey: page.pageKey,
-          title: page.title,
-          seoTitle: page.seoTitle,
-          seoDescription: page.seoDescription,
-          heading: page.heading,
-          subtitle: page.subtitle,
-        }
-      : {
-          id: "home",
-          pageKey: "home",
-          title: "Sadhna",
-          seoTitle: "Sadhna — Pure Sacred Incense & Ritual Essentials",
-          seoDescription: "Natural bamboo-free & charcoal-free puja aromatics.",
-          heading: null,
-          subtitle: null,
+    page: {
+      id: pageMeta.id,
+      pageKey: pageMeta.pageKey,
+      title: pageMeta.title,
+      seoTitle: pageMeta.seoTitle,
+      seoDescription: pageMeta.seoDescription,
+      heading: pageMeta.heading,
+      subtitle: pageMeta.subtitle,
+    },
+    sections: sections.map(mapPageSection),
+    marqueeItems: marqueeItems.map(mapMarqueeItem),
+    trustFacts: trustFacts.map(mapTrustFact),
+    reviews: reviews.map(mapReview),
+    bestsellers: bestsellers.map(mapProductSummary),
+    categories: categories.map(mapCategorySummary),
+    availableSectionKeys,
+  };
+}
+
+export async function getStorefrontHomeSections(
+  db: Database,
+  keys: readonly string[],
+): Promise<StorefrontHomeSectionsResponse> {
+  const sortedKeys = Array.from(new Set(keys)).sort();
+  const page = await db.pageConfig.findFirst({
+    where: { pageKey: "home", isActive: true },
+    select: { id: true },
+  });
+  if (!page) {
+    throw new NotFoundError("Home page configuration was not found in database.");
+  }
+
+  const keySet = new Set(sortedKeys);
+  const [sections, marqueeItems, trustFacts, reviews, bestsellers, categories] =
+    await Promise.all([
+      db.pageSection.findMany({
+        where: {
+          pageId: page.id,
+          isActive: true,
+          sectionKey: { in: sortedKeys },
         },
-    sections: (page?.sections ?? []).map(mapPageSection),
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        include: SECTION_INCLUDE,
+      }),
+      keySet.has("scent_ribbon")
+        ? db.marqueeItem.findMany({
+            where: { isActive: true, placement: "LANDING_RIBBON" },
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+            include: { category: { select: { slug: true } } },
+          })
+        : Promise.resolve([]),
+      keySet.has("craft")
+        ? db.storeTrustFact.findMany({
+            where: { isActive: true, placement: "CRAFT_PILLAR" },
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          })
+        : Promise.resolve([]),
+      keySet.has("voices")
+        ? db.review.findMany({
+            where: {
+              isApproved: true,
+              placements: { has: "LANDING_VOICES" },
+            },
+            orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }, { id: "asc" }],
+            include: {
+              product: { select: { slug: true, name: true } },
+              category: { select: { slug: true } },
+              offer: { select: { slug: true } },
+            },
+          })
+        : Promise.resolve([]),
+      keySet.has("bestsellers")
+        ? db.product.findMany({
+            where: { status: "ACTIVE", isBestseller: true },
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+            include: PRODUCT_SUMMARY_INCLUDE,
+          })
+        : Promise.resolve([]),
+      keySet.has("ritual_categories")
+        ? db.category.findMany({
+            where: { isActive: true, showInRituals: true },
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+            include: { _count: { select: { products: true } } },
+          })
+        : Promise.resolve([]),
+    ]);
+
+  return {
+    sections: sections.map(mapPageSection),
     marqueeItems: marqueeItems.map(mapMarqueeItem),
     trustFacts: trustFacts.map(mapTrustFact),
     reviews: reviews.map(mapReview),
@@ -1241,10 +1318,78 @@ export async function getStorefrontCollections(
   };
 }
 
+type OfferSummaryPayload = Prisma.OfferGetPayload<{
+  include: {
+    freeGifts: {
+      include: { product: { select: { slug: true } } };
+    };
+    valueRows: true;
+  };
+}>;
+
+function mapOfferSummary(offer: OfferSummaryPayload): StorefrontOfferSummary {
+  return {
+    id: offer.id,
+    slug: offer.slug,
+    name: offer.name,
+    offerType: offer.offerType,
+    eyebrow: offer.eyebrow,
+    tagText: offer.tagText,
+    headlineEmpty: offer.headlineEmpty,
+    headlineInProgress: offer.headlineInProgress,
+    headlineComplete: offer.headlineComplete,
+    emblemTag: offer.emblemTag,
+    subtitle: offer.subtitle,
+    description: offer.description,
+    hangingTagTitle: offer.hangingTagTitle,
+    hangingTagSubtitle: offer.hangingTagSubtitle,
+    desktopGiftHighlight: offer.desktopGiftHighlight,
+    heroImageUrl: offer.heroImageUrl,
+    heroImageAlt: offer.heroImageAlt,
+    backLinkLabel: offer.backLinkLabel,
+    backLinkHref: offer.backLinkHref
+      ? normalizeStorefrontHref(offer.backLinkHref)
+      : null,
+    requiredSlots: offer.requiredSlots,
+    allowDuplicatePicks: offer.allowDuplicatePicks,
+    offerPrice: offer.offerPrice,
+    compareAtPrice: offer.compareAtPrice,
+    prepaidPrice: offer.prepaidPrice,
+    unitPriceText: offer.unitPriceText,
+    unitSummaryText: offer.unitSummaryText,
+    valueSummaryHeading: offer.valueSummaryHeading,
+    valueSummaryFootnote: offer.valueSummaryFootnote,
+    ctaLabel: offer.ctaLabel,
+    seoTitle: offer.seoTitle,
+    seoDescription: offer.seoDescription,
+    isActive: offer.isActive,
+    freeGifts: offer.freeGifts.map((fg) => ({
+      id: fg.id,
+      productSlug: fg.product?.slug ?? null,
+      title: fg.title,
+      subtitle: fg.subtitle,
+      badgeText: fg.badgeText,
+      quantity: fg.quantity,
+      imageUrl: fg.imageUrl,
+      imageAlt: fg.imageAlt,
+      sortOrder: fg.sortOrder,
+    })),
+    valueRows: offer.valueRows.map((vr) => ({
+      id: vr.id,
+      label: vr.label,
+      value: vr.value,
+      isEmphasis: vr.isEmphasis,
+      sortOrder: vr.sortOrder,
+    })),
+  };
+}
+
 export async function getStorefrontCategoryCatalog(
   db: Database,
   slug: string,
+  options: { part?: "core" | "all" } = {},
 ): Promise<StorefrontCategoryCatalog> {
+  const isCoreOnly = options.part === "core";
   const category = await db.category.findFirst({
     where: { slug, isActive: true },
     include: {
@@ -1254,45 +1399,20 @@ export async function getStorefrontCategoryCatalog(
       stickyTargetVariant: { select: { slug: true, isDefault: true } },
       upsellTargetProduct: { select: { slug: true } },
       upsellTargetVariant: { select: { slug: true, isDefault: true } },
-      seeWhyConfig: {
-        include: {
-          craftNotes: { orderBy: { sortOrder: "asc" } },
-          upsellTargetProduct: { select: { slug: true } },
-          upsellTargetVariant: { select: { slug: true, isDefault: true } },
-        },
-      },
       optionGroups: {
-        orderBy: { sortOrder: "asc" },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
         include: {
           optionGroup: {
             include: {
-              values: { orderBy: { sortOrder: "asc" } },
+              values: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
             },
           },
         },
       },
       marqueeItems: {
         where: { isActive: true },
-        orderBy: { sortOrder: "asc" },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
         include: { category: { select: { slug: true } } },
-      },
-      reviews: {
-        where: { isApproved: true },
-        orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }],
-        include: {
-          product: { select: { slug: true, name: true } },
-          category: { select: { slug: true } },
-          offer: { select: { slug: true } },
-        },
-      },
-      faqs: {
-        where: { isActive: true },
-        orderBy: { sortOrder: "asc" },
-        include: {
-          product: { select: { slug: true } },
-          category: { select: { slug: true } },
-          offer: { select: { slug: true } },
-        },
       },
     },
   });
@@ -1311,71 +1431,25 @@ export async function getStorefrontCategoryCatalog(
           categoryId: category.id,
         };
 
-    const [
-      products,
-      pageConfig,
-      trustFacts,
-      categoryReviewsFromProducts,
-      categoryOffers,
-      globalMarquees,
-    ] = await Promise.all([
+    const [products, secondary, globalMarquees] = await Promise.all([
       db.product.findMany({
         where: productFilter,
-        orderBy: { sortOrder: "asc" },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
         include: PRODUCT_SUMMARY_INCLUDE,
       }),
-      db.pageConfig.findFirst({
-        where: {
-          isActive: true,
-          pageKey: { in: [slug, `category:${slug}`] },
-        },
-        include: {
-          sections: {
-            where: { isActive: true },
-            orderBy: { sortOrder: "asc" },
-            include: SECTION_INCLUDE,
-          },
-        },
-      }),
-      db.storeTrustFact.findMany({
-        where: {
-          isActive: true,
-          placement: {
-            in: ["PERFUME_FACT", "PERFUME_TRUST_CHIP", "SEE_WHY_POLICY", "CART_BADGE"],
-          },
-        },
-        orderBy: { sortOrder: "asc" },
-      }),
-      db.review.findMany({
-        where: {
-          isApproved: true,
-          categoryId: null,
-          product: { categoryId: category.id },
-        },
-        orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }],
-        include: {
-          product: { select: { slug: true, name: true } },
-          category: { select: { slug: true } },
-          offer: { select: { slug: true } },
-        },
-      }),
-      db.offer.findMany({
-        where: {
-          isActive: true,
-          OR: [
-            { products: { some: { product: { categoryId: category.id } } } },
-            { slug: slug === "body-perfume" ? { contains: "perfume" } : "__none__" },
-          ],
-        },
-        orderBy: { sortOrder: "asc" },
-        include: {
-          freeGifts: {
-            orderBy: { sortOrder: "asc" },
-            include: { product: { select: { slug: true } } },
-          },
-          valueRows: { orderBy: { sortOrder: "asc" } },
-        },
-      }),
+      isCoreOnly
+        ? Promise.resolve<StorefrontCategorySecondary>({
+            sections: [],
+            trustFacts: [],
+            reviews: [],
+            faqs: [],
+            seeWhyConfig: null,
+            offers: [],
+          })
+        : fetchCategorySecondaryData(db, {
+            categoryId: category.id,
+            slug,
+          }),
       category.marqueeItems.length === 0
         ? db.marqueeItem.findMany({
             where: {
@@ -1383,17 +1457,11 @@ export async function getStorefrontCategoryCatalog(
               placement: "COLLECTION_MARQUEE",
               categoryId: null,
             },
-            orderBy: { sortOrder: "asc" },
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
             include: { category: { select: { slug: true } } },
           })
         : Promise.resolve([]),
     ]);
-
-    const seenReviewIds = new Set(category.reviews.map((r) => r.id));
-    const combinedReviews = [
-      ...category.reviews,
-      ...categoryReviewsFromProducts.filter((r) => !seenReviewIds.has(r.id)),
-    ];
 
     const marquees =
       category.marqueeItems.length > 0 ? category.marqueeItems : globalMarquees;
@@ -1464,68 +1532,15 @@ export async function getStorefrontCategoryCatalog(
       upsellCtaLabel: category.upsellCtaLabel,
       upsellTargetProductSlug: category.upsellTargetProduct?.slug ?? null,
       upsellTargetVariantSlug: category.upsellTargetVariant?.slug ?? null,
-      seeWhyConfig: category.seeWhyConfig ? mapSeeWhy(category.seeWhyConfig) : null,
-      sections: (pageConfig?.sections ?? []).map(mapPageSection),
+      seeWhyConfig: secondary.seeWhyConfig,
+      sections: secondary.sections,
       optionGroups: mapOptionGroupBindings(category.optionGroups),
       products: products.map(mapProductSummary),
       marquees: marquees.map(mapMarqueeItem),
-      trustFacts: trustFacts.map(mapTrustFact),
-      reviews: combinedReviews.map(mapReview),
-      faqs: category.faqs.map(mapFaq),
-      offers: categoryOffers.map((offer) => ({
-        id: offer.id,
-        slug: offer.slug,
-        name: offer.name,
-        offerType: offer.offerType,
-        eyebrow: offer.eyebrow,
-        tagText: offer.tagText,
-        headlineEmpty: offer.headlineEmpty,
-        headlineInProgress: offer.headlineInProgress,
-        headlineComplete: offer.headlineComplete,
-        emblemTag: offer.emblemTag,
-        subtitle: offer.subtitle,
-        description: offer.description,
-        hangingTagTitle: offer.hangingTagTitle,
-        hangingTagSubtitle: offer.hangingTagSubtitle,
-        desktopGiftHighlight: offer.desktopGiftHighlight,
-        heroImageUrl: offer.heroImageUrl,
-        heroImageAlt: offer.heroImageAlt,
-        backLinkLabel: offer.backLinkLabel,
-        backLinkHref: offer.backLinkHref
-          ? normalizeStorefrontHref(offer.backLinkHref)
-          : null,
-        requiredSlots: offer.requiredSlots,
-        allowDuplicatePicks: offer.allowDuplicatePicks,
-        offerPrice: offer.offerPrice,
-        compareAtPrice: offer.compareAtPrice,
-        prepaidPrice: offer.prepaidPrice,
-        unitPriceText: offer.unitPriceText,
-        unitSummaryText: offer.unitSummaryText,
-        valueSummaryHeading: offer.valueSummaryHeading,
-        valueSummaryFootnote: offer.valueSummaryFootnote,
-        ctaLabel: offer.ctaLabel,
-        seoTitle: offer.seoTitle,
-        seoDescription: offer.seoDescription,
-        isActive: offer.isActive,
-        freeGifts: offer.freeGifts.map((fg) => ({
-          id: fg.id,
-          productSlug: fg.product?.slug ?? null,
-          title: fg.title,
-          subtitle: fg.subtitle,
-          badgeText: fg.badgeText,
-          quantity: fg.quantity,
-          imageUrl: fg.imageUrl,
-          imageAlt: fg.imageAlt,
-          sortOrder: fg.sortOrder,
-        })),
-        valueRows: offer.valueRows.map((vr) => ({
-          id: vr.id,
-          label: vr.label,
-          value: vr.value,
-          isEmphasis: vr.isEmphasis,
-          sortOrder: vr.sortOrder,
-        })),
-      })),
+      trustFacts: secondary.trustFacts,
+      reviews: secondary.reviews,
+      faqs: secondary.faqs,
+      offers: secondary.offers,
     };
   }
 
@@ -1544,38 +1559,42 @@ export async function getStorefrontCategoryCatalog(
         collectionId: collection.id,
         product: { status: "ACTIVE" },
       },
-      orderBy: { sortOrder: "asc" },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
       include: {
         product: {
           include: PRODUCT_SUMMARY_INCLUDE,
         },
       },
     }),
-    db.faq.findMany({
-      where: { isActive: true, scope: "GLOBAL" },
-      orderBy: { sortOrder: "asc" },
-      include: {
-        product: { select: { slug: true } },
-        category: { select: { slug: true } },
-        offer: { select: { slug: true } },
-      },
-    }),
+    isCoreOnly
+      ? Promise.resolve([])
+      : db.faq.findMany({
+          where: { isActive: true, scope: "GLOBAL" },
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          include: {
+            product: { select: { slug: true } },
+            category: { select: { slug: true } },
+            offer: { select: { slug: true } },
+          },
+        }),
     db.marqueeItem.findMany({
       where: {
         isActive: true,
         placement: "COLLECTION_MARQUEE",
         categoryId: null,
       },
-      orderBy: { sortOrder: "asc" },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
       include: { category: { select: { slug: true } } },
     }),
-    db.storeTrustFact.findMany({
-      where: {
-        isActive: true,
-        placement: { in: ["SEE_WHY_POLICY", "CART_BADGE"] },
-      },
-      orderBy: { sortOrder: "asc" },
-    }),
+    isCoreOnly
+      ? Promise.resolve([])
+      : db.storeTrustFact.findMany({
+          where: {
+            isActive: true,
+            placement: { in: ["SEE_WHY_POLICY", "CART_BADGE"] },
+          },
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        }),
   ]);
 
   return {
@@ -1645,6 +1664,169 @@ export async function getStorefrontCategoryCatalog(
   };
 }
 
+async function fetchCategorySecondaryData(
+  db: Database,
+  params: {
+    categoryId: string;
+    slug: string;
+  },
+): Promise<StorefrontCategorySecondary> {
+  const [
+    seeWhyRow,
+    directReviews,
+    directFaqs,
+    pageConfig,
+    trustFacts,
+    categoryReviewsFromProducts,
+    categoryOffers,
+  ] = await Promise.all([
+    db.seeWhyConfig.findUnique({
+      where: { categoryId: params.categoryId },
+      include: {
+        craftNotes: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
+        upsellTargetProduct: { select: { slug: true } },
+        upsellTargetVariant: { select: { slug: true, isDefault: true } },
+      },
+    }),
+    db.review.findMany({
+      where: { isApproved: true, categoryId: params.categoryId },
+      orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }, { id: "asc" }],
+      include: {
+        product: { select: { slug: true, name: true } },
+        category: { select: { slug: true } },
+        offer: { select: { slug: true } },
+      },
+    }),
+    db.faq.findMany({
+      where: { isActive: true, categoryId: params.categoryId },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      include: {
+        product: { select: { slug: true } },
+        category: { select: { slug: true } },
+        offer: { select: { slug: true } },
+      },
+    }),
+    db.pageConfig.findFirst({
+      where: {
+        isActive: true,
+        pageKey: { in: [params.slug, `category:${params.slug}`] },
+      },
+      include: {
+        sections: {
+          where: { isActive: true },
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          include: SECTION_INCLUDE,
+        },
+      },
+    }),
+    db.storeTrustFact.findMany({
+      where: {
+        isActive: true,
+        placement: {
+          in: ["PERFUME_FACT", "PERFUME_TRUST_CHIP", "SEE_WHY_POLICY", "CART_BADGE"],
+        },
+      },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    }),
+    db.review.findMany({
+      where: {
+        isApproved: true,
+        categoryId: null,
+        product: { categoryId: params.categoryId },
+      },
+      orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }, { id: "asc" }],
+      include: {
+        product: { select: { slug: true, name: true } },
+        category: { select: { slug: true } },
+        offer: { select: { slug: true } },
+      },
+    }),
+    db.offer.findMany({
+      where: {
+        isActive: true,
+        OR: [
+          { products: { some: { product: { categoryId: params.categoryId } } } },
+          { slug: params.slug === "body-perfume" ? { contains: "perfume" } : "__none__" },
+        ],
+      },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      include: {
+        freeGifts: {
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          include: { product: { select: { slug: true } } },
+        },
+        valueRows: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
+      },
+    }),
+  ]);
+
+  const seenReviewIds = new Set(directReviews.map((r) => r.id));
+  const combinedReviews = [
+    ...directReviews,
+    ...categoryReviewsFromProducts.filter((r) => !seenReviewIds.has(r.id)),
+  ];
+
+  return {
+    seeWhyConfig: seeWhyRow ? mapSeeWhy(seeWhyRow) : null,
+    sections: (pageConfig?.sections ?? []).map(mapPageSection),
+    trustFacts: trustFacts.map(mapTrustFact),
+    reviews: combinedReviews.map(mapReview),
+    faqs: directFaqs.map(mapFaq),
+    offers: categoryOffers.map(mapOfferSummary),
+  };
+}
+
+export async function getStorefrontCategorySecondary(
+  db: Database,
+  slug: string,
+): Promise<StorefrontCategorySecondary> {
+  const category = await db.category.findFirst({
+    where: { slug, isActive: true },
+    select: { id: true },
+  });
+
+  if (!category) {
+    const collection = await db.collection.findFirst({
+      where: { slug, isActive: true },
+      select: { id: true },
+    });
+    if (!collection) {
+      throw new NotFoundError(`Collection "${slug}" not found`);
+    }
+    const [faqs, trustFacts] = await Promise.all([
+      db.faq.findMany({
+        where: { isActive: true, scope: "GLOBAL" },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        include: {
+          product: { select: { slug: true } },
+          category: { select: { slug: true } },
+          offer: { select: { slug: true } },
+        },
+      }),
+      db.storeTrustFact.findMany({
+        where: {
+          isActive: true,
+          placement: { in: ["SEE_WHY_POLICY", "CART_BADGE"] },
+        },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      }),
+    ]);
+    return {
+      sections: [],
+      trustFacts: trustFacts.map(mapTrustFact),
+      reviews: [],
+      faqs: faqs.map(mapFaq),
+      seeWhyConfig: null,
+      offers: [],
+    };
+  }
+
+  return fetchCategorySecondaryData(db, {
+    categoryId: category.id,
+    slug,
+  });
+}
+
 export async function getStorefrontOfferDetail(
   db: Database,
   slug: string,
@@ -1704,60 +1886,7 @@ export async function getStorefrontOfferDetail(
   }
 
   return {
-    offer: {
-      id: offer.id,
-      slug: offer.slug,
-      name: offer.name,
-      offerType: offer.offerType,
-      eyebrow: offer.eyebrow,
-      tagText: offer.tagText,
-      headlineEmpty: offer.headlineEmpty,
-      headlineInProgress: offer.headlineInProgress,
-      headlineComplete: offer.headlineComplete,
-      emblemTag: offer.emblemTag,
-      subtitle: offer.subtitle,
-      description: offer.description,
-      hangingTagTitle: offer.hangingTagTitle,
-      hangingTagSubtitle: offer.hangingTagSubtitle,
-      desktopGiftHighlight: offer.desktopGiftHighlight,
-      heroImageUrl: offer.heroImageUrl,
-      heroImageAlt: offer.heroImageAlt,
-      backLinkLabel: offer.backLinkLabel,
-      backLinkHref: offer.backLinkHref
-        ? normalizeStorefrontHref(offer.backLinkHref)
-        : null,
-      requiredSlots: offer.requiredSlots,
-      allowDuplicatePicks: offer.allowDuplicatePicks,
-      offerPrice: offer.offerPrice,
-      compareAtPrice: offer.compareAtPrice,
-      prepaidPrice: offer.prepaidPrice,
-      unitPriceText: offer.unitPriceText,
-      unitSummaryText: offer.unitSummaryText,
-      valueSummaryHeading: offer.valueSummaryHeading,
-      valueSummaryFootnote: offer.valueSummaryFootnote,
-      ctaLabel: offer.ctaLabel,
-      seoTitle: offer.seoTitle,
-      seoDescription: offer.seoDescription,
-      isActive: offer.isActive,
-      freeGifts: offer.freeGifts.map((fg) => ({
-        id: fg.id,
-        productSlug: fg.product?.slug ?? null,
-        title: fg.title,
-        subtitle: fg.subtitle,
-        badgeText: fg.badgeText,
-        quantity: fg.quantity,
-        imageUrl: fg.imageUrl,
-        imageAlt: fg.imageAlt,
-        sortOrder: fg.sortOrder,
-      })),
-      valueRows: offer.valueRows.map((vr) => ({
-        id: vr.id,
-        label: vr.label,
-        value: vr.value,
-        isEmphasis: vr.isEmphasis,
-        sortOrder: vr.sortOrder,
-      })),
-    },
+    offer: mapOfferSummary(offer),
     optionGroups: mapOptionGroupBindings(offer.optionGroups),
     eligibleProducts: offer.products
       .filter((op) => op.product.status === "ACTIVE")
@@ -1778,11 +1907,182 @@ export async function getStorefrontOfferDetail(
   };
 }
 
+async function fetchProductSecondaryData(
+  db: Database,
+  params: {
+    productId: string;
+    categoryId: string;
+    preloadedNonUpsellRelations?: Array<
+      Prisma.ProductRelationGetPayload<{
+        include: {
+          targetProduct: { include: typeof PRODUCT_SUMMARY_INCLUDE };
+          targetVariant: true;
+        };
+      }>
+    >;
+    preloadedTrustFacts?: TrustFactRow[];
+  },
+): Promise<StorefrontProductSecondary> {
+  const [
+    ingredients,
+    craftNotes,
+    usageSteps,
+    queriedRelations,
+    productReviews,
+    productFaqs,
+    queriedTrustFacts,
+  ] = await Promise.all([
+    db.productIngredient.findMany({
+      where: { productId: params.productId },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    }),
+    db.productCraftNote.findMany({
+      where: { productId: params.productId },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    }),
+    db.productUsageStep.findMany({
+      where: { productId: params.productId },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    }),
+    params.preloadedNonUpsellRelations
+      ? Promise.resolve(params.preloadedNonUpsellRelations)
+      : db.productRelation.findMany({
+          where: {
+            sourceProductId: params.productId,
+            relationType: { not: "UPSELL_BUNDLE" },
+          },
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+          include: {
+            targetProduct: { include: PRODUCT_SUMMARY_INCLUDE },
+            targetVariant: true,
+          },
+        }),
+    db.review.findMany({
+      where: { isApproved: true, productId: params.productId },
+      orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }, { id: "asc" }],
+      include: {
+        product: { select: { slug: true, name: true } },
+        category: { select: { slug: true } },
+        offer: { select: { slug: true } },
+      },
+    }),
+    db.faq.findMany({
+      where: {
+        isActive: true,
+        OR: [
+          { productId: params.productId },
+          { categoryId: params.categoryId },
+          { scope: "GLOBAL" },
+        ],
+      },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+      include: {
+        product: { select: { slug: true } },
+        category: { select: { slug: true } },
+        offer: { select: { slug: true } },
+      },
+    }),
+    params.preloadedTrustFacts
+      ? Promise.resolve(params.preloadedTrustFacts)
+      : db.storeTrustFact.findMany({
+          where: {
+            isActive: true,
+            placement: { in: ["PDP_CHIP", "SEE_WHY_POLICY", "CART_BADGE"] },
+          },
+          orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        }),
+  ]);
+
+  const finalReviews =
+    productReviews.length > 0
+      ? productReviews
+      : await db.review.findMany({
+          where: { isApproved: true, categoryId: params.categoryId },
+          orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }, { id: "asc" }],
+          take: 8,
+          include: {
+            product: { select: { slug: true, name: true } },
+            category: { select: { slug: true } },
+            offer: { select: { slug: true } },
+          },
+        });
+
+  const activeRelations = queriedRelations.filter(
+    (rel) => rel.targetProduct.status === "ACTIVE",
+  );
+
+  let fallbackGoesWellWith: ProductSummaryPayload[] = [];
+  if (activeRelations.length === 0) {
+    fallbackGoesWellWith = await db.product.findMany({
+      where: { status: "ACTIVE", id: { not: params.productId } },
+      orderBy: [{ isBestseller: "desc" }, { sortOrder: "asc" }, { id: "asc" }],
+      take: 4,
+      include: PRODUCT_SUMMARY_INCLUDE,
+    });
+  }
+
+  const goesWellWith =
+    activeRelations.length > 0
+      ? activeRelations.map((rel) => {
+          const targetSummary = mapProductSummary(rel.targetProduct);
+          return {
+            ...targetSummary,
+            primaryImageUrl: rel.customImageUrl ?? targetSummary.primaryImageUrl,
+            relationHeading: rel.customHeading,
+            relationDescription: rel.customDescription,
+            relationCtaLabel: rel.customCtaLabel,
+          };
+        })
+      : fallbackGoesWellWith.map((p) => ({
+          ...mapProductSummary(p),
+          relationHeading: null,
+          relationDescription: null,
+          relationCtaLabel: null,
+        }));
+
+  const orderedFaqs = productFaqs.slice().sort((a, b) => {
+    const rank = (f: FaqRow) =>
+      f.productId === params.productId
+        ? 0
+        : f.categoryId === params.categoryId
+          ? 1
+          : 2;
+    return rank(a) - rank(b) || a.sortOrder - b.sortOrder;
+  });
+
+  return {
+    ingredients: ingredients.map((ing) => ({
+      id: ing.id,
+      name: ing.name,
+      sortOrder: ing.sortOrder,
+    })),
+    craftNotes: craftNotes.map((cn) => ({
+      id: cn.id,
+      term: cn.term,
+      detail: cn.detail,
+      sortOrder: cn.sortOrder,
+    })),
+    usageSteps: usageSteps.map((step) => ({
+      id: step.id,
+      iconKey: step.iconKey,
+      label: step.label,
+      description: step.description,
+      sortOrder: step.sortOrder,
+    })),
+    goesWellWith,
+    reviews: finalReviews.map(mapReview),
+    faqs: orderedFaqs.map(mapFaq),
+    trustFacts: queriedTrustFacts.map(mapTrustFact),
+  };
+}
+
 export async function getStorefrontProductDetail(
   db: Database,
   slug: string,
   variantParam?: string,
+  options: { part?: "core" | "all" } = {},
 ): Promise<StorefrontProductDetail> {
+  const isCoreOnly = options.part === "core";
   let matchedVariantId: string | null = null;
   let product = await db.product.findFirst({
     where: { slug, status: "ACTIVE" },
@@ -1829,30 +2129,17 @@ export async function getStorefrontProductDetail(
   }
 
   const [
-    ingredients,
-    craftNotes,
-    usageSteps,
     productSeeWhy,
     categorySeeWhy,
     relations,
     settings,
+    trustFacts,
+    refillScents,
   ] = await Promise.all([
-    db.productIngredient.findMany({
-      where: { productId: product.id },
-      orderBy: { sortOrder: "asc" },
-    }),
-    db.productCraftNote.findMany({
-      where: { productId: product.id },
-      orderBy: { sortOrder: "asc" },
-    }),
-    db.productUsageStep.findMany({
-      where: { productId: product.id },
-      orderBy: { sortOrder: "asc" },
-    }),
     db.seeWhyConfig.findFirst({
       where: { productId: product.id },
       include: {
-        craftNotes: { orderBy: { sortOrder: "asc" } },
+        craftNotes: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
         upsellTargetProduct: { select: { slug: true } },
         upsellTargetVariant: { select: { slug: true, isDefault: true } },
       },
@@ -1860,14 +2147,17 @@ export async function getStorefrontProductDetail(
     db.seeWhyConfig.findFirst({
       where: { categoryId: product.categoryId },
       include: {
-        craftNotes: { orderBy: { sortOrder: "asc" } },
+        craftNotes: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
         upsellTargetProduct: { select: { slug: true } },
         upsellTargetVariant: { select: { slug: true, isDefault: true } },
       },
     }),
     db.productRelation.findMany({
-      where: { sourceProductId: product.id },
-      orderBy: { sortOrder: "asc" },
+      where: {
+        sourceProductId: product.id,
+        ...(isCoreOnly ? { relationType: "UPSELL_BUNDLE" } : {}),
+      },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
       include: {
         targetProduct: {
           include: PRODUCT_SUMMARY_INCLUDE,
@@ -1876,64 +2166,19 @@ export async function getStorefrontProductDetail(
       },
     }),
     db.siteSettings.findFirst(),
+    db.storeTrustFact.findMany({
+      where: {
+        isActive: true,
+        placement: { in: ["PDP_CHIP", "SEE_WHY_POLICY", "CART_BADGE"] },
+      },
+      orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    }),
+    summary.hasRefillOption ? getRefillScents(db) : Promise.resolve([]),
   ]);
-
-  const [productReviews, productFaqs, trustFacts, refillScents] =
-    await Promise.all([
-      db.review.findMany({
-        where: { isApproved: true, productId: product.id },
-        orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }],
-        include: {
-          product: { select: { slug: true, name: true } },
-          category: { select: { slug: true } },
-          offer: { select: { slug: true } },
-        },
-      }),
-      db.faq.findMany({
-        where: {
-          isActive: true,
-          OR: [
-            { productId: product.id },
-            { categoryId: product.categoryId },
-            { scope: "GLOBAL" },
-          ],
-        },
-        orderBy: { sortOrder: "asc" },
-        include: {
-          product: { select: { slug: true } },
-          category: { select: { slug: true } },
-          offer: { select: { slug: true } },
-        },
-      }),
-      db.storeTrustFact.findMany({
-        where: {
-          isActive: true,
-          placement: { in: ["PDP_CHIP", "SEE_WHY_POLICY", "CART_BADGE"] },
-        },
-        orderBy: { sortOrder: "asc" },
-      }),
-      summary.hasRefillOption ? getRefillScents(db) : Promise.resolve([]),
-    ]);
-
-  // If a product has no specific reviews yet, include approved category reviews as helpful context
-  const finalReviews =
-    productReviews.length > 0
-      ? productReviews
-      : await db.review.findMany({
-          where: { isApproved: true, categoryId: product.categoryId },
-          orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }],
-          take: 8,
-          include: {
-            product: { select: { slug: true, name: true } },
-            category: { select: { slug: true } },
-            offer: { select: { slug: true } },
-          },
-        });
 
   const activeRelations = relations.filter(
     (rel) => rel.targetProduct.status === "ACTIVE",
   );
-
   const upsellRel = activeRelations.find(
     (rel) => rel.relationType === "UPSELL_BUNDLE",
   );
@@ -1971,49 +2216,24 @@ export async function getStorefrontProductDetail(
     };
   }
 
-  const goesWellWithRelations = activeRelations.filter(
-    (rel) => rel.relationType !== "UPSELL_BUNDLE",
-  );
-
-  // If no explicit complementary relations exist, suggest up to 4 active products in other or same category
-  let fallbackGoesWellWith: ProductSummaryPayload[] = [];
-  if (goesWellWithRelations.length === 0) {
-    fallbackGoesWellWith = await db.product.findMany({
-      where: {
-        status: "ACTIVE",
-        id: { not: product.id },
-      },
-      orderBy: [{ isBestseller: "desc" }, { sortOrder: "asc" }],
-      take: 4,
-      include: PRODUCT_SUMMARY_INCLUDE,
-    });
-  }
-
-  const goesWellWith =
-    goesWellWithRelations.length > 0
-      ? goesWellWithRelations.map((rel) => {
-          const targetSummary = mapProductSummary(rel.targetProduct);
-          return {
-            ...targetSummary,
-            primaryImageUrl: rel.customImageUrl ?? targetSummary.primaryImageUrl,
-            relationHeading: rel.customHeading,
-            relationDescription: rel.customDescription,
-            relationCtaLabel: rel.customCtaLabel,
-          };
-        })
-      : fallbackGoesWellWith.map((p) => ({
-          ...mapProductSummary(p),
-          relationHeading: null,
-          relationDescription: null,
-          relationCtaLabel: null,
-        }));
-
-  // Order product-specific FAQs first, then category FAQs, then global FAQs
-  const orderedFaqs = productFaqs.slice().sort((a, b) => {
-    const rank = (f: FaqRow) =>
-      f.productId === product.id ? 0 : f.categoryId === product.categoryId ? 1 : 2;
-    return rank(a) - rank(b) || a.sortOrder - b.sortOrder;
-  });
+  const secondary: StorefrontProductSecondary = isCoreOnly
+    ? {
+        ingredients: [],
+        craftNotes: [],
+        usageSteps: [],
+        goesWellWith: [],
+        reviews: [],
+        faqs: [],
+        trustFacts: trustFacts.map(mapTrustFact),
+      }
+    : await fetchProductSecondaryData(db, {
+        productId: product.id,
+        categoryId: product.categoryId,
+        preloadedNonUpsellRelations: activeRelations.filter(
+          (rel) => rel.relationType !== "UPSELL_BUNDLE",
+        ),
+        preloadedTrustFacts: trustFacts,
+      });
 
   const seeWhyConfig = productSeeWhy ?? categorySeeWhy;
   const mappedSettings = mapSiteSettings(settings);
@@ -2026,30 +2246,15 @@ export async function getStorefrontProductDetail(
       whatsappUrl: product.whatsappUrl ?? mappedSettings.whatsappUrl,
       seoTitle: product.seoTitle,
       seoDescription: product.seoDescription,
-      ingredients: ingredients.map((ing) => ({
-        id: ing.id,
-        name: ing.name,
-        sortOrder: ing.sortOrder,
-      })),
-      craftNotes: craftNotes.map((cn) => ({
-        id: cn.id,
-        term: cn.term,
-        detail: cn.detail,
-        sortOrder: cn.sortOrder,
-      })),
-      usageSteps: usageSteps.map((step) => ({
-        id: step.id,
-        iconKey: step.iconKey,
-        label: step.label,
-        description: step.description,
-        sortOrder: step.sortOrder,
-      })),
+      ingredients: secondary.ingredients,
+      craftNotes: secondary.craftNotes,
+      usageSteps: secondary.usageSteps,
       seeWhy: seeWhyConfig ? mapSeeWhy(seeWhyConfig) : null,
       upsellBundle,
-      goesWellWith,
-      reviews: finalReviews.map(mapReview),
-      faqs: orderedFaqs.map(mapFaq),
-      trustFacts: trustFacts.map(mapTrustFact),
+      goesWellWith: secondary.goesWellWith,
+      reviews: secondary.reviews,
+      faqs: secondary.faqs,
+      trustFacts: secondary.trustFacts,
       shipsInLabel: mappedSettings.shipsInLabel,
       deliveryWindowLabel: mappedSettings.deliveryWindowLabel,
       exchangeWindowHours: mappedSettings.exchangeWindowHours,
@@ -2059,6 +2264,42 @@ export async function getStorefrontProductDetail(
       refillScents,
     },
   };
+}
+
+export async function getStorefrontProductSecondary(
+  db: Database,
+  slug: string,
+): Promise<StorefrontProductSecondary> {
+  let product = await db.product.findFirst({
+    where: { slug, status: "ACTIVE" },
+    select: { id: true, categoryId: true },
+  });
+
+  if (!product) {
+    const matchedVariant = await db.productVariant.findFirst({
+      where: {
+        slug,
+        isActive: true,
+        product: { status: "ACTIVE" },
+      },
+      select: { productId: true },
+    });
+    if (matchedVariant) {
+      product = await db.product.findFirst({
+        where: { id: matchedVariant.productId, status: "ACTIVE" },
+        select: { id: true, categoryId: true },
+      });
+    }
+  }
+
+  if (!product) {
+    throw new NotFoundError(`Product "${slug}" not found`);
+  }
+
+  return fetchProductSecondaryData(db, {
+    productId: product.id,
+    categoryId: product.categoryId,
+  });
 }
 
 const REVIEW_MEDIA_URL_REGEX =
@@ -2130,11 +2371,7 @@ export async function createStorefrontReview(
     ? ["PRODUCT_REVIEWS", "CATEGORY_REVIEWS"]
     : ["CATEGORY_REVIEWS"];
 
-  const reviewDateLabel = new Date().toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  const reviewDateLabel = formatDate(new Date());
 
   const created = await db.review.create({
     data: {

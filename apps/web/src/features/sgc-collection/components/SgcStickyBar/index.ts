@@ -1,1 +1,0 @@
-export { SgcStickyBar } from "./SgcStickyBar";

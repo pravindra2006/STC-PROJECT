@@ -1,1 +1,0 @@
-export { BuyerReviewsSection } from "./BuyerReviewsSection";

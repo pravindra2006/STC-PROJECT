@@ -43,23 +43,22 @@ async function seedSiteSettings() {
     where: { id: "default" },
     create: {
       id: "default",
-      brandName: "Sadhna.co",
-      legalEntityName: "Ashtaveda Wellness LLP (Sadhna.co)",
-      copyrightText: "© 2026 Ashtaveda Wellness LLP (Sadhna.co)",
+      brandName: "STC",
+      legalEntityName: "Ashtaveda Wellness LLP (STC)",
+      copyrightText: "© 2026 Ashtaveda Wellness LLP (STC)",
       registeredAddress:
         "Ground Floor, Graphix Tower, A-13A, Sector 62, Noida, Uttar Pradesh – 201301",
       llpin: "ACE-3936",
       gstin: "09ACEFA1278Q1ZV",
-      headerLogoUrl: "/assets/brand/sgd-lockup.webp",
-      footerLogoUrl:
-        "/assets/collections/Logo_1200_X_630_6436f73c-1e97-4ce7-a9f8-d6fe67ad947a.png",
+      headerLogoUrl: "/assets/brand/stc-lockup.svg",
+      footerLogoUrl: "/assets/brand/stc-footer-logo.svg",
       sanskritMotto: "शुद्धं समर्पयामि।",
       mottoTranslation: "Śuddhaṁ Samarpayāmi · “I offer that which is pure.”",
       mantraText: "ॐ भूर् भुवः स्वः। तत् सवितुर्वरेण्यं। भर्गो देवस्य धीमहि। धियो यो नः प्रचोदयात् ॥",
       antiCounterfeitHeading: "Watch out for fake websites.",
-      antiCounterfeitBody: "Our only website is Sadhna.co",
+      antiCounterfeitBody: "Our only website is stc.store",
       supportPhone: "+91 92058 09634",
-      supportEmail: "support@sadhna.co",
+      supportEmail: "support@stc.store",
       supportHours: "Open 10:00 am to 6:00 pm",
       whatsappUrl: "https://api.whatsapp.com/send?phone=+919205809634&text=Namaste%20ji",
       whatsappTrackUrl:
@@ -91,7 +90,13 @@ async function seedSiteSettings() {
       collectionsFooterHeading: "Stay Connected to Daily Pooja Essentials",
     },
     update: {
-      brandName: "Sadhna.co",
+      brandName: "STC",
+      legalEntityName: "Ashtaveda Wellness LLP (STC)",
+      copyrightText: "© 2026 Ashtaveda Wellness LLP (STC)",
+      headerLogoUrl: "/assets/brand/stc-lockup.svg",
+      footerLogoUrl: "/assets/brand/stc-footer-logo.svg",
+      antiCounterfeitBody: "Our only website is stc.store",
+      supportEmail: "support@stc.store",
       popularSearchTerms: ["Chandan", "Havan cups", "Gulaab", "Perfume", "Gift sets"],
     },
   });
@@ -117,22 +122,22 @@ async function seedAnnouncementsAndTrust() {
     {
       platform: SocialPlatform.INSTAGRAM,
       label: "Instagram",
-      href: "https://www.instagram.com/sadhna.co/",
+      href: "https://www.instagram.com/stc.store/",
     },
     {
       platform: SocialPlatform.FACEBOOK,
       label: "Facebook",
-      href: "https://www.facebook.com/p/Sadhnaco-61554298970432/",
+      href: "https://www.facebook.com/stc.store/",
     },
     {
       platform: SocialPlatform.YOUTUBE,
       label: "YouTube",
-      href: "https://www.youtube.com/@sadhna_co",
+      href: "https://www.youtube.com/@stc_store",
     },
     {
       platform: SocialPlatform.LINKEDIN,
       label: "LinkedIn",
-      href: "https://in.linkedin.com/company/sadhna-co",
+      href: "https://in.linkedin.com/company/stc-store",
     },
     {
       platform: SocialPlatform.PINTEREST,
@@ -256,7 +261,7 @@ async function seedAnnouncementsAndTrust() {
     {
       placement: TrustFactPlacement.SEE_WHY_POLICY,
       title: "Our only website",
-      description: "sadhna.co",
+      description: "stc.store",
     },
   ];
   for (let i = 0; i < facts.length; i++) {
@@ -273,7 +278,7 @@ async function seedCollectionsAndCategories() {
       title: "All Products",
       href: "/collections",
       imageUrl: "/assets/collections/sthir-body-perfume-30-ml-4021083.jpg",
-      imageAlt: "Sthir Body Perfume | 30 ml - Sadhna.co™",
+      imageAlt: "Sthir Body Perfume | 30 ml - STC™",
       imageWidth: 960,
       imageHeight: 1200,
       isFeatured: true,
@@ -283,7 +288,7 @@ async function seedCollectionsAndCategories() {
       title: "Bestseller",
       href: "/collections/bestseller",
       imageUrl: "/assets/collections/samriddh-body-perfume-30-ml-8752556.jpg",
-      imageAlt: "Samriddh Body Perfume | 30 ml - Sadhna.co™",
+      imageAlt: "Samriddh Body Perfume | 30 ml - STC™",
       imageWidth: 960,
       imageHeight: 1200,
       isFeatured: true,
@@ -293,7 +298,7 @@ async function seedCollectionsAndCategories() {
       title: "Bambooless Incense Sticks",
       href: "/collections/incense-sticks",
       imageUrl: "/assets/collections/bestseller-combo-refill-pack-5041082.png",
-      imageAlt: "Bestseller Combo (Refill Pack) - Sadhna.co™",
+      imageAlt: "Bestseller Combo (Refill Pack) - STC™",
       imageWidth: 1080,
       imageHeight: 1350,
       isFeatured: true,
@@ -303,7 +308,7 @@ async function seedCollectionsAndCategories() {
       title: "Organic Havan Cups",
       href: "/collections/organic-havan-cups",
       imageUrl: "/assets/collections/sandalwood-havan-cup-1077202.png",
-      imageAlt: "Sandalwood Havan Cup - Sadhna.co™",
+      imageAlt: "Sandalwood Havan Cup - STC™",
       imageWidth: 960,
       imageHeight: 1200,
       isFeatured: true,
@@ -313,7 +318,7 @@ async function seedCollectionsAndCategories() {
       title: "Charcoal Free Dhoop Cones",
       href: "/collections/charcoal-free-dhoop-cones",
       imageUrl: "/assets/collections/sandalwood-cathana-9608613.png",
-      imageAlt: "Sandalwood (चंदन) - Sadhna.co™",
+      imageAlt: "Sandalwood (चंदन) - STC™",
       imageWidth: 960,
       imageHeight: 1200,
       isFeatured: true,
@@ -323,7 +328,7 @@ async function seedCollectionsAndCategories() {
       title: "Attar Spray",
       href: "/collections/attar-spray",
       imageUrl: "/assets/collections/chandan-cathana-7612101.png",
-      imageAlt: "Chandan (चंदन) - Sadhna.co™",
+      imageAlt: "Chandan (चंदन) - STC™",
       imageWidth: 960,
       imageHeight: 1200,
       isFeatured: true,
@@ -333,7 +338,7 @@ async function seedCollectionsAndCategories() {
       title: "Body Perfume",
       href: "/collections/body-perfume",
       imageUrl: "/assets/collections/samriddh-body-perfume-30-ml-8752556.jpg",
-      imageAlt: "Samriddh Body Perfume | 30 ml - Sadhna.co™",
+      imageAlt: "Samriddh Body Perfume | 30 ml - STC™",
       imageWidth: 960,
       imageHeight: 1200,
       isFeatured: true,
@@ -344,7 +349,7 @@ async function seedCollectionsAndCategories() {
       href: "/collections/combos",
       imageUrl:
         "/assets/collections/3-in-1-havan-cup-combo-nagchampa-trial-pack-free-5757374.jpg",
-      imageAlt: "3-in-1 Havan Cup Combo + Nagchampa Trial Pack Free - Sadhna.co™",
+      imageAlt: "3-in-1 Havan Cup Combo + Nagchampa Trial Pack Free - STC™",
       imageWidth: 967,
       imageHeight: 1200,
       isFeatured: true,
@@ -355,7 +360,7 @@ async function seedCollectionsAndCategories() {
       href: "/collections/gift-boxes",
       imageUrl:
         "/assets/collections/shri-ram-uphaar-ram-gift-collection-luxury-pooja-gift-box-4389234.jpg",
-      imageAlt: "Shri Ram Uphaar - Luxury Pooja Gift Box - Sadhna.co™",
+      imageAlt: "Shri Ram Uphaar - Luxury Pooja Gift Box - STC™",
       imageWidth: 967,
       imageHeight: 1200,
       isFeatured: false,
@@ -393,6 +398,7 @@ async function seedCollectionsAndCategories() {
         title: row.title,
         href: row.href,
         imageUrl: row.imageUrl,
+        imageAlt: row.imageAlt,
         sortOrder: i,
       },
     });
@@ -410,9 +416,9 @@ async function seedCollectionsAndCategories() {
       imageAlt: "Incense",
       collectionSlug: "incense-sticks",
       layoutType: CategoryLayoutType.INCENSE_BOX,
-      seoTitle: "Bambooless Incense Sticks – Low Smoke & Eco-Friendly – Sadhna.co™",
+      seoTitle: "Bambooless Incense Sticks – Low Smoke & Eco-Friendly – STC™",
       seoDescription:
-        "Handcrafted bambooless incense sticks with zero bamboo core, low smoke, and 40+ minutes burn time across 12 traditional Indian scents from Sadhna.co.",
+        "Handcrafted bambooless incense sticks with zero bamboo core, low smoke, and 40+ minutes burn time across 12 traditional Indian scents from STC.",
       heroEyebrow: "Bambooless Incense Sticks",
       heroTitleMain: "Even my neighbour",
       heroTitleEm: "loves the smell",
@@ -446,7 +452,7 @@ async function seedCollectionsAndCategories() {
       imageAlt: "Havan cups",
       collectionSlug: "organic-havan-cups",
       layoutType: CategoryLayoutType.STANDARD_GRID,
-      seoTitle: "Organic Havan Cups - Pure Ingredients, Low Smoke – Sadhna.co™",
+      seoTitle: "Organic Havan Cups - Pure Ingredients, Low Smoke – STC™",
       seoDescription:
         "Handcrafted desi cow dung and resin havan cups in Chandan, Guggal, and Loban. Each box includes a free ceramic holder.",
       heroEyebrow: "Havan Cups",
@@ -487,7 +493,7 @@ async function seedCollectionsAndCategories() {
       layoutType: CategoryLayoutType.STANDARD_GRID,
       wideLayoutOnDesktop: true,
       seoTitle:
-        "Dhoop Cones for Pooja – 100% Natural & Fragrant | Low Smoke – Sadhna.co™",
+        "Dhoop Cones for Pooja – 100% Natural & Fragrant | Low Smoke – STC™",
       seoDescription:
         "Charcoal-free Indian dhoop cones made with herbs, ghee, and cow dung in 6 natural scents. Free ceramic stand inside every pack.",
       heroEyebrow: "Charcoal-Free Dhoop Cones",
@@ -507,7 +513,7 @@ async function seedCollectionsAndCategories() {
       imageAlt: "Attar spray",
       collectionSlug: "attar-spray",
       layoutType: CategoryLayoutType.STANDARD_GRID,
-      seoTitle: "Chandan Attar Spray for Pooja – Alcohol-Free Fragrance – Sadhna.co™",
+      seoTitle: "Chandan Attar Spray for Pooja – Alcohol-Free Fragrance – STC™",
       seoDescription:
         "Alcohol-free sacred pooja attar sprays crafted with Ganga Jal and rose water in 6 traditional scents.",
       heroEyebrow: "Attar Spray",
@@ -525,14 +531,14 @@ async function seedCollectionsAndCategories() {
       imageAlt: "Body perfume",
       collectionSlug: "body-perfume",
       layoutType: CategoryLayoutType.PERFUME_DISCOVERY,
-      seoTitle: "Body Perfume — Sadhna.co™",
+      seoTitle: "Body Perfume — STC™",
       seoDescription:
         "Alcohol-free 30 ml body perfumes — Samriddh, Sthir, Abhay, Yash, Kavach & Yoddha. Buy 2, get 1 free (any three for ₹1,999).",
-      heroEyebrow: "Sadhna.co Body Perfumes",
+      heroEyebrow: "STC Body Perfumes",
       heroTitleMain: "Find the fragrance",
       heroTitleEm: "that feels like you.",
       heroBannerImageUrl: "/assets/perfume/pv5-banner.webp",
-      heroBannerImageAlt: "Sadhna.co alcohol-free body perfumes",
+      heroBannerImageAlt: "STC alcohol-free body perfumes",
     },
     {
       slug: "combos",
@@ -545,7 +551,7 @@ async function seedCollectionsAndCategories() {
       collectionSlug: "combos",
       layoutType: CategoryLayoutType.STANDARD_GRID,
       preserveGridFlow: true,
-      seoTitle: "Pooja Combos — Sadhna.co™",
+      seoTitle: "Pooja Combos — STC™",
       seoDescription:
         "Curated pooja and fragrance combo sets — sticks, dhoop cones, havan cups, and attar sprays bundled to save.",
       heroEyebrow: "Pooja Combos",
@@ -612,6 +618,10 @@ async function seedCollectionsAndCategories() {
       update: {
         name: row.name,
         collectionId: collections.get(row.collectionSlug) ?? null,
+        seoTitle: row.seoTitle,
+        seoDescription: row.seoDescription,
+        heroEyebrow: row.heroEyebrow,
+        heroBannerImageAlt: row.heroBannerImageAlt,
         sortOrder: i,
       },
     });
@@ -1087,12 +1097,12 @@ async function seedProductsAndDetails(
       trustBadgeLabels: ["IFRA compliant", "MSME", "Made in India"],
       whatsappUrl:
         "https://api.whatsapp.com/send?phone=+919205809634&text=Namaste+ji%2C+I+have+a+question+about+Guggal+havan+cups",
-      seoTitle: "Guggal Havan Cup — Sadhna.co™",
+      seoTitle: "Guggal Havan Cup — STC™",
       seoDescription:
         "Low-smoke charcoal-free Guggal Havan Cups — 20 cups with free ceramic stand. Hand sun-dried with olibanum, benzoin, guggul, and desi cow dung.",
       sortOrder: 0,
     },
-    update: { rating: 4.8, reviewCount: 337 },
+    update: { rating: 4.8, reviewCount: 337, seoTitle: "Guggal Havan Cup — STC™" },
   });
 
   const guggalPack1 = await db.productVariant.upsert({
@@ -1500,7 +1510,7 @@ async function seedProductsAndDetails(
     "Benzoin",
     "Guggul",
     "Desi cow dung",
-    "Sadhna.co secret herbs",
+    "STC secret herbs",
   ].entries()) {
     await db.productIngredient.create({
       data: { productId: guggal.id, name, sortOrder: i },
@@ -1529,7 +1539,7 @@ async function seedProductsAndDetails(
       heading: "Why it costs more",
       subline: "You pay for what goes into each cup.",
       checks: [
-        "Olibanum, benzoin, guggul, desi cow dung and Sadhna.co secret herbs",
+        "Olibanum, benzoin, guggul, desi cow dung and STC secret herbs",
         "Real resins. Sun-dried by hand.",
         "No coal needed",
       ],
@@ -1659,7 +1669,7 @@ async function seedOffers(
       hangingTagSubtitle: "100 ml",
       desktopGiftHighlight: "100 ml Chandan attar spray and 2 ceramic stands",
       heroImageUrl: "/assets/offers/sgc-gp-attar.webp",
-      heroImageAlt: "3 Sadhna packs with free attar and 2 stands",
+      heroImageAlt: "3 STC packs with free attar and 2 stands",
       backLinkLabel: "‹ All incense",
       backLinkHref: "/collections/incense-sticks",
       requiredSlots: 3,
@@ -1671,13 +1681,18 @@ async function seedOffers(
       valueSummaryHeading: "What you get",
       valueSummaryFootnote: "The 3 packs alone are ₹1,797.",
       ctaLabel: "Add box, ₹1,099",
-      seoTitle: "999 Combo + Free Chandan Attar Spray — Sadhna.co™",
+      seoTitle: "999 Combo + Free Chandan Attar Spray — STC™",
       seoDescription:
         "Pick any 3 incense refill packs (300 sticks) for ₹1,099 — includes a free 100 ml Chandan attar spray and 2 ceramic stands.",
       isActive: true,
       sortOrder: 0,
     },
-    update: { offerPrice: 1099, compareAtPrice: 1797 },
+    update: {
+      offerPrice: 1099,
+      compareAtPrice: 1797,
+      heroImageAlt: "3 STC packs with free attar and 2 stands",
+      seoTitle: "999 Combo + Free Chandan Attar Spray — STC™",
+    },
   });
 
   // Eligible incense refill products on Offers page (carrying Morning/Evening/Purpose options!)
@@ -1794,12 +1809,16 @@ async function seedLandingPagesAndMenus(
     create: {
       pageKey: "home",
       title: "Home",
-      seoTitle: "Sadhna.co – Sadhna.co™",
+      seoTitle: "STC – STC™",
       seoDescription:
-        "Offer only what is pure. Bambooless incense, charcoal-free dhoop cones, handmade havan cups, and alcohol-free attar & body perfume from Sadhna.co.",
+        "Offer only what is pure. Bambooless incense, charcoal-free dhoop cones, handmade havan cups, and alcohol-free attar & body perfume from STC.",
       exactTitle: true,
     },
-    update: { seoTitle: "Sadhna.co – Sadhna.co™" },
+    update: {
+      seoTitle: "STC – STC™",
+      seoDescription:
+        "Offer only what is pure. Bambooless incense, charcoal-free dhoop cones, handmade havan cups, and alcohol-free attar & body perfume from STC.",
+    },
   });
 
   // Hero Carousel Section + Slide + Buttons + Stats
@@ -1825,12 +1844,12 @@ async function seedLandingPagesAndMenus(
         "Incense, dhoop and havan cups made the way they were made for centuries, for the pooja room in a modern home.",
       desktopImageUrl: "/assets/landing/sd-home-hero-desktop.png",
       desktopImageAlt:
-        "Sadhna Chandan refill pack on a carved stone plinth beside a burning bambooless stick and a brass diya",
+        "STC Chandan refill pack on a carved stone plinth beside a burning bambooless stick and a brass diya",
       desktopImageWidth: 2400,
       desktopImageHeight: 1357,
       mobileImageUrl: "/assets/landing/sd-home-hero-mobile.png",
       mobileImageAlt:
-        "Sadhna Chandan refill pack on a carved stone plinth with incense smoke rising",
+        "STC Chandan refill pack on a carved stone plinth with incense smoke rising",
       mobileImageWidth: 1080,
       mobileImageHeight: 1350,
       linkedProductId: products.chandan.id,
@@ -2174,7 +2193,7 @@ async function hashCredentialPassword(password: string): Promise<string> {
 async function seedOptionalAdminUser() {
   const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.SEED_ADMIN_PASSWORD;
-  const name = process.env.SEED_ADMIN_NAME?.trim() || "Sadhna Admin";
+  const name = process.env.SEED_ADMIN_NAME?.trim() || "STC Admin";
 
   if (!email || !password) {
     console.log(

@@ -1,0 +1,28 @@
+{
+  "name": "STC — Sacred Ritual Essentials",
+  "short_name": "STC",
+  "description": "Offer only what is pure. Handcrafted bambooless incense, charcoal-free dhoop cones, handmade havan cups, and alcohol-free attar & body perfume from STC.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#2A1E15",
+  "theme_color": "#2A1E15",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

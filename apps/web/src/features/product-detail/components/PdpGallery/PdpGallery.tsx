@@ -13,32 +13,29 @@ type PdpGalleryProps = {
 
 export function PdpGallery({ images, activeSlideIndex }: PdpGalleryProps) {
   const sliderRef = useRef<HTMLDivElement>(null);
-  const [prevPropIndex, setPrevPropIndex] = useState(activeSlideIndex);
-  const [activeIndex, setActiveIndex] = useState(
-    typeof activeSlideIndex === "number" &&
-      activeSlideIndex >= 0 &&
-      activeSlideIndex < images.length
-      ? activeSlideIndex
-      : 0,
-  );
+  const [scrollTrack, setScrollTrack] = useState<{
+    index: number;
+    propIndex: number | undefined;
+  } | null>(null);
 
-  if (activeSlideIndex !== prevPropIndex) {
-    setPrevPropIndex(activeSlideIndex);
-    if (
-      typeof activeSlideIndex === "number" &&
-      activeSlideIndex >= 0 &&
-      activeSlideIndex < images.length
-    ) {
-      setActiveIndex(activeSlideIndex);
-    }
-  }
+  const clampedPropIndex =
+    typeof activeSlideIndex === "number" &&
+    activeSlideIndex >= 0 &&
+    activeSlideIndex < images.length
+      ? activeSlideIndex
+      : 0;
+
+  const activeIndex =
+    scrollTrack && scrollTrack.propIndex === activeSlideIndex
+      ? Math.min(scrollTrack.index, Math.max(0, images.length - 1))
+      : clampedPropIndex;
 
   const handleScroll = () => {
     const el = sliderRef.current;
     if (!el || el.clientWidth === 0) return;
     const idx = Math.round(el.scrollLeft / el.clientWidth);
     if (idx >= 0 && idx < images.length) {
-      setActiveIndex(idx);
+      setScrollTrack({ index: idx, propIndex: activeSlideIndex });
     }
   };
 
@@ -46,7 +43,7 @@ export function PdpGallery({ images, activeSlideIndex }: PdpGalleryProps) {
     const el = sliderRef.current;
     if (!el) return;
     el.scrollTo({ left: el.clientWidth * idx, behavior: "smooth" });
-    setActiveIndex(idx);
+    setScrollTrack({ index: idx, propIndex: activeSlideIndex });
   };
 
   useEffect(() => {
@@ -83,6 +80,7 @@ export function PdpGallery({ images, activeSlideIndex }: PdpGalleryProps) {
               src={img.src}
               alt={img.alt}
               loading={i === 0 ? "eager" : "lazy"}
+              fetchPriority={i === 0 ? "high" : undefined}
               decoding={i === 0 ? "sync" : "async"}
             />
           </figure>

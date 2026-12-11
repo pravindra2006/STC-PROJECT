@@ -13,11 +13,9 @@ export function HavanSection({
   if (!section) return null;
 
   const btn = section.buttons[0];
-  const imgUrl = resolveDisplayMediaUrl(
-    section.desktopImageUrl ?? "/assets/landing/sd-home-havan.png",
-    "pages",
-    "home",
-  );
+  const imgUrl = section.desktopImageUrl
+    ? resolveDisplayMediaUrl(section.desktopImageUrl, "pages", "home")
+    : "";
 
   return (
     <section
@@ -26,19 +24,18 @@ export function HavanSection({
       <div className={base["sdl-w"]}>
         <div className={clsx(base["sdl-split"], base["sdl-split--rev"])}>
           <div className={clsx(base["sdl-split__m"], base["sdl-split__m--arch"])}>
-            <img
-              src={imgUrl}
-              alt={
-                section.desktopImageAlt ??
-                "A havan cup smouldering in its ceramic holder on a brass thali with marigolds and a diya"
-              }
-              width={1400}
-              height={1750}
-              loading="lazy"
-              decoding="async"
-              sizes="(min-width: 990px) 600px, 100vw"
-              className={styles.havanImg}
-            />
+            {imgUrl ? (
+              <img
+                src={imgUrl}
+                alt={section.desktopImageAlt ?? section.title ?? ""}
+                width={1400}
+                height={1750}
+                loading="lazy"
+                decoding="async"
+                sizes="(min-width: 990px) 600px, 100vw"
+                className={styles.havanImg}
+              />
+            ) : null}
           </div>
 
           <div className={base["sdl-split__t"]}>
@@ -70,9 +67,7 @@ export function HavanSection({
               )}
               {section.footnote ? (
                 <span className={base["sdl-note"]}>{section.footnote}</span>
-              ) : (
-                <span className={base["sdl-note"]}>Under ₹22 a havan</span>
-              )}
+              ) : null}
             </div>
           </div>
         </div>

@@ -1,15 +1,33 @@
 import clsx from "clsx";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useInView } from "react-intersection-observer";
 import { useLocation, useNavigate } from "react-router";
+import { formatInr } from "@repo/shared";
 import {
+  CatalogFilterBar,
+  CatalogFinderSection,
+  CatalogHero,
+  CatalogMarquee,
+  CatalogStickyBar,
+} from "@/features/catalog";
+import {
+  ReviewCardsSkeleton,
   StateBanner,
   StoreCatalogSkeleton,
   StoreErrorState,
+  StoreSectionBandSkeleton,
 } from "@/components/ui/StateFeedback";
-import { useStorefrontCategory, useStorefrontOffer } from "@/features/storefront";
+import {
+  useStorefrontCategoryCore,
+  useStorefrontCategorySecondary,
+  useStorefrontOffer,
+} from "@/features/storefront";
 import { useUiStore } from "@/stores/ui.store";
 import {
   buildProductTraitMetrics,
+  mapIncenseComparisonToCatalog,
+  mapIncenseFinderToCatalog,
+  mapIncenseReviewsToCatalog,
   mapStorefrontCategoryToIncenseCatalog,
 } from "../../mappers";
 import type {
@@ -19,16 +37,7 @@ import type {
   ScentName,
 } from "../../types";
 import { AnyThreeBanner } from "../AnyThreeBanner";
-import { BuyerReviewsSection } from "../BuyerReviewsSection";
-import { DailyPoojaComparison } from "../DailyPoojaComparison";
-import { IncenseFaqSection } from "../IncenseFaqSection";
-import { IncenseFilterBar } from "../IncenseFilterBar";
-import { IncenseHero } from "../IncenseHero";
-import { IncenseMarquee } from "../IncenseMarquee";
 import { IncenseProductCard } from "../IncenseProductCard";
-import { ReorderGallerySection } from "../ReorderGallerySection";
-import { ScentFinderSection } from "../ScentFinderSection";
-import { StickyOfferBar } from "../StickyOfferBar";
 import styles from "./IncenseCatalogView.module.css";
 
 const LazySeeWhyDialog = lazy(() =>
@@ -37,6 +46,27 @@ const LazySeeWhyDialog = lazy(() =>
 
 const LazyBoxBuilderDialog = lazy(() =>
   import("../BoxBuilderDialog").then((m) => ({ default: m.BoxBuilderDialog })),
+);
+
+const LazyCatalogGallerySection = lazy(() =>
+  import("@/features/catalog/components/CatalogGallerySection/CatalogGallerySection").then(
+    (m) => ({ default: m.CatalogGallerySection }),
+  ),
+);
+const LazyCatalogComparisonSection = lazy(() =>
+  import("@/features/catalog/components/CatalogComparisonSection/CatalogComparisonSection").then(
+    (m) => ({ default: m.CatalogComparisonSection }),
+  ),
+);
+const LazyCatalogReviewsSection = lazy(() =>
+  import("@/features/catalog/components/CatalogReviewsSection/CatalogReviewsSection").then(
+    (m) => ({ default: m.CatalogReviewsSection }),
+  ),
+);
+const LazyCatalogFaqSection = lazy(() =>
+  import("@/features/catalog/components/CatalogFaqSection/CatalogFaqSection").then(
+    (m) => ({ default: m.CatalogFaqSection }),
+  ),
 );
 
 function parseHashAction(
@@ -67,16 +97,48 @@ export function IncenseCatalogView() {
   const navigate = useNavigate();
   const addToCart = useUiStore((s) => s.addToCart);
   const openCart = useUiStore((s) => s.openCart);
+  const cartItems = useUiStore((s) => s.cartItems);
 
   const {
-    data: categoryCatalog,
+    data: coreCatalog,
     isLoading,
     isError,
     error,
     refetch,
     isFetching,
-  } = useStorefrontCategory("incense-sticks");
+  } = useStorefrontCategoryCore("incense-sticks");
   const { data: offerDetail } = useStorefrontOffer("999-combo-free-chandan-attar-spray");
+
+  const [seeWhyTarget, setSeeWhyTarget] = useState<{
+    product: IncenseProduct;
+    pack: IncensePackVariant;
+  } | null>(null);
+
+  const { ref: secondarySentinelRef, inView: nearSecondary } = useInView({
+    rootMargin: "500px 0px",
+    triggerOnce: true,
+    fallbackInView: true,
+  });
+
+  const { data: secondaryCatalog, isPending: isSecondaryPending } =
+    useStorefrontCategorySecondary(
+      "incense-sticks",
+      Boolean(coreCatalog) && (nearSecondary || Boolean(seeWhyTarget)),
+    );
+
+  const categoryCatalog = useMemo(() => {
+    if (!coreCatalog) return undefined;
+    if (!secondaryCatalog) return coreCatalog;
+    return {
+      ...coreCatalog,
+      sections: secondaryCatalog.sections,
+      trustFacts: secondaryCatalog.trustFacts,
+      reviews: secondaryCatalog.reviews,
+      faqs: secondaryCatalog.faqs,
+      seeWhyConfig: secondaryCatalog.seeWhyConfig,
+      offers: secondaryCatalog.offers,
+    };
+  }, [coreCatalog, secondaryCatalog]);
 
   const mapped = useMemo(
     () =>
@@ -91,59 +153,45 @@ export function IncenseCatalogView() {
     [mapped],
   );
 
-  const [lastHandledHash, setLastHandledHash] = useState("");
   const [activeFilter, setActiveFilter] = useState<IncenseFilterKey>("");
   const [activeReviewScent, setActiveReviewScent] = useState<"All" | ScentName>("All");
   const [highlightedScent, setHighlightedScent] = useState<ScentName | null>(null);
-  const [seeWhyTarget, setSeeWhyTarget] = useState<{
-    product: IncenseProduct;
-    pack: IncensePackVariant;
+  const [boxState, setBoxState] = useState<{
+    open: boolean;
+    picked: ScentName[];
+    msg: string;
   } | null>(null);
-  const [isBoxOpen, setIsBoxOpen] = useState(false);
-  const [boxPicked, setBoxPicked] = useState<ScentName[]>([]);
-  const [boxInitialMsg, setBoxInitialMsg] = useState("");
-  const [scrolledPastFirstCta, setScrolledPastFirstCta] = useState(false);
 
   const maxSlots = mapped?.boxDialog.requiredSlots ?? 3;
-  if (mapped && hash && hash !== lastHandledHash) {
-    const parsed = parseHashAction(hash, validProductNames, maxSlots);
-    setLastHandledHash(hash);
-    if (parsed) {
-      setBoxInitialMsg("");
-      if (parsed.scents.length > 0) {
-        setBoxPicked(parsed.scents);
-      }
-      setIsBoxOpen(true);
-    }
-  }
+  const initialHashAction = useMemo(
+    () => (mapped && hash ? parseHashAction(hash, validProductNames, maxSlots) : null),
+    [mapped, hash, validProductNames, maxSlots],
+  );
+  const isBoxOpen = boxState?.open ?? Boolean(initialHashAction?.openBox);
+  const boxPicked = useMemo(
+    () => boxState?.picked ?? initialHashAction?.scents ?? [],
+    [boxState?.picked, initialHashAction?.scents],
+  );
+  const boxInitialMsg = boxState?.msg ?? "";
 
-  const firstAtcRef = useRef<HTMLButtonElement>(null);
+  const { ref: firstAtcInViewRef, inView: firstAtcVisible, entry: firstAtcEntry } =
+    useInView({
+      threshold: 0,
+      initialInView: true,
+      fallbackInView: true,
+    });
+  const scrolledPastFirstCta =
+    !firstAtcVisible &&
+    Boolean(firstAtcEntry && firstAtcEntry.boundingClientRect.bottom <= 0);
+  const assignFirstAtcRef = useCallback(
+    (el: HTMLButtonElement | null) => {
+      firstAtcInViewRef(el);
+    },
+    [firstAtcInViewRef],
+  );
   const reviewsSectionRef = useRef<HTMLElement>(null);
   const articleRefs = useRef<Partial<Record<ScentName, HTMLElement | null>>>({});
   const highlightTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const el = firstAtcRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        const passedAbove = !entry.isIntersecting && entry.boundingClientRect.bottom <= 0;
-        setScrolledPastFirstCta(passedAbove);
-      },
-      { threshold: 0 },
-    );
-
-    io.observe(el);
-    return () => io.disconnect();
-  }, [mapped?.products.length]);
-
-  useEffect(() => {
-    if (!mapped || !parseHashAction(hash, validProductNames, maxSlots)) return;
-    void navigate({ pathname, search }, { replace: true });
-  }, [hash, mapped, maxSlots, navigate, pathname, search, validProductNames]);
 
   useEffect(() => {
     return () => {
@@ -226,26 +274,33 @@ export function IncenseCatalogView() {
 
   const handleOpenBoxWithScent = useCallback(
     (scent: ScentName | null) => {
-      setBoxInitialMsg("");
-      if (scent) {
-        setBoxPicked((prev) => {
-          if (prev.includes(scent)) return prev;
-          if (prev.length >= maxSlots) {
-            setBoxInitialMsg("Your box is full. Tap a pack in the box to swap it.");
-            return prev;
-          }
-          return [...prev, scent];
-        });
+      if (!scent) {
+        setBoxState({ open: true, picked: boxPicked, msg: "" });
+        return;
       }
-      setIsBoxOpen(true);
+      if (boxPicked.includes(scent)) {
+        setBoxState({ open: true, picked: boxPicked, msg: "" });
+        return;
+      }
+      if (boxPicked.length >= maxSlots) {
+        setBoxState({
+          open: true,
+          picked: boxPicked,
+          msg: "Your box is full. Tap a pack in the box to swap it.",
+        });
+        return;
+      }
+      setBoxState({ open: true, picked: [...boxPicked, scent], msg: "" });
     },
-    [maxSlots],
+    [boxPicked, maxSlots],
   );
 
   const handleCloseBox = useCallback(() => {
-    setIsBoxOpen(false);
-    setBoxInitialMsg("");
-  }, []);
+    setBoxState({ open: false, picked: boxPicked, msg: "" });
+    if (hash) {
+      void navigate(pathname + search, { replace: true });
+    }
+  }, [boxPicked, hash, navigate, pathname, search]);
 
   const rawSeeWhySummaryProduct = useMemo(() => {
     if (!seeWhyTarget || !categoryCatalog) return undefined;
@@ -302,7 +357,7 @@ export function IncenseCatalogView() {
         articleRef={(el) => {
           articleRefs.current[product.name] = el;
         }}
-        firstAtcRef={index === 0 ? firstAtcRef : undefined}
+        firstAtcRef={index === 0 ? assignFirstAtcRef : undefined}
         onOpenReviews={handleOpenReviews}
         onOpenSeeWhy={handleOpenSeeWhy}
         onOpenBoxBuilder={(s) => handleOpenBoxWithScent(s)}
@@ -311,15 +366,23 @@ export function IncenseCatalogView() {
     );
   };
 
+  const hasRefillInCart = cartItems.some((item) => Boolean(item.refillScent));
+  const finderProps = mapIncenseFinderToCatalog(mapped.finder, mapped.products);
+  const comparisonProps = mapIncenseComparisonToCatalog(mapped.comparison);
+  const reviewEntries = mapIncenseReviewsToCatalog(
+    mapped.reviewsByScent,
+    mapped.reviewTabs,
+  );
+
   return (
     <div className={styles.pageShell}>
-      <IncenseHero
+      <CatalogHero
         eyebrow={mapped.hero.eyebrow}
         titleMain={mapped.hero.titleMain}
         titleEm={mapped.hero.titleEm}
       />
 
-      <IncenseFilterBar
+      <CatalogFilterBar
         filters={mapped.filters}
         activeFilter={activeFilter}
         onSelectFilter={setActiveFilter}
@@ -341,7 +404,7 @@ export function IncenseCatalogView() {
       <div className={clsx(styles.grid, activeFilter !== "" && styles.gridFiltered)}>
         {mapped.products.slice(0, 2).map((p, idx) => renderCard(p, idx))}
 
-        <IncenseMarquee items={mapped.marqueeItems} />
+        <CatalogMarquee items={mapped.marqueeItems} />
 
         {mapped.products.slice(2, 4).map((p, idx) => renderCard(p, idx + 2))}
 
@@ -353,41 +416,59 @@ export function IncenseCatalogView() {
 
         {mapped.products.slice(4, 8).map((p, idx) => renderCard(p, idx + 4))}
 
-        <ScentFinderSection
+        <CatalogFinderSection
           className={styles.orderFinder}
-          finder={mapped.finder}
-          products={mapped.products}
+          heading={finderProps.heading}
+          groups={finderProps.groups}
+          products={finderProps.products}
           onJumpToProduct={handleJumpToProduct}
         />
 
         {mapped.products.slice(8).map((p, idx) => renderCard(p, idx + 8))}
       </div>
 
-      <ReorderGallerySection
-        heading={mapped.reorderHeading}
-        photos={mapped.reorderPhotos}
-      />
-      <DailyPoojaComparison comparison={mapped.comparison} />
-      <BuyerReviewsSection
-        heading={mapped.reviewsHeading}
-        categorySlug="incense-sticks"
-        subjectLabel={mapped.hero.eyebrow}
-        reviewsByScent={mapped.reviewsByScent}
-        reviewTabs={mapped.reviewTabs}
-        activeScent={activeReviewScent}
-        onSelectScent={setActiveReviewScent}
-        sectionRef={reviewsSectionRef}
-      />
-      <IncenseFaqSection heading={mapped.faqsHeading} faqs={mapped.faqs} />
+      <div ref={secondarySentinelRef}>
+        {nearSecondary && isSecondaryPending && !secondaryCatalog ? (
+          <>
+            <StoreSectionBandSkeleton cards={3} />
+            <ReviewCardsSkeleton count={4} />
+          </>
+        ) : (
+          <Suspense fallback={<StoreSectionBandSkeleton cards={3} />}>
+            <LazyCatalogGallerySection
+              heading={mapped.reorderHeading}
+              items={mapped.reorderPhotos}
+            />
+            <LazyCatalogComparisonSection comparison={comparisonProps} />
+            <LazyCatalogReviewsSection
+              heading={mapped.reviewsHeading}
+              categorySlug="incense-sticks"
+              subjectLabel={mapped.hero.eyebrow}
+              tabs={mapped.reviewTabs}
+              reviews={reviewEntries}
+              activeTab={activeReviewScent}
+              onSelectTab={setActiveReviewScent}
+              sectionRef={reviewsSectionRef}
+            />
+            <LazyCatalogFaqSection
+              heading={mapped.faqsHeading}
+              items={mapped.faqs}
+            />
+          </Suspense>
+        )}
+      </div>
 
-      <StickyOfferBar
+      <CatalogStickyBar
         visible={scrolledPastFirstCta}
-        offerPrice={mapped.boxDialog.offerPrice}
-        requiredSlots={mapped.boxDialog.requiredSlots}
         idleTitle={mapped.stickyIdleTitle}
         idleSubtitle={mapped.stickyIdleSubtitle}
         idleCtaLabel={mapped.stickyIdleCtaLabel}
-        onChooseBox={() => handleOpenBoxWithScent(null)}
+        cartSecondaryLabel={
+          hasRefillInCart
+            ? `Any ${mapped.boxDialog.requiredSlots} packs: ${formatInr(mapped.boxDialog.offerPrice)} box`
+            : null
+        }
+        onIdleAction={() => handleOpenBoxWithScent(null)}
       />
 
       <Suspense fallback={null}>
@@ -413,7 +494,13 @@ export function IncenseCatalogView() {
             boxConfig={mapped.boxDialog}
             picked={boxPicked}
             initialMessage={boxInitialMsg}
-            onPickedChange={setBoxPicked}
+            onPickedChange={(next) =>
+              setBoxState((prev) => ({
+                open: prev?.open ?? true,
+                picked: next,
+                msg: prev?.msg ?? "",
+              }))
+            }
             onClose={handleCloseBox}
             onAddBoxToCart={handleAddBoxToCart}
             onOpenCart={openCart}

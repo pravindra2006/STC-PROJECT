@@ -1,10 +1,15 @@
-import { useEffect } from "react";
+import { useMemo, type Ref } from "react";
+import { useInView } from "react-intersection-observer";
 import { useNavigate } from "react-router";
+import { Seo } from "@/components/seo/Seo";
 import {
   StoreCatalogSkeleton,
   StoreErrorState,
 } from "@/components/ui/StateFeedback";
-import { useStorefrontCategory } from "@/features/storefront";
+import {
+  useStorefrontCategoryCore,
+  useStorefrontCategorySecondary,
+} from "@/features/storefront";
 import { ApiError } from "@/lib/api/errors";
 import { mapCategoryToSgcConfig } from "../mappers";
 import { SgcCollectionView } from "./SgcCollectionView/SgcCollectionView";
@@ -17,22 +22,48 @@ export function SgcCategoryPage({
   fallbackTitle?: string;
 }) {
   const navigate = useNavigate();
-  const { data, isPending, isError, error, refetch, isFetching } =
-    useStorefrontCategory(slug);
+  const {
+    data: coreCatalog,
+    isPending,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useStorefrontCategoryCore(slug);
 
-  useEffect(() => {
-    if (data) {
-      document.title = data.seoTitle ?? `${data.name} – Sadhna.co™`;
-    } else if (fallbackTitle) {
-      document.title = fallbackTitle;
-    }
-  }, [data, fallbackTitle]);
+  const { ref: secondarySentinelRef, inView: nearSecondary } = useInView({
+    rootMargin: "500px 0px",
+    triggerOnce: true,
+    fallbackInView: true,
+  });
 
-  if (isPending && !data) {
-    return <StoreCatalogSkeleton cardCount={6} showFilterBar />;
+  const { data: secondaryCatalog, isPending: isSecondaryPending } =
+    useStorefrontCategorySecondary(slug, Boolean(coreCatalog) && nearSecondary);
+
+  const mergedCatalog = useMemo(() => {
+    if (!coreCatalog) return null;
+    if (!secondaryCatalog) return coreCatalog;
+    return {
+      ...coreCatalog,
+      sections: secondaryCatalog.sections,
+      trustFacts: secondaryCatalog.trustFacts,
+      reviews: secondaryCatalog.reviews,
+      faqs: secondaryCatalog.faqs,
+      seeWhyConfig: secondaryCatalog.seeWhyConfig,
+      offers: secondaryCatalog.offers,
+    };
+  }, [coreCatalog, secondaryCatalog]);
+
+  if (isPending && !coreCatalog) {
+    return (
+      <>
+        {fallbackTitle ? <Seo title={fallbackTitle} exactTitle /> : null}
+        <StoreCatalogSkeleton cardCount={6} showFilterBar />
+      </>
+    );
   }
 
-  if (isError || !data) {
+  if (isError || !mergedCatalog) {
     const isNotFound = error instanceof ApiError && error.status === 404;
     return (
       <StoreErrorState
@@ -55,5 +86,18 @@ export function SgcCategoryPage({
     );
   }
 
-  return <SgcCollectionView config={mapCategoryToSgcConfig(data)} />;
+  return (
+    <>
+      <Seo
+        title={mergedCatalog.seoTitle ?? `${mergedCatalog.name} – STC™`}
+        exactTitle
+        description={mergedCatalog.seoDescription ?? undefined}
+      />
+      <SgcCollectionView
+        config={mapCategoryToSgcConfig(mergedCatalog)}
+        secondarySentinelRef={secondarySentinelRef as Ref<HTMLDivElement>}
+        isSecondaryLoading={nearSecondary && isSecondaryPending && !secondaryCatalog}
+      />
+    </>
+  );
 }

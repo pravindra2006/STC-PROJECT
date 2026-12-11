@@ -3,11 +3,11 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
-  useState,
   type CSSProperties,
   type MouseEvent,
 } from "react";
 import { Link, useLocation } from "react-router";
+import { useScrolledPast } from "@/hooks/useScrolledPast";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useUiStore } from "@/stores/ui.store";
 import { useStorefrontShell } from "../../api";
@@ -34,7 +34,7 @@ export function DesktopHeader() {
   const cartItems = useUiStore((s) => s.cartItems);
   const cartPopTick = useUiStore((s) => s.cartPopTick);
 
-  const [isFloating, setIsFloating] = useState(false);
+  const isFloating = useScrolledPast(60);
   const { pathname } = useLocation();
 
   const headerRef = useRef<HTMLDivElement>(null);
@@ -53,38 +53,20 @@ export function DesktopHeader() {
   const headerGroups = (shell?.navGroups ?? [])
     .filter((g) => g.location === "HEADER")
     .sort((a, b) => a.sortOrder - b.sortOrder);
-  const offerLabel =
-    settings?.megaMenuOfferLabel ?? "Any 3 packs + free attar spray: ₹1,099";
-  const offerHref =
-    settings?.megaMenuOfferHref ?? "/pages/999-combo-free-chandan-attar-spray";
-  const whatsappUrl = settings?.whatsappUrl ?? "#";
-  const trackUrl = settings?.whatsappTrackUrl ?? "#";
+  const offerLabel = settings?.megaMenuOfferLabel ?? "";
+  const offerHref = settings?.megaMenuOfferHref ?? "";
+  const whatsappUrl = settings?.whatsappUrl ?? "";
+  const trackUrl = settings?.whatsappTrackUrl ?? "";
   const accountUrl = settings?.accountUrl ?? "/account";
-  const supportEmailRaw = settings?.supportEmail ?? "support@sadhna.co";
-  const supportEmailHref = supportEmailRaw.startsWith("mailto:")
-    ? supportEmailRaw
-    : `mailto:${supportEmailRaw}`;
+  const supportEmailRaw = settings?.supportEmail ?? "";
+  const supportEmailHref = supportEmailRaw
+    ? supportEmailRaw.startsWith("mailto:")
+      ? supportEmailRaw
+      : `mailto:${supportEmailRaw}`
+    : "";
   const supportEmailLabel = supportEmailRaw.replace(/^mailto:/, "");
 
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-
-  // Scroll listener for floating glass pill transition (rAF-throttled)
-  useEffect(() => {
-    let ticking = false;
-    const updateScroll = () => {
-      ticking = false;
-      setIsFloating(window.scrollY > 60);
-    };
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(updateScroll);
-      }
-    };
-    updateScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   // Subtle initial brand reveal + wisp animation matching reference behavior
   useEffect(() => {
@@ -257,7 +239,7 @@ export function DesktopHeader() {
             ref={logoRef}
             className={styles.logo}
             to="/"
-            aria-label="Sadhna.co home"
+            aria-label={settings?.brandName ? `${settings.brandName} home` : "Home"}
             onClick={handleLogoClick}
             onMouseEnter={() => {
               puffWisp();

@@ -72,12 +72,12 @@ export default function LoginPage() {
 
   return (
     <div className={styles.page}>
-      <Seo title="Sign In" description="Sign in to Sadhna.co Admin & Account" />
+      <Seo title="Sign In" description="Sign in to STC Admin & Account" noIndex />
 
       <div className={styles.card}>
         <div className={styles.header}>
           <div className={styles.eyebrow}>शुद्धं समर्पयामि</div>
-          <h1 className={styles.title}>Sadhna.co Portal</h1>
+          <h1 className={styles.title}>STC Portal</h1>
           <p className={styles.subtitle}>
             {mode === "signin"
               ? "Sign in with your storefront or administrator credentials"
@@ -157,7 +157,7 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 autoComplete="email"
-                placeholder="admin@sadhna.co"
+                placeholder="admin@stc.store"
               />
             </div>
 
@@ -191,7 +191,7 @@ export default function LoginPage() {
             <Link to="/" className={styles.backLink}>
               &larr; Back to Storefront
             </Link>
-            <span>Sadhna.co · Admin Access</span>
+            <span>STC · Admin Access</span>
           </div>
         </div>
       </div>

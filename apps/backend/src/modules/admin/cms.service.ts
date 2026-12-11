@@ -127,9 +127,9 @@ export async function getSiteSettings(db: Database): Promise<AdminSiteSettings> 
     row = await db.siteSettings.create({
       data: {
         id: "default",
-        brandName: "Sadhna.co",
-        legalEntityName: "Ashtaveda Wellness LLP (Sadhna.co)",
-        copyrightText: "© 2026 Ashtaveda Wellness LLP (Sadhna.co)",
+        brandName: "STC",
+        legalEntityName: "STC",
+        copyrightText: "© 2026 STC",
         registeredAddress: "India",
         shipsInLabel: "Ships in 24 hours",
         deliveryWindowLabel: "Delivered in 3–4 days",
