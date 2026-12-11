@@ -1,5 +1,7 @@
 .sec {
   margin-top: 36px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .h2 {
@@ -11,9 +13,15 @@
 
 .two {
   display: block;
+  min-width: 0;
+}
+
+.two > * {
+  min-width: 0;
 }
 
 .pad {
+  min-width: 0;
   padding: 0 16px;
 }
 
@@ -98,7 +106,7 @@
 
 .ins {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -106,6 +114,7 @@
 }
 
 .ins li {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -151,7 +160,7 @@
 
 .use {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -218,7 +227,7 @@
 
 .blab {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
   padding: 6px 0;
   list-style: none;
@@ -232,7 +241,7 @@
 
 .chips {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin: 12px 0 0;
   padding: 0;
@@ -342,6 +351,7 @@
   grid-auto-columns: 44%;
   gap: 10px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   margin: 0 -16px;
@@ -351,6 +361,10 @@
 
 .xs::-webkit-scrollbar {
   display: none;
+}
+
+.xs > * {
+  min-width: 0;
 }
 
 .xc {
@@ -365,7 +379,9 @@
 
 .xc img {
   display: block;
+  flex: none;
   width: 100%;
+  height: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
 }
@@ -433,12 +449,14 @@
 
   .two {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0 48px;
     align-items: start;
   }
 
   .xs {
+    width: 100%;
+    max-width: 100%;
     grid-auto-columns: 23%;
     margin: 0;
     padding: 0 0 4px;

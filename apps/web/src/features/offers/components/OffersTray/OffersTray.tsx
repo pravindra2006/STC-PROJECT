@@ -1,10 +1,10 @@
 import clsx from "clsx";
 import type { IncenseProduct } from "@/features/incense";
-import { OFFER_BOX_CONFIG } from "../../data/offers";
 import styles from "./OffersTray.module.css";
 
 export interface OffersTrayBoxConfig {
   requiredSlots: number;
+  offerPrice?: number;
   freeAttarImage?: string;
   freeStandsImage?: string;
   freeAttarAlt?: string;
@@ -33,12 +33,10 @@ export function OffersTray({
   config,
   previewMode = false,
 }: OffersTrayProps) {
-  const requiredSlots = Math.max(
-    1,
-    config?.requiredSlots ?? OFFER_BOX_CONFIG.requiredSlots,
-  );
-  const freeAttarImg = config?.freeAttarImage || OFFER_BOX_CONFIG.freeAttarImage;
-  const freeStandsImg = config?.freeStandsImage || OFFER_BOX_CONFIG.freeStandsImage;
+  const requiredSlots = Math.max(1, config?.requiredSlots ?? 3);
+  const offerPrice = config?.offerPrice ?? 1099;
+  const freeAttarImg = config?.freeAttarImage || "/assets/menu/sgc-x-at-chandan-1.webp";
+  const freeStandsImg = config?.freeStandsImage || "/assets/brand/sgc-x-stand-free.webp";
   const remaining = Math.max(0, requiredSlots - picks.length);
   const isFull = remaining === 0;
   const pct = (picks.length / requiredSlots) * 100;
@@ -98,6 +96,7 @@ export function OffersTray({
                 </button>
               );
             }
+
             return (
               <span
                 key={`${item.name}-${slotIdx}`}
@@ -151,8 +150,7 @@ export function OffersTray({
           onClick={onPrimaryAction}
         >
           {isFull
-            ? config?.ctaLabel ||
-              `Add box, ₹${OFFER_BOX_CONFIG.price.toLocaleString("en-IN")}`
+            ? config?.ctaLabel || `Add box, ₹${offerPrice.toLocaleString("en-IN")}`
             : `Pick ${remaining}${remaining === requiredSlots ? "" : " more"}`}
         </button>
       </div>

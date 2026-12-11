@@ -8,17 +8,9 @@ import {
   type MouseEvent,
 } from "react";
 import { Link, useLocation } from "react-router";
+import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useUiStore } from "@/stores/ui.store";
-import {
-  ACCOUNT_URL,
-  ANY_THREE_OFFER_URL,
-  DESKTOP_NAV_LINKS,
-  MEGA_MENU_PANELS,
-  SUPPORT_EMAIL,
-  WHATSAPP_TRACK_URL,
-  WHATSAPP_URL,
-} from "../../data/navigation";
-import type { DesktopNavKey } from "../../types";
+import { useStorefrontShell } from "../../api";
 import {
   ArrowRightIcon,
   BagIcon,
@@ -52,9 +44,27 @@ export function DesktopHeader() {
   const bagBtnRef = useRef<HTMLButtonElement>(null);
   const bgRef = useRef<HTMLDivElement>(null);
   const capRef = useRef<HTMLDivElement>(null);
-  const panelRefs = useRef<Partial<Record<DesktopNavKey, HTMLDivElement | null>>>({});
+  const panelRefs = useRef<Partial<Record<string, HTMLDivElement | null>>>({});
   const hoverTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
+
+  const { data: shell } = useStorefrontShell();
+  const settings = shell?.settings;
+  const headerGroups = (shell?.navGroups ?? [])
+    .filter((g) => g.location === "HEADER")
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const offerLabel =
+    settings?.megaMenuOfferLabel ?? "Any 3 packs + free attar spray: ₹1,099";
+  const offerHref =
+    settings?.megaMenuOfferHref ?? "/pages/999-combo-free-chandan-attar-spray";
+  const whatsappUrl = settings?.whatsappUrl ?? "#";
+  const trackUrl = settings?.whatsappTrackUrl ?? "#";
+  const accountUrl = settings?.accountUrl ?? "/account";
+  const supportEmailRaw = settings?.supportEmail ?? "support@sadhna.co";
+  const supportEmailHref = supportEmailRaw.startsWith("mailto:")
+    ? supportEmailRaw
+    : `mailto:${supportEmailRaw}`;
+  const supportEmailLabel = supportEmailRaw.replace(/^mailto:/, "");
 
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -146,7 +156,7 @@ export function DesktopHeader() {
       return;
     }
 
-    const el = panelRefs.current[activeMegaMenu as DesktopNavKey];
+    const el = panelRefs.current[activeMegaMenu];
     const height = el ? el.offsetHeight : 0;
     bg.style.transform = height ? `scaleY(${height / 100})` : "scaleY(0)";
     cap.style.transform = height ? `translateY(${height - (isFloating ? 17 : 0)}px)` : "";
@@ -173,7 +183,7 @@ export function DesktopHeader() {
     }
   };
 
-  const scheduleOpen = (key: DesktopNavKey) => {
+  const scheduleOpen = (key: string) => {
     if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
@@ -261,12 +271,12 @@ export function DesktopHeader() {
           </Link>
 
           <nav className={styles.nav} aria-label="Shop">
-            {DESKTOP_NAV_LINKS.map((item) => {
+            {headerGroups.map((item) => {
               const active = activeMegaMenu === item.key;
               return (
                 <StoreLink
-                  key={item.key}
-                  href={item.href}
+                  key={item.id}
+                  href={item.href ?? `/collections/${item.key}`}
                   className={clsx(styles.navLink, active && styles.navLinkActive)}
                   onMouseEnter={() => scheduleOpen(item.key)}
                   onMouseLeave={() => {
@@ -304,16 +314,16 @@ export function DesktopHeader() {
             </button>
             <a
               className={styles.iconBtn}
-              href={WHATSAPP_TRACK_URL}
+              href={trackUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Track order"
             >
               <TruckIcon />
             </a>
-            <a className={styles.iconBtn} href={ACCOUNT_URL} aria-label="My account">
+            <StoreLink className={styles.iconBtn} href={accountUrl} aria-label="My account">
               <UserIcon />
-            </a>
+            </StoreLink>
             <button
               ref={bagBtnRef}
               type="button"
@@ -332,32 +342,37 @@ export function DesktopHeader() {
           <div ref={capRef} className={styles.cap} />
         </div>
 
-        {DESKTOP_NAV_LINKS.map(({ key }) => {
-          const panel = MEGA_MENU_PANELS[key];
-          const panelActive = activeMegaMenu === key;
+        {headerGroups.map((panel) => {
+          const panelActive = activeMegaMenu === panel.key;
+          const bigLinks = panel.columns
+            .filter((c) => c.kind === "BIG_LINK")
+            .flatMap((c) => c.links);
+          const linkCols = panel.columns.filter((c) => c.kind !== "BIG_LINK");
           let staggerIndex = 0;
           const nextIdx = () => staggerIndex++;
 
           return (
             <div
-              key={key}
+              key={panel.id}
               ref={(el) => {
-                panelRefs.current[key] = el;
+                panelRefs.current[panel.key] = el;
               }}
               className={clsx(styles.panel, panelActive && styles.panelOn)}
               aria-hidden={!panelActive}
             >
               <div className={styles.panelInner}>
                 <div className={styles.panelBig}>
-                  <span
-                    className={clsx(styles.panelEb, styles.stagger)}
-                    style={staggerStyle(nextIdx())}
-                  >
-                    {panel.eyebrow}
-                  </span>
-                  {panel.bigLinks.map((link) => (
+                  {panel.eyebrow && (
+                    <span
+                      className={clsx(styles.panelEb, styles.stagger)}
+                      style={staggerStyle(nextIdx())}
+                    >
+                      {panel.eyebrow}
+                    </span>
+                  )}
+                  {bigLinks.map((link) => (
                     <StoreLink
-                      key={link.label}
+                      key={link.id}
                       href={link.href}
                       className={styles.stagger}
                       style={staggerStyle(nextIdx())}
@@ -370,32 +385,36 @@ export function DesktopHeader() {
                       {link.label}
                     </StoreLink>
                   ))}
-                  <StoreLink
-                    href={panel.allLink.href}
-                    className={clsx(styles.panelAll, styles.stagger)}
-                    style={staggerStyle(nextIdx())}
-                    tabIndex={panelActive ? 0 : -1}
-                    onClick={() => {
-                      clearTimers();
-                      setActiveMegaMenu(null);
-                    }}
-                  >
-                    {panel.allLink.label}
-                    <ArrowRightIcon />
-                  </StoreLink>
+                  {panel.allLinkHref && panel.allLinkLabel && (
+                    <StoreLink
+                      href={panel.allLinkHref}
+                      className={clsx(styles.panelAll, styles.stagger)}
+                      style={staggerStyle(nextIdx())}
+                      tabIndex={panelActive ? 0 : -1}
+                      onClick={() => {
+                        clearTimers();
+                        setActiveMegaMenu(null);
+                      }}
+                    >
+                      {panel.allLinkLabel}
+                      <ArrowRightIcon />
+                    </StoreLink>
+                  )}
                 </div>
 
                 <div className={styles.panelSm}>
-                  {panel.columns.map((col) => (
+                  {linkCols.map((col) => (
                     <div
-                      key={col.heading}
+                      key={col.id}
                       className={clsx(styles.col, styles.stagger)}
                       style={staggerStyle(nextIdx())}
                     >
-                      <span className={styles.colHeading}>{col.heading}</span>
+                      {col.heading && (
+                        <span className={styles.colHeading}>{col.heading}</span>
+                      )}
                       {col.links.map((link) => (
                         <StoreLink
-                          key={link.label}
+                          key={link.id}
                           href={link.href}
                           tabIndex={panelActive ? 0 : -1}
                           onClick={() => {
@@ -411,9 +430,9 @@ export function DesktopHeader() {
                 </div>
 
                 <div className={styles.panelFeatured}>
-                  {panel.featured.map((item) => (
+                  {panel.featuredProducts.map((item) => (
                     <StoreLink
-                      key={item.title}
+                      key={item.id}
                       href={item.href}
                       className={styles.stagger}
                       style={staggerStyle(nextIdx())}
@@ -427,19 +446,21 @@ export function DesktopHeader() {
                         className={styles.tile}
                         style={{ aspectRatio: item.aspectRatio }}
                       >
-                        <img
-                          src={item.image}
-                          alt={item.title}
-                          loading="lazy"
-                          decoding="async"
-                          width={560}
-                          height={560}
-                        />
+                        {item.imageUrl && (
+                          <img
+                            src={resolveDisplayMediaUrl(item.imageUrl, "products", item.productSlug)}
+                            alt={item.title}
+                            loading="lazy"
+                            decoding="async"
+                            width={560}
+                            height={560}
+                          />
+                        )}
                       </span>
                       <b>{item.title}</b>
                       <span className={styles.meta}>
                         <span>{item.meta}</span>
-                        <em>{item.price}</em>
+                        <em>{item.priceLabel}</em>
                       </span>
                     </StoreLink>
                   ))}
@@ -451,19 +472,19 @@ export function DesktopHeader() {
                 >
                   <StoreLink
                     className={styles.panelOffer}
-                    href={ANY_THREE_OFFER_URL}
+                    href={offerHref}
                     tabIndex={panelActive ? 0 : -1}
                     onClick={() => {
                       clearTimers();
                       setActiveMegaMenu(null);
                     }}
                   >
-                    Any 3 packs + free attar spray: ₹1,099
+                    {offerLabel}
                     <ArrowRightIcon />
                   </StoreLink>
                   <span>
                     <a
-                      href={WHATSAPP_URL}
+                      href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       tabIndex={panelActive ? 0 : -1}
@@ -471,20 +492,20 @@ export function DesktopHeader() {
                       <WhatsAppIcon />
                       WhatsApp us
                     </a>
-                    <a href={SUPPORT_EMAIL} tabIndex={panelActive ? 0 : -1}>
-                      support@sadhna.co
+                    <a href={supportEmailHref} tabIndex={panelActive ? 0 : -1}>
+                      {supportEmailLabel}
                     </a>
                     <a
-                      href={WHATSAPP_TRACK_URL}
+                      href={trackUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       tabIndex={panelActive ? 0 : -1}
                     >
                       Track order
                     </a>
-                    <a href={ACCOUNT_URL} tabIndex={panelActive ? 0 : -1}>
+                    <StoreLink href={accountUrl} tabIndex={panelActive ? 0 : -1}>
                       My account
-                    </a>
+                    </StoreLink>
                   </span>
                 </div>
               </div>

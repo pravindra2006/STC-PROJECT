@@ -1,13 +1,9 @@
 import clsx from "clsx";
 import { useMemo, useRef, useState } from "react";
-import {
-  FINDER_AROMA_OPTIONS,
-  FINDER_PURPOSE_OPTIONS,
-  FINDER_TIME_OPTIONS,
-  INCENSE_PRODUCTS,
-} from "../../data/incense";
+import { StoreLink } from "@/features/storefront";
 import type {
   AromaFacet,
+  IncenseFinderConfig,
   IncenseProduct,
   PurposeFacet,
   ScentName,
@@ -18,14 +14,16 @@ import styles from "./ScentFinderSection.module.css";
 interface ScentFinderSectionProps {
   className?: string;
   variant?: "band" | "contained";
-  products?: readonly IncenseProduct[];
+  finder: IncenseFinderConfig;
+  products: readonly IncenseProduct[];
   onJumpToProduct: (scent: ScentName) => void;
 }
 
 export function ScentFinderSection({
   className,
   variant = "band",
-  products = INCENSE_PRODUCTS,
+  finder,
+  products,
   onJumpToProduct,
 }: ScentFinderSectionProps) {
   const [selectedAroma, setSelectedAroma] = useState<AromaFacet | "">("");
@@ -41,16 +39,24 @@ export function ScentFinderSection({
     if (selectedCount === 0) return [];
     return products
       .map((product, index) => {
-      let score = 0;
-      if (selectedPurpose && product.purposeFacets.includes(selectedPurpose)) score += 1;
-      if (selectedTime && product.timeFacets.includes(selectedTime)) score += 1;
-      if (selectedAroma && product.aromaFacets.includes(selectedAroma)) score += 1;
-      return { product, index, score };
-    })
+        let score = 0;
+        if (selectedPurpose && product.purposeFacets.includes(selectedPurpose)) score += 1;
+        if (selectedTime && product.timeFacets.includes(selectedTime)) score += 1;
+        if (selectedAroma && product.aromaFacets.includes(selectedAroma)) score += 1;
+        return { product, index, score };
+      })
       .filter((entry) => entry.score > 0)
       .sort((a, b) => b.score - a.score || a.index - b.index)
       .slice(0, 6);
   }, [products, selectedAroma, selectedPurpose, selectedTime, selectedCount]);
+
+  if (
+    finder.aromaOptions.length === 0 &&
+    finder.purposeOptions.length === 0 &&
+    finder.timeOptions.length === 0
+  ) {
+    return null;
+  }
 
   const hasExactMatch = matches.some((m) => m.score === selectedCount);
 
@@ -71,14 +77,14 @@ export function ScentFinderSection({
         variant === "contained" && styles.contained,
         className,
       )}
-      aria-label="Need help choosing?"
+      aria-label={finder.heading}
     >
       <div className={styles.scallop} aria-hidden="true" />
-      <h2>Need help choosing?</h2>
+      <h2>{finder.heading}</h2>
 
-      <h3>Which smell do you love?</h3>
+      <h3>{finder.aromaHeading}</h3>
       <div className={styles.visualGrid}>
-        {FINDER_AROMA_OPTIONS.map((opt) => {
+        {finder.aromaOptions.map((opt) => {
           const pressed = selectedAroma === opt.value;
           return (
             <button
@@ -86,7 +92,7 @@ export function ScentFinderSection({
               type="button"
               className={clsx(styles.op, styles.visualBtn)}
               aria-pressed={pressed}
-              style={{ backgroundImage: `url(${opt.image})` }}
+              style={opt.image ? { backgroundImage: `url(${opt.image})` } : undefined}
               onClick={() => {
                 setSelectedAroma((prev) => (prev === opt.value ? "" : opt.value));
                 resetScroll();
@@ -98,9 +104,9 @@ export function ScentFinderSection({
         })}
       </div>
 
-      <h3>What is it for?</h3>
+      <h3>{finder.purposeHeading}</h3>
       <div className={styles.pillRow}>
-        {FINDER_PURPOSE_OPTIONS.map((opt) => {
+        {finder.purposeOptions.map((opt) => {
           const pressed = selectedPurpose === opt.value;
           return (
             <button
@@ -119,9 +125,9 @@ export function ScentFinderSection({
         })}
       </div>
 
-      <h3>When?</h3>
+      <h3>{finder.timeHeading}</h3>
       <div className={clsx(styles.pillRow, styles.timeRow)}>
-        {FINDER_TIME_OPTIONS.map((opt) => {
+        {finder.timeOptions.map((opt) => {
           const pressed = selectedTime === opt.value;
           return (
             <button
@@ -155,8 +161,8 @@ export function ScentFinderSection({
             {matches.map(({ product, score }) => {
               const isExact = score === selectedCount;
               return (
-                <a
-                  key={product.name}
+                <StoreLink
+                  key={product.id}
                   href={product.href}
                   onClick={(e) => {
                     e.preventDefault();
@@ -178,7 +184,7 @@ export function ScentFinderSection({
                   </div>
                   <b>{product.name}</b>
                   <i>{product.description}</i>
-                </a>
+                </StoreLink>
               );
             })}
           </div>

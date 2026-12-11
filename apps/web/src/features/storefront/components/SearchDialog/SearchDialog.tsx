@@ -1,11 +1,13 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { APP_LOCALE } from "@repo/shared";
-import { useUiStore } from "@/stores/ui.store";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
+import { APP_LOCALE, STOREFRONT_REVIEW_LIMITS } from "@repo/shared";
 import {
-  POPULAR_SEARCH_TERMS,
-  SEARCH_CATALOG_ITEMS,
-  SEARCH_COLLECTIONS,
-} from "../../data/catalog";
+  SearchDialogRowsSkeleton,
+  StateBanner,
+} from "@/components/ui/StateFeedback";
+import { resolveDisplayMediaUrl } from "@/lib/media";
+import { useUiStore } from "@/stores/ui.store";
+import { useStorefrontSearch, useStorefrontShell } from "../../api";
 import { ArrowRightIcon, BackArrowIcon, CloseIcon, SearchIcon } from "../Icons";
 import { StoreLink } from "../StoreLink";
 import styles from "./SearchDialog.module.css";
@@ -54,27 +56,55 @@ export function SearchDialog() {
     };
   }, [isSearchOpen, closeSearch]);
 
-  const trimmed = query.trim().toLowerCase();
+  const navigate = useNavigate();
+  const trimmed = query.trim();
+  const maxQueryLen = STOREFRONT_REVIEW_LIMITS.MAX_SEARCH_QUERY_LENGTH;
+  const isOverLimit = query.length > maxQueryLen;
 
-  const matchingCollections = useMemo(() => {
-    if (!trimmed) return [];
-    return SEARCH_COLLECTIONS.filter((c) => c.title.toLowerCase().includes(trimmed));
-  }, [trimmed]);
+  const { data: shell } = useStorefrontShell();
+  const {
+    data: searchData,
+    isFetching,
+    isError,
+    refetch,
+  } = useStorefrontSearch(trimmed, isSearchOpen && !isOverLimit);
 
-  const matchingProducts = useMemo(() => {
-    if (!trimmed) return [];
-    return SEARCH_CATALOG_ITEMS.filter(
-      (item) =>
-        item.title.toLowerCase().includes(trimmed) ||
-        item.subtitle.toLowerCase().includes(trimmed) ||
-        item.keywords.some((kw) => kw.includes(trimmed)),
-    ).slice(0, 8);
-  }, [trimmed]);
+  const popularTerms = shell?.settings.popularSearchTerms ?? [];
+  const placeholder =
+    shell?.settings.searchPlaceholder ?? "Search Chandan, havan cups, gifts…";
+
+  const matchingCollections = trimmed
+    ? [
+        ...(searchData?.categories.map((c) => ({
+          title: c.name,
+          href: c.href,
+        })) ?? []),
+        ...(searchData?.collections.map((c) => ({
+          title: c.title,
+          href: c.href,
+        })) ?? []),
+      ]
+    : [];
+
+  const matchingProducts = trimmed
+    ? (searchData?.products ?? []).slice(0, 8).map((p) => ({
+        id: p.id,
+        title: p.fullName || p.name,
+        subtitle: p.shortDescription,
+        price: p.price,
+        compareAtPrice: p.compareAtPrice,
+        image: resolveDisplayMediaUrl(p.primaryImageUrl, "products", p.id),
+        href: p.href,
+      }))
+    : [];
 
   if (!isSearchOpen) return null;
 
   const noResults =
-    Boolean(trimmed) && matchingCollections.length === 0 && matchingProducts.length === 0;
+    Boolean(trimmed) &&
+    !isFetching &&
+    matchingCollections.length === 0 &&
+    matchingProducts.length === 0;
 
   return (
     <div className={styles.dialog} role="dialog" aria-modal="true" aria-label="Search">
@@ -92,6 +122,9 @@ export function SearchDialog() {
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!trimmed || isOverLimit) return;
+            closeSearch();
+            navigate(`/search?q=${encodeURIComponent(trimmed)}`);
           }}
         >
           <SearchIcon className={styles.lens} />
@@ -105,7 +138,7 @@ export function SearchDialog() {
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
-            placeholder="Search Chandan, havan cups, gifts…"
+            placeholder={placeholder}
             aria-label="Search"
           />
           {query ? (
@@ -126,11 +159,20 @@ export function SearchDialog() {
 
       <div className={styles.body}>
         <div className={styles.wrap} aria-live="polite">
-          {!trimmed ? (
+          {isOverLimit ? (
+            <StateBanner
+              variant="invalid"
+              prominence="exaggerated"
+              title="Search text is too long"
+              description={`Limit is ${maxQueryLen} characters (currently ${query.length}).`}
+              actionLabel="Trim query"
+              onAction={() => setQuery((q) => q.slice(0, maxQueryLen))}
+            />
+          ) : !trimmed ? (
             <>
               <h2 className={styles.heading}>Popular searches</h2>
               <div className={styles.chips}>
-                {POPULAR_SEARCH_TERMS.map((term) => (
+                {popularTerms.map((term) => (
                   <button
                     key={term}
                     type="button"
@@ -146,6 +188,17 @@ export function SearchDialog() {
                 ))}
               </div>
             </>
+          ) : isFetching ? (
+            <SearchDialogRowsSkeleton count={4} />
+          ) : isError ? (
+            <StateBanner
+              variant="error"
+              prominence="exaggerated"
+              title="Could not search right now"
+              description="Check your connection and retry your search."
+              actionLabel="Retry"
+              onAction={() => void refetch()}
+            />
           ) : noResults ? (
             <>
               <p className={styles.emptyMsg}>
@@ -153,7 +206,7 @@ export function SearchDialog() {
               </p>
               <h2 className={styles.heading}>Popular searches</h2>
               <div className={styles.chips}>
-                {POPULAR_SEARCH_TERMS.map((term) => (
+                {popularTerms.map((term) => (
                   <button
                     key={term}
                     type="button"
@@ -229,13 +282,14 @@ export function SearchDialog() {
                 </>
               ) : null}
 
-              <a
+              <StoreLink
                 className={styles.seeAll}
-                href={`https://sadhna.co/search?q=${encodeURIComponent(query.trim())}`}
+                href={`/search?q=${encodeURIComponent(trimmed)}`}
+                onClick={closeSearch}
               >
-                See all results for “{query.trim()}”
+                See all results for “{trimmed}”
                 <ArrowRightIcon />
-              </a>
+              </StoreLink>
             </>
           )}
         </div>

@@ -31,6 +31,7 @@ import {
   SocialPlatform,
   TrustFactPlacement,
 } from "../src/index.ts";
+import { seedStorefrontComplete } from "./seed-storefront.ts";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required to seed");
@@ -866,6 +867,11 @@ async function seedProductsAndDetails(
   categories: Map<string, string>,
   valueIds: Map<string, string>,
 ) {
+  await db.productVariant.updateMany({
+    where: { externalVariantId: { not: null } },
+    data: { externalVariantId: null },
+  });
+
   const incenseCatId = categories.get("incense-sticks");
   const havanCatId = categories.get("organic-havan-cups");
   const perfumeCatId = categories.get("body-perfume");
@@ -2233,6 +2239,7 @@ async function main() {
   const offer = await seedOffers(products, variants, groupIds);
   await seedLandingPagesAndMenus(categories, products);
   await seedReviewsAndFaqs(categories, products, offer.id);
+  await seedStorefrontComplete(db);
 
   const [
     collectionCount,

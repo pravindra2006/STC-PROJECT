@@ -1,9 +1,9 @@
 import clsx from "clsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { APP_LOCALE, APP_TIMEZONE } from "@repo/shared";
+import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useUiStore } from "@/stores/ui.store";
-import { CROSS_SELL_RAIL, REFILL_SCENT_OPTIONS } from "../../data/catalog";
-import { WHATSAPP_URL } from "../../data/navigation";
+import { useStorefrontShell } from "../../api";
 import {
   ArrowRightIcon,
   BoxIcon,
@@ -77,6 +77,7 @@ export function CartDrawer() {
 
   const [checkoutNotice, setCheckoutNotice] = useState(false);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const { data: shell } = useStorefrontShell();
 
   const deliveryDates = useMemo(() => getDeliveryDates(), []);
 
@@ -111,6 +112,10 @@ export function CartDrawer() {
 
   if (!isCartOpen) return null;
 
+  const settings = shell?.settings;
+  const whatsappUrl = settings?.whatsappUrl ?? "#";
+  const refillScentOptions = shell?.refillScents ?? [];
+
   const totalCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const totalMrp = cartItems.reduce(
     (sum, item) =>
@@ -128,23 +133,29 @@ export function CartDrawer() {
     .filter((s): s is string => Boolean(s));
   const showAny3Nudge = haveScents.length > 0 && refillQty <= 2;
   const neededForBox = Math.max(0, 3 - haveScents.length);
-  const availableScentOptions = REFILL_SCENT_OPTIONS.filter(
-    (opt) => !haveScents.includes(opt.name),
-  ).slice(0, 6);
+  const availableScentOptions = refillScentOptions
+    .filter((opt) => !haveScents.includes(opt.name))
+    .slice(0, 6);
   const activeBoxPicks = selectedBoxScents.slice(0, neededForBox);
   const leftToPick = Math.max(0, neededForBox - activeBoxPicks.length);
 
-  const slotImages: string[] = [
-    ...refillLines.map((i) => i.image),
-    ...activeBoxPicks.flatMap((name) => {
-      const opt = REFILL_SCENT_OPTIONS.find((o) => o.name === name);
-      return opt ? [opt.image] : [];
-    }),
-  ];
+  const slotImages: string[] = [...refillLines.map((i) => i.image)];
 
-  const railItems = CROSS_SELL_RAIL.filter(
-    (candidate) => !cartItems.some((item) => item.id === candidate.id),
-  );
+  const railItems = (shell?.cartCrossSells ?? [])
+    .map((p) => {
+      const defVar = p.variants.find((v) => v.isDefault) ?? p.variants[0];
+      return {
+        id: defVar?.id ?? p.id,
+        title: p.name,
+        subtitle: defVar?.label ?? p.shortDescription,
+        price: defVar?.price ?? p.price,
+        compareAtPrice: defVar?.compareAtPrice ?? p.compareAtPrice ?? undefined,
+        image: resolveDisplayMediaUrl(p.primaryImageUrl, "products", p.id),
+        rating: p.rating > 0 ? p.rating.toFixed(1) : undefined,
+        href: defVar?.href ?? p.href,
+      };
+    })
+    .filter((candidate) => !cartItems.some((item) => item.id === candidate.id));
 
   return (
     <div className={styles.root}>
@@ -315,13 +326,12 @@ export function CartDrawer() {
                         const pressed = activeBoxPicks.includes(opt.name);
                         return (
                           <button
-                            key={opt.name}
+                            key={opt.id}
                             type="button"
                             className={styles.scentBtn}
                             aria-pressed={pressed}
                             onClick={() => toggleBoxScent(opt.name, neededForBox)}
                           >
-                            <img src={opt.image} alt="" loading="lazy" />
                             {opt.name}
                           </button>
                         );
@@ -346,13 +356,19 @@ export function CartDrawer() {
                   <h4>Goes well with</h4>
                   {railItems.map((candidate) => (
                     <article key={candidate.id} className={styles.crossRow}>
-                      <img src={candidate.image} alt="" loading="lazy" />
-                      <h5>
-                        {candidate.title}
-                        <small>
-                          {candidate.subtitle} · {formatInr(candidate.price)}
-                        </small>
-                      </h5>
+                      <StoreLink
+                        href={candidate.href}
+                        onClick={handleClose}
+                        style={{ display: "contents", color: "inherit", textDecoration: "none" }}
+                      >
+                        <img src={candidate.image} alt="" loading="lazy" />
+                        <h5>
+                          {candidate.title}
+                          <small>
+                            {candidate.subtitle} · {formatInr(candidate.price)}
+                          </small>
+                        </h5>
+                      </StoreLink>
                       <button
                         type="button"
                         className={styles.crossAddBtn}
@@ -366,7 +382,7 @@ export function CartDrawer() {
               ) : null}
 
               <div className={styles.helpLink}>
-                <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
                   <WhatsAppIcon />
                   Questions? WhatsApp us, 10–6
                 </a>
@@ -380,9 +396,10 @@ export function CartDrawer() {
             <div className={styles.trustBadges}>
               <span>
                 <TruckIcon />
-                Ships in 24 hours · Delivered in 3–4 days
+                {settings?.shipsInLabel ?? "Ships in 24 hours"} ·{" "}
+                {settings?.deliveryWindowLabel ?? "Delivered in 3–4 days"}
               </span>
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
                 <WhatsAppIcon />
                 WhatsApp help
               </a>
@@ -415,14 +432,15 @@ export function CartDrawer() {
                 </p>
               ) : null}
               <p className={styles.trustLine}>
-                Pay online: <b>free delivery</b> · Cash on delivery ₹50 extra
+                {settings?.prepaidShippingLabel ?? "Pay online: free delivery"} ·{" "}
+                {settings?.codShippingLabel ?? `Cash on delivery ₹${settings?.codFee ?? 50} extra`}
               </p>
               <div className={clsx(styles.trustBadges, styles.trustBadgesThree)}>
                 <span>
                   <SwapIcon />
-                  Exchange in 24 hrs
+                  Exchange in {settings?.exchangeWindowHours ?? 24} hrs
                 </span>
-                <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
                   <WhatsAppIcon />
                   WhatsApp 10–6
                 </a>

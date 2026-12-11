@@ -65,6 +65,9 @@ export const adminCatalogRoutes = new Hono<AppEnv>()
       "products",
       "categories",
       "collections",
+      "pages",
+      "offers",
+      "navigation",
     );
     return ok(c, created, 201);
   })
@@ -81,6 +84,9 @@ export const adminCatalogRoutes = new Hono<AppEnv>()
         "products",
         "categories",
         "collections",
+        "pages",
+        "offers",
+        "navigation",
       );
       return ok(c, updated);
     },
@@ -93,7 +99,15 @@ export const adminCatalogRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const patch = c.req.valid("json");
       const updated = await patchProductQuick(c.var.services.db, id, patch);
-      await c.var.services.cache.invalidate("catalog", "products");
+      await c.var.services.cache.invalidate(
+        "catalog",
+        "products",
+        "categories",
+        "collections",
+        "pages",
+        "offers",
+        "navigation",
+      );
       return ok(c, updated);
     },
   )
@@ -105,6 +119,9 @@ export const adminCatalogRoutes = new Hono<AppEnv>()
       "products",
       "categories",
       "collections",
+      "pages",
+      "offers",
+      "navigation",
     );
     return ok(c, result);
   })
@@ -123,7 +140,7 @@ export const adminCatalogRoutes = new Hono<AppEnv>()
   .post("/categories", validate("json", upsertCategorySchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createCategory(c.var.services.db, input);
-    await c.var.services.cache.invalidate("catalog", "categories", "navigation");
+    await c.var.services.cache.invalidate("catalog", "categories", "navigation", "pages");
     return ok(c, created, 201);
   })
   .put(
@@ -134,7 +151,7 @@ export const adminCatalogRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const updated = await updateCategory(c.var.services.db, id, input);
-      await c.var.services.cache.invalidate("catalog", "categories", "navigation");
+      await c.var.services.cache.invalidate("catalog", "categories", "navigation", "pages");
       return ok(c, updated);
     },
   )
@@ -146,14 +163,14 @@ export const adminCatalogRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const patch = c.req.valid("json");
       const updated = await patchCategoryQuick(c.var.services.db, id, patch);
-      await c.var.services.cache.invalidate("catalog", "categories", "navigation");
+      await c.var.services.cache.invalidate("catalog", "categories", "navigation", "pages");
       return ok(c, updated);
     },
   )
   .delete("/categories/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deleteCategory(c.var.services.db, id);
-    await c.var.services.cache.invalidate("catalog", "categories", "navigation");
+    await c.var.services.cache.invalidate("catalog", "categories", "navigation", "pages");
     return ok(c, result);
   })
 
@@ -171,7 +188,7 @@ export const adminCatalogRoutes = new Hono<AppEnv>()
   .post("/collections", validate("json", upsertCollectionSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createCollection(c.var.services.db, input);
-    await c.var.services.cache.invalidate("catalog", "collections", "navigation");
+    await c.var.services.cache.invalidate("catalog", "collections", "navigation", "pages");
     return ok(c, created, 201);
   })
   .put(
@@ -182,7 +199,7 @@ export const adminCatalogRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const updated = await updateCollection(c.var.services.db, id, input);
-      await c.var.services.cache.invalidate("catalog", "collections", "navigation");
+      await c.var.services.cache.invalidate("catalog", "collections", "navigation", "pages");
       return ok(c, updated);
     },
   )
@@ -194,14 +211,14 @@ export const adminCatalogRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const patch = c.req.valid("json");
       const updated = await patchCollectionQuick(c.var.services.db, id, patch);
-      await c.var.services.cache.invalidate("catalog", "collections");
+      await c.var.services.cache.invalidate("catalog", "collections", "navigation", "pages");
       return ok(c, updated);
     },
   )
   .delete("/collections/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deleteCollection(c.var.services.db, id);
-    await c.var.services.cache.invalidate("catalog", "collections", "navigation");
+    await c.var.services.cache.invalidate("catalog", "collections", "navigation", "pages");
     return ok(c, result);
   })
 

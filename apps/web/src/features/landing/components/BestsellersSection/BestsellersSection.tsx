@@ -1,31 +1,98 @@
 import clsx from "clsx";
+import type { StorefrontPageSection, StorefrontProductSummary } from "@repo/shared";
 import { StarIcon, StoreLink } from "@/features/storefront";
+import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useUiStore } from "@/stores/ui.store";
-import { BESTSELLER_PRODUCTS } from "../../data/landing";
 import base from "../../styles/landingPrimitives.module.css";
 import styles from "./BestsellersSection.module.css";
 
-export function BestsellersSection() {
+type BestsellersSectionProps = {
+  section?: StorefrontPageSection | null;
+  products?: readonly StorefrontProductSummary[];
+};
+
+export function BestsellersSection({
+  section,
+  products = [],
+}: BestsellersSectionProps = {}) {
   const addToCart = useUiStore((s) => s.addToCart);
+
+  const cards =
+    section && section.items.length > 0
+      ? section.items
+          .map((item) => {
+            const p = item.product;
+            const v = item.variant ?? p?.variants.find((vr) => vr.isDefault) ?? p?.variants[0];
+            if (!p) return null;
+            const price = v?.price ?? p.price;
+            const image = resolveDisplayMediaUrl(
+              item.imageOverrideUrl ?? v?.imageUrl ?? p.primaryImageUrl,
+              "products",
+              p.id,
+            );
+            return {
+              id: v?.id ?? p.id,
+              title: item.titleOverride ?? p.name,
+              meta: item.subtitleOverride ?? v?.label ?? p.shortDescription,
+              tag: item.badgeOverride ?? p.badgeTag,
+              rating: p.rating.toFixed(1),
+              reviewsCount: p.reviewCount,
+              price,
+              compareAtPrice: v?.compareAtPrice ?? p.compareAtPrice ?? undefined,
+              priceFormatted: `₹${price.toLocaleString("en-IN")}`,
+              unitLabel: item.ctaLabel ?? v?.pricePerUnitLabel ?? "",
+              href: item.hrefOverride ?? v?.href ?? p.href,
+              image,
+              refillScent: v?.refillScentName ?? undefined,
+              isPerfume: p.isPerfume,
+            };
+          })
+          .filter((x): x is NonNullable<typeof x> => x !== null)
+      : products.map((p) => {
+          const v = p.variants.find((vr) => vr.isDefault) ?? p.variants[0];
+          const price = v?.price ?? p.price;
+          return {
+            id: v?.id ?? p.id,
+            title: p.name,
+            meta: v?.label ?? p.shortDescription,
+            tag: p.badgeTag,
+            rating: p.rating.toFixed(1),
+            reviewsCount: p.reviewCount,
+            price,
+            compareAtPrice: v?.compareAtPrice ?? p.compareAtPrice ?? undefined,
+            priceFormatted: `₹${price.toLocaleString("en-IN")}`,
+            unitLabel: v?.pricePerUnitLabel ?? "",
+            href: v?.href ?? p.href,
+            image: resolveDisplayMediaUrl(p.primaryImageUrl, "products", p.id),
+            refillScent: v?.refillScentName ?? undefined,
+            isPerfume: p.isPerfume,
+          };
+        });
+
+  if (cards.length === 0) return null;
+
+  const viewAllBtn = section?.buttons[0];
 
   return (
     <section className={clsx(base.sdl, base["sdl--cream"], base.belowFold)}>
       <div className={base["sdl-w"]}>
         <div className={base["sdl-head"]}>
           <div className={base["sdl-head__t"]}>
-            <p className={base["sdl-eb"]}>Most loved</p>
-            <h2 className={base["sdl-h"]}>Chosen again and again</h2>
+            <p className={base["sdl-eb"]}>{section?.eyebrow ?? "Most loved"}</p>
+            <h2 className={base["sdl-h"]}>
+              {section?.title ?? "Chosen again and again"}
+            </h2>
           </div>
           <StoreLink
             className={base["sdl-link"]}
-            href="https://sadhna.co/collections/bestseller"
+            href={viewAllBtn?.href ?? "/collections/bestseller"}
           >
-            View all bestsellers
+            {viewAllBtn?.label ?? "View all bestsellers"}
           </StoreLink>
         </div>
 
         <div className={styles.grid}>
-          {BESTSELLER_PRODUCTS.map((product) => (
+          {cards.map((product) => (
             <article key={product.id} className={clsx(styles.card, base["sdl-card"])}>
               <StoreLink
                 className={styles.imgBox}
@@ -61,7 +128,9 @@ export function BestsellersSection() {
                 <div className={styles.foot}>
                   <div>
                     <span className={styles.price}>{product.priceFormatted}</span>
-                    <span className={styles.unit}>{product.unitLabel}</span>
+                    {product.unitLabel ? (
+                      <span className={styles.unit}>{product.unitLabel}</span>
+                    ) : null}
                   </div>
                   <button
                     type="button"
@@ -73,6 +142,7 @@ export function BestsellersSection() {
                         title: product.title,
                         subtitle: product.meta,
                         price: product.price,
+                        compareAtPrice: product.compareAtPrice,
                         image: product.image,
                         rating: product.rating,
                         href: product.href,

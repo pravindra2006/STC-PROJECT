@@ -1,1 +1,1 @@
-export { OffersHero } from "./OffersHero";
+export { OffersHero, type OffersHeroConfig } from "./OffersHero";

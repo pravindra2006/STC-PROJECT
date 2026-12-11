@@ -62,15 +62,16 @@
 
 .sz {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   margin-top: 12px;
 }
 
 .sz button {
   position: relative;
+  min-width: 0;
   display: grid;
-  grid-template-columns: 44px 1fr;
+  grid-template-columns: 44px minmax(0, 1fr);
   column-gap: 10px;
   align-items: center;
   justify-items: start;
@@ -236,7 +237,7 @@
 
 .ic4 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
   margin: 12px 0 0;
   padding: 0;
@@ -244,6 +245,7 @@
 }
 
 .ic4 li {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -376,7 +378,7 @@
   }
 
   .ic4 {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .ic4 li {

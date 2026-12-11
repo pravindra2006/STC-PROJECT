@@ -16,19 +16,19 @@ export function SgcFinderSection({
   className,
   onJumpToProduct,
 }: SgcFinderSectionProps) {
-  const [selected, setSelected] = useState<Partial<Record<"w" | "t" | "s", string>>>({});
+  const [selected, setSelected] = useState<Partial<Record<string, string>>>({});
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const selectedCount = Object.values(selected).filter(Boolean).length;
 
   const matches = useMemo(() => {
     if (selectedCount === 0) return [];
-    const activeEntries = (["w", "t", "s"] as const).filter((k) => Boolean(selected[k]));
+    const activeEntries = Object.keys(selected).filter((k) => Boolean(selected[k]));
     return products
       .map((product, idx) => {
         const score = activeEntries.filter((key) => {
           const needle = selected[key] ?? "";
-          const haystack = product.finderTokens[key] ?? "";
+          const haystack = product.finderTokens?.[key] ?? "";
           return needle !== "" && haystack.includes(needle);
         }).length;
         return { product, idx, score };
@@ -40,7 +40,7 @@ export function SgcFinderSection({
 
   const hasExactMatch = matches.some((m) => m.score === selectedCount);
 
-  const toggleValue = (key: "w" | "t" | "s", val: string) => {
+  const toggleValue = (key: string, val: string) => {
     setSelected((prev) => ({
       ...prev,
       [key]: prev[key] === val ? "" : val,

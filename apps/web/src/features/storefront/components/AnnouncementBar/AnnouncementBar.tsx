@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { useEffect, useState } from "react";
-import { ANNOUNCEMENT_SLIDES } from "../../data/navigation";
+import { useStorefrontShell } from "../../api";
 import { CaretIcon } from "../Icons";
 import { StoreLink } from "../StoreLink";
 import styles from "./AnnouncementBar.module.css";
@@ -22,7 +22,16 @@ export function AnnouncementBar({
   autoPlay = true,
   previewMode = false,
 }: AnnouncementBarProps) {
-  const effectiveSlides = slides && slides.length > 0 ? slides : ANNOUNCEMENT_SLIDES;
+  const { data: shell } = useStorefrontShell();
+  const dbSlides: AnnouncementSlideItem[] = (shell?.announcements ?? []).map(
+    (a) => ({
+      id: a.id,
+      text: a.text,
+      href: a.linkHref ?? undefined,
+    }),
+  );
+  const effectiveSlides =
+    slides !== undefined ? slides : previewMode ? [] : dbSlides;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 

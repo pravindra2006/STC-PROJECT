@@ -1,9 +1,19 @@
 import { useRef } from "react";
-import { REORDER_PHOTOS } from "../../data/incense";
+import type { ReorderPhotoItem } from "../../types";
 import styles from "./ReorderGallerySection.module.css";
 
-export function ReorderGallerySection() {
+interface ReorderGallerySectionProps {
+  heading?: string;
+  photos: readonly ReorderPhotoItem[];
+}
+
+export function ReorderGallerySection({
+  heading = "55,000+ ordered again",
+  photos,
+}: ReorderGallerySectionProps) {
   const trackRef = useRef<HTMLDivElement>(null);
+
+  if (photos.length === 0) return null;
 
   const scrollByStep = (direction: -1 | 1) => {
     const track = trackRef.current;
@@ -22,10 +32,10 @@ export function ReorderGallerySection() {
         </button>
       </div>
 
-      <h2 id="reorder-heading">55,000+ ordered again</h2>
+      <h2 id="reorder-heading">{heading}</h2>
 
       <div ref={trackRef} className={styles.strip}>
-        {REORDER_PHOTOS.map((item) => (
+        {photos.map((item) => (
           <figure key={`${item.image}-${item.author}`} className={styles.card}>
             <img
               src={item.image}

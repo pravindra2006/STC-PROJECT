@@ -36,11 +36,7 @@ export interface SgcNotesOverlay {
 export interface SgcProduct {
   name: string;
   filterFlags: string;
-  finderTokens: {
-    w?: string;
-    t?: string;
-    s?: string;
-  };
+  finderTokens?: Partial<Record<string, string>>;
   image: string;
   imageAlt: string;
   secondSlideImage?: string;
@@ -83,7 +79,7 @@ export interface SgcFinderOption {
 }
 
 export interface SgcFinderGroup {
-  key: "w" | "t" | "s";
+  key: string;
   heading: string;
   kind: "tiles" | "pills";
   equalWidthOnDesktop?: boolean;
@@ -115,10 +111,15 @@ export interface SgcComparisonConfig {
 }
 
 export interface SgcReviewItem {
+  id?: string;
   author: string;
   quote: string;
+  rating?: number;
   photo?: string;
   productName: string;
+  dateLabel?: string | null;
+  isVerified?: boolean;
+  roleLabel?: string | null;
 }
 
 export interface SgcFaqItem {
@@ -136,6 +137,7 @@ export interface SgcStickyBarConfig {
 }
 
 export interface SgcCollectionConfig {
+  slug?: string;
   hero: SgcHeroConfig;
   filters: readonly SgcFilterOption[];
   marqueeItems: readonly string[];

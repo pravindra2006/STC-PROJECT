@@ -1,11 +1,9 @@
 import clsx from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { StoreCatalogSkeleton, StoreErrorState } from "@/components/ui/StateFeedback";
+import { useStorefrontCategory } from "@/features/storefront";
 import { useUiStore } from "@/stores/ui.store";
-import {
-  PERFUME_ITEMS,
-  PERFUME_OFFER,
-  PERFUME_SCENT_FILTERS,
-} from "../../data/perfume";
+import { mapStorefrontCategoryToPerfumeCatalog } from "../../mappers";
 import type { PerfumeId, PerfumeItem, PerfumeScentCategory, PerfumeSortBy } from "../../types";
 import { PerfumeEditorialSection } from "../PerfumeEditorialSection";
 import { PerfumeGridSection } from "../PerfumeGridSection";
@@ -13,24 +11,26 @@ import { PerfumeHeroDiscovery } from "../PerfumeHeroDiscovery";
 import { PerfumeOffersFaq } from "../PerfumeOffersFaq";
 import styles from "./PerfumeCatalogView.module.css";
 
-function getInitialPickState(): { picking: boolean; pickedIds: PerfumeId[] } {
-  if (typeof window === "undefined") {
-    return { picking: false, pickedIds: [] };
-  }
+function parseInitialPickIds(perfumes: readonly PerfumeItem[]): PerfumeId[] {
+  if (typeof window === "undefined" || perfumes.length === 0) return [];
   const pickParam = new URLSearchParams(window.location.search).get("pick") ?? "";
-  if (!pickParam) {
-    return { picking: false, pickedIds: [] };
-  }
-  const validIds = new Set<PerfumeId>(PERFUME_ITEMS.map((item) => item.id));
+  if (!pickParam) return [];
   const unique: PerfumeId[] = [];
-  for (const part of pickParam.split(",")) {
-    const trimmed = part.trim() as PerfumeId;
-    if (validIds.has(trimmed) && !unique.includes(trimmed)) {
-      unique.push(trimmed);
+  for (const rawPart of pickParam.split(",")) {
+    const part = rawPart.trim().toLowerCase();
+    const match = perfumes.find(
+      (item) =>
+        item.id.toLowerCase() === part ||
+        item.slug.toLowerCase() === part ||
+        item.name.toLowerCase() === part ||
+        item.slug.toLowerCase().startsWith(`${part}-`),
+    );
+    if (match && !unique.includes(match.id)) {
+      unique.push(match.id);
       if (unique.length >= 3) break;
     }
   }
-  return { picking: unique.length > 0, pickedIds: unique };
+  return unique;
 }
 
 function toCartItem(perfume: PerfumeItem) {
@@ -38,8 +38,8 @@ function toCartItem(perfume: PerfumeItem) {
     id: perfume.variantId,
     title: `${perfume.name} Body Perfume`,
     subtitle: `${perfume.hindi} · 30 ml`,
-    price: PERFUME_OFFER.price,
-    compareAtPrice: PERFUME_OFFER.mrp,
+    price: perfume.price,
+    compareAtPrice: perfume.mrp,
     image: perfume.cardImage,
     rating: `${perfume.rating.toFixed(2)} (${perfume.reviewCount})`,
     href: perfume.url,
@@ -52,13 +52,31 @@ export function PerfumeCatalogView() {
   const openCart = useUiStore((s) => s.openCart);
   const cartItems = useUiStore((s) => s.cartItems);
 
-  const initialPick = useMemo(() => getInitialPickState(), []);
+  const {
+    data: categoryCatalog,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useStorefrontCategory("body-perfume");
+
+  const mapped = useMemo(
+    () => (categoryCatalog ? mapStorefrontCategoryToPerfumeCatalog(categoryCatalog) : null),
+    [categoryCatalog],
+  );
+
+  const perfumes = useMemo(() => mapped?.perfumes ?? [], [mapped]);
+  const scentFilters = useMemo(() => mapped?.scentFilters ?? [], [mapped]);
+  const offer = mapped?.offer;
+
+  const [appliedUrlPick, setAppliedUrlPick] = useState(false);
   const [selectedPersonaId, setSelectedPersonaId] = useState<PerfumeId | null>(null);
   const [activeScent, setActiveScent] = useState<PerfumeScentCategory | null>(null);
   const [editorialScent, setEditorialScent] = useState<PerfumeScentCategory | null>(null);
   const [sortBy, setSortBy] = useState<PerfumeSortBy>("featured");
-  const [picking, setPicking] = useState(initialPick.picking);
-  const [pickedIds, setPickedIds] = useState<PerfumeId[]>(initialPick.pickedIds);
+  const [picking, setPicking] = useState(false);
+  const [pickedIds, setPickedIds] = useState<PerfumeId[]>([]);
   const [openSheet, setOpenSheet] = useState<"filter" | "sort" | null>(null);
   const [snackState, setSnackState] = useState<{ title: string; sub: string } | null>(null);
 
@@ -71,6 +89,15 @@ export function PerfumeCatalogView() {
   const stripRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const snackTimerRef = useRef<number | null>(null);
+
+  if (!appliedUrlPick && perfumes.length > 0) {
+    const initial = parseInitialPickIds(perfumes);
+    setAppliedUrlPick(true);
+    if (initial.length > 0) {
+      setPicking(true);
+      setPickedIds(initial);
+    }
+  }
 
   const showSnack = useCallback((title: string, sub: string) => {
     setSnackState({ title, sub });
@@ -92,9 +119,9 @@ export function PerfumeCatalogView() {
   }, []);
 
   useEffect(() => {
-    if (!initialPick.picking) return;
+    if (!appliedUrlPick || !picking) return;
     browseSectionRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
-  }, [initialPick.picking]);
+  }, [appliedUrlPick, picking]);
 
   useEffect(() => {
     const checkPast = () => {
@@ -109,7 +136,7 @@ export function PerfumeCatalogView() {
       window.removeEventListener("scroll", checkPast);
       window.removeEventListener("resize", checkPast);
     };
-  }, []);
+  }, [perfumes.length]);
 
   useEffect(() => {
     if (!("IntersectionObserver" in window)) return;
@@ -136,7 +163,7 @@ export function PerfumeCatalogView() {
     return () => {
       for (const observer of observers) observer.disconnect();
     };
-  }, []);
+  }, [perfumes.length]);
 
   useEffect(() => {
     if (!openSheet) return;
@@ -153,8 +180,8 @@ export function PerfumeCatalogView() {
 
   const gridPerfumes = useMemo(() => {
     const filtered = activeScent
-      ? PERFUME_ITEMS.filter((item) => item.scents.includes(activeScent))
-      : [...PERFUME_ITEMS];
+      ? perfumes.filter((item) => item.scents.includes(activeScent))
+      : [...perfumes];
 
     if (sortBy === "az") {
       filtered.sort((a, b) => a.name.localeCompare(b.name));
@@ -162,23 +189,26 @@ export function PerfumeCatalogView() {
       filtered.sort((a, b) => b.name.localeCompare(a.name));
     }
     return filtered;
-  }, [activeScent, sortBy]);
+  }, [activeScent, perfumes, sortBy]);
 
   const editorialPerfumes = useMemo(() => {
-    if (!editorialScent) return PERFUME_ITEMS;
-    return PERFUME_ITEMS.filter((item) => item.scents.includes(editorialScent));
-  }, [editorialScent]);
+    if (!editorialScent) return perfumes;
+    return perfumes.filter((item) => item.scents.includes(editorialScent));
+  }, [editorialScent, perfumes]);
 
   const scentCounts = useMemo(() => {
     const counts = new Map<PerfumeScentCategory, number>();
-    for (const scent of PERFUME_SCENT_FILTERS) {
+    for (const scent of scentFilters) {
       counts.set(
         scent,
-        PERFUME_ITEMS.filter((item) => item.scents.includes(scent)).length,
+        perfumes.filter((item) => item.scents.includes(scent)).length,
       );
     }
     return counts;
-  }, []);
+  }, [perfumes, scentFilters]);
+
+  const unitPrice = offer?.price ?? 999;
+  const trioPrice = offer?.trioPrice ?? 1999;
 
   const cartSummary = useMemo(() => {
     let count = 0;
@@ -190,16 +220,16 @@ export function PerfumeCatalogView() {
       if (item.isPerfume) perfumeCount += item.quantity;
     }
     const freePerfumes = Math.floor(perfumeCount / 3);
-    const adjustedTotal = Math.max(0, total - freePerfumes * PERFUME_OFFER.price);
+    const adjustedTotal = Math.max(0, total - freePerfumes * unitPrice);
     const mod = perfumeCount % 3;
     const nudge =
       perfumeCount > 0 && mod === 1
-        ? "Add 2 more and pay for 2 (any three ₹1,999)"
+        ? `Add 2 more and pay for 2 (any three ₹${trioPrice.toLocaleString("en-IN")})`
         : perfumeCount > 0 && mod === 2
           ? "Add 1 more perfume free with your trio"
-          : "Free Panch Mukhi Rudraksh bracelet included";
+          : `${offer?.freeGiftTitle || "Free Panch Mukhi Rudraksh bracelet"} included`;
     return { count, total: adjustedTotal, nudge };
-  }, [cartItems]);
+  }, [cartItems, offer?.freeGiftTitle, trioPrice, unitPrice]);
 
   const handleAddOne = useCallback(
     (perfume: PerfumeItem) => {
@@ -215,17 +245,24 @@ export function PerfumeCatalogView() {
     scrollToBrowse();
   }, [scrollToBrowse]);
 
-  const handleTogglePick = useCallback((id: PerfumeId) => {
-    setPickedIds((prev) => {
-      if (prev.includes(id)) {
-        return prev.filter((entry) => entry !== id);
+  const handleTogglePick = useCallback(
+    (id: PerfumeId) => {
+      if (!pickedIds.includes(id) && pickedIds.length >= 3) {
+        showSnack(
+          "Trio box is full (3 of 3 chosen)",
+          "Deselect a bottle to swap or tap Add three.",
+        );
+        return;
       }
-      if (prev.length >= 3) {
-        return prev;
-      }
-      return [...prev, id];
-    });
-  }, []);
+      setPickedIds((prev) => {
+        if (prev.includes(id)) {
+          return prev.filter((entry) => entry !== id);
+        }
+        return [...prev, id];
+      });
+    },
+    [pickedIds, showSnack],
+  );
 
   const handlePickAction = useCallback(() => {
     if (pickedIds.length < 3) {
@@ -233,28 +270,53 @@ export function PerfumeCatalogView() {
       return;
     }
     for (const id of pickedIds) {
-      const found = PERFUME_ITEMS.find((item) => item.id === id);
+      const found = perfumes.find((item) => item.id === id);
       if (found) addToCart(toCartItem(found));
     }
     setPicking(false);
     setPickedIds([]);
     openCart();
-  }, [addToCart, openCart, pickedIds, scrollToBrowse]);
+  }, [addToCart, openCart, perfumes, pickedIds, scrollToBrowse]);
 
   const handleAddAllSix = useCallback(() => {
-    for (const perfume of PERFUME_ITEMS) {
+    for (const perfume of perfumes) {
       addToCart(toCartItem(perfume));
     }
     openCart();
-  }, [addToCart, openCart]);
+  }, [addToCart, openCart, perfumes]);
+
+  if (isLoading) {
+    return (
+      <div className={styles.pv5}>
+        <StoreCatalogSkeleton cardCount={6} showFilterBar={false} />
+      </div>
+    );
+  }
+
+  if (isError || !mapped || !offer) {
+    return (
+      <div className={styles.pv5}>
+        <StoreErrorState
+          title="Unable to load body perfumes"
+          description={
+            error instanceof Error
+              ? error.message
+              : "We couldn't load our body perfumes right now. Please try again."
+          }
+          onRetry={() => void refetch()}
+          isRetrying={isFetching}
+        />
+      </div>
+    );
+  }
 
   const pickCount = pickedIds.length;
   const stickyPriceText = picking
     ? pickCount === 3
-      ? `₹${PERFUME_OFFER.trioPrice.toLocaleString("en-IN")}`
+      ? `₹${offer.trioPrice.toLocaleString("en-IN")}`
       : `${pickCount} of 3 chosen`
     : cartSummary.count === 0
-      ? `₹${PERFUME_OFFER.price} each`
+      ? `₹${offer.price} each`
       : `${cartSummary.count} in cart · ₹${cartSummary.total.toLocaleString("en-IN")}`;
 
   const stickyNote = picking
@@ -262,7 +324,7 @@ export function PerfumeCatalogView() {
       ? "Third bottle free"
       : "Buy two, the third is free"
     : cartSummary.count === 0
-      ? `Any three for ₹${PERFUME_OFFER.trioPrice.toLocaleString("en-IN")}`
+      ? `Any three for ₹${offer.trioPrice.toLocaleString("en-IN")}`
       : cartSummary.nudge;
 
   const stickyActionLabel = picking
@@ -296,6 +358,9 @@ export function PerfumeCatalogView() {
       <div className={styles.main}>
         <div ref={firstFoldRef}>
           <PerfumeHeroDiscovery
+            hero={mapped.hero}
+            perfumes={perfumes}
+            offer={offer}
             selectedId={selectedPersonaId}
             onSelectPersona={setSelectedPersonaId}
             onBrowseAll={scrollToBrowse}
@@ -308,6 +373,8 @@ export function PerfumeCatalogView() {
           gridRef={gridRef}
           stripRef={stripRef}
           perfumes={gridPerfumes}
+          totalCount={perfumes.length}
+          offer={offer}
           activeScent={activeScent}
           sortBy={sortBy}
           picking={picking}
@@ -326,12 +393,18 @@ export function PerfumeCatalogView() {
 
         <PerfumeEditorialSection
           perfumes={editorialPerfumes}
+          scentFilters={scentFilters}
+          offer={offer}
           activeScent={editorialScent}
           onSelectScent={setEditorialScent}
           onAddOne={handleAddOne}
         />
 
         <PerfumeOffersFaq
+          perfumes={perfumes}
+          offer={offer}
+          faqs={mapped.faqs}
+          faqsHeading={mapped.faqsHeading}
           onStartPickThree={handleStartPickThree}
           onAddAllSix={handleAddAllSix}
         />
@@ -342,7 +415,7 @@ export function PerfumeCatalogView() {
           <span className={styles.skPrice}>
             {stickyPriceText}
             {picking && pickCount === 3 ? (
-              <s>₹{(3 * PERFUME_OFFER.price).toLocaleString("en-IN")}</s>
+              <s>₹{(3 * offer.price).toLocaleString("en-IN")}</s>
             ) : null}
           </span>
           <small className={styles.skNote}>{stickyNote}</small>
@@ -397,7 +470,7 @@ export function PerfumeCatalogView() {
             Scent
           </p>
           <div className={styles.shChips} role="group" aria-labelledby="pv5-f-sheet-l">
-            {PERFUME_SCENT_FILTERS.map((scent) => {
+            {scentFilters.map((scent) => {
               const pressed = activeScent === scent;
               return (
                 <button
@@ -429,7 +502,7 @@ export function PerfumeCatalogView() {
           >
             {activeScent
               ? `Show ${gridPerfumes.length} perfume${gridPerfumes.length === 1 ? "" : "s"}`
-              : "Show all six"}
+              : `Show all ${perfumes.length}`}
           </button>
         </footer>
       </div>

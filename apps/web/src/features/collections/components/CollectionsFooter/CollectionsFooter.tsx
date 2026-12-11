@@ -1,14 +1,7 @@
 import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
-import { StoreLink } from "@/features/storefront";
-import { SUPPORT_EMAIL, WHATSAPP_URL } from "@/features/storefront/data/navigation";
-import {
-  COLLECTIONS_FOOTER_COLUMNS,
-  COLLECTIONS_FOOTER_SIGNUP_URL,
-  COLLECTIONS_FOOTER_WHOLESALE_URL,
-  COLLECTIONS_MANTRA,
-  COLLECTIONS_SOCIAL_LINKS,
-} from "../../data/collections";
+import { StoreLink, useStorefrontShell } from "@/features/storefront";
+import { resolveDisplayMediaUrl } from "@/lib/media";
 import { CollectionArrowIcon } from "../CollectionArrowIcon";
 import {
   CollectionsSocialIcon,
@@ -19,6 +12,33 @@ import styles from "./CollectionsFooter.module.css";
 
 export function CollectionsFooter() {
   const marqueeRef = useRef<HTMLDivElement>(null);
+  const { data: shell } = useStorefrontShell();
+  const settings = shell?.settings;
+  const footerColumns = (shell?.navGroups ?? [])
+    .filter((g) => g.location === "FOOTER_COLLECTIONS")
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const socialLinks = shell?.socialLinks ?? [];
+  const mantraText =
+    settings?.mantraText ??
+    "ॐ भूर् भुवः स्वः। तत् सवितुर्वरेण्यं। भर्गो देवस्य धीमहि। धियो यो नः प्रचोदयात् ॥";
+  const signupUrl =
+    settings?.newsletterSignupUrl ??
+    "https://app.powerfulform.com/share/f1xegw-fe/92300?locale=en";
+  const wholesaleUrl =
+    settings?.wholesaleInquiryUrl ??
+    "https://app.powerfulform.com/share/f1xegw-fe/101344?locale=en";
+  const whatsappUrl = settings?.whatsappUrl ?? "#";
+  const supportEmailRaw = settings?.supportEmail ?? "support@sadhna.co";
+  const supportEmailHref = supportEmailRaw.startsWith("mailto:")
+    ? supportEmailRaw
+    : `mailto:${supportEmailRaw}`;
+  const supportEmailLabel = supportEmailRaw.replace(/^mailto:/, "");
+  const footerLogoUrl = resolveDisplayMediaUrl(
+    settings?.footerLogoUrl ??
+      "/assets/collections/Logo_1200_X_630_6436f73c-1e97-4ce7-a9f8-d6fe67ad947a.png",
+    "settings",
+    "default",
+  );
   const [marqueeInView, setMarqueeInView] = useState(true);
   const [openColumnIds, setOpenColumnIds] = useState<Record<string, boolean>>({});
   const [isMobile, setIsMobile] = useState(() =>
@@ -64,10 +84,10 @@ export function CollectionsFooter() {
         <div className={styles.scrollingContainer}>
           <div className={clsx(styles.scrollWrapper, !marqueeInView && styles.paused)}>
             <div className={styles.scrollingText} lang="sa">
-              {COLLECTIONS_MANTRA}
+              {mantraText}
             </div>
             <div className={styles.scrollingText} lang="sa" aria-hidden="true">
-              {COLLECTIONS_MANTRA}
+              {mantraText}
             </div>
           </div>
         </div>
@@ -76,10 +96,13 @@ export function CollectionsFooter() {
       <div className={styles.footerContainer}>
         <div className={styles.footerTopBox}>
           <div className={styles.footerNewsletter}>
-            <h3>Stay Connected to Daily Pooja Essentials</h3>
+            <h3>
+              {settings?.collectionsFooterHeading ??
+                "Stay Connected to Daily Pooja Essentials"}
+            </h3>
 
             <a
-              href={COLLECTIONS_FOOTER_SIGNUP_URL}
+              href={signupUrl}
               className={styles.signUpBtn}
               target="_blank"
               rel="noopener noreferrer"
@@ -92,7 +115,7 @@ export function CollectionsFooter() {
 
             <span className={styles.wholesaleWrap}>
               <a
-                href={COLLECTIONS_FOOTER_WHOLESALE_URL}
+                href={wholesaleUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={styles.wholesaleBtn}
@@ -103,8 +126,9 @@ export function CollectionsFooter() {
           </div>
 
           <div className={styles.footerLinksGrid}>
-            {COLLECTIONS_FOOTER_COLUMNS.map((column) => {
+            {footerColumns.map((column) => {
               const isOpen = Boolean(openColumnIds[column.id]);
+              const links = column.columns.flatMap((c) => c.links);
               return (
                 <div key={column.id} className={styles.footerColumn}>
                   <button
@@ -115,15 +139,15 @@ export function CollectionsFooter() {
                     aria-controls={`collections-footer-panel-${column.id}`}
                     onClick={() => toggleColumn(column.id)}
                   >
-                    {column.title} <span>{isOpen ? "-" : "+"}</span>
+                    {column.label} <span>{isOpen ? "-" : "+"}</span>
                   </button>
                   <div
                     id={`collections-footer-panel-${column.id}`}
                     className={clsx(styles.footerPanel, isOpen && styles.footerPanelOpen)}
                   >
                     <ul className={styles.footerPanelList}>
-                      {column.links.map((link) => (
-                        <li key={link.label}>
+                      {links.map((link) => (
+                        <li key={link.id}>
                           <StoreLink href={link.href}>{link.label}</StoreLink>
                         </li>
                       ))}
@@ -141,7 +165,7 @@ export function CollectionsFooter() {
               <FooterWhatsAppFilledIcon className={styles.contactIcon} />
               <a
                 className={styles.contactLinks}
-                href={WHATSAPP_URL}
+                href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -151,8 +175,8 @@ export function CollectionsFooter() {
 
             <span className={clsx(styles.contactRow, styles.contactRowLast)}>
               <FooterMailFilledIcon className={styles.contactIcon} />
-              <a className={styles.contactLinks} href={SUPPORT_EMAIL}>
-                support@sadhna.co
+              <a className={styles.contactLinks} href={supportEmailHref}>
+                {supportEmailLabel}
               </a>
             </span>
           </div>
@@ -165,8 +189,8 @@ export function CollectionsFooter() {
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             >
               <img
-                src="/assets/collections/Logo_1200_X_630_6436f73c-1e97-4ce7-a9f8-d6fe67ad947a.png"
-                alt="Sadhna.co logo"
+                src={footerLogoUrl}
+                alt={settings?.brandName ?? "Sadhna.co logo"}
                 width={170}
                 height={100}
                 loading="lazy"
@@ -178,30 +202,44 @@ export function CollectionsFooter() {
           <div className={styles.footerAddress}>
             <p className={styles.addsPara}>Address:</p>
             <span className={styles.address}>
-              Ashtaveda Wellness LLP (Sadhna.co)
+              {settings?.legalEntityName ?? "Ashtaveda Wellness LLP (Sadhna.co)"}
               <br />
-              Registered Office: Ground Floor, Graphix Tower, A-13A,
+              {settings?.registeredAddress ??
+                "Ground Floor, Graphix Tower, A-13A, Sector 62, Noida, Uttar Pradesh – 201301"}
               <br />
-              Sector 62, Noida, Uttar Pradesh – 201301
-              <br />
-              LLPIN: ACE-3936 | GSTIN: 09ACEFA1278Q1ZV
+              {settings?.llpin ? `LLPIN: ${settings.llpin}` : ""}
+              {settings?.llpin && settings?.gstin ? " | " : ""}
+              {settings?.gstin ? `GSTIN: ${settings.gstin}` : ""}
             </span>
 
             <div className={styles.socialIcons}>
-              {COLLECTIONS_SOCIAL_LINKS.map((soc) => (
-                <a
-                  key={soc.name}
-                  href={soc.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Go to ${soc.href}`}
-                >
-                  <span className="visually-hidden">{soc.name}</span>
-                  <span className={styles.socialIconWrap} aria-hidden="true">
-                    <CollectionsSocialIcon name={soc.name} />
-                  </span>
-                </a>
-              ))}
+              {socialLinks.map((soc) => {
+                const platformMap: Record<
+                  string,
+                  "Instagram" | "Facebook" | "YouTube" | "LinkedIn" | "Pinterest"
+                > = {
+                  instagram: "Instagram",
+                  facebook: "Facebook",
+                  youtube: "YouTube",
+                  linkedin: "LinkedIn",
+                  pinterest: "Pinterest",
+                };
+                const name = platformMap[soc.platform.toLowerCase()] ?? "Instagram";
+                return (
+                  <a
+                    key={soc.id}
+                    href={soc.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Go to ${soc.href}`}
+                  >
+                    <span className="visually-hidden">{soc.label}</span>
+                    <span className={styles.socialIconWrap} aria-hidden="true">
+                      <CollectionsSocialIcon name={name} />
+                    </span>
+                  </a>
+                );
+              })}
             </div>
           </div>
         </div>

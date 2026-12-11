@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { StoreIcon } from "@/components/icons";
-import { CRAFT_PILLARS } from "../../data/landing";
+import { resolveDisplayMediaUrl } from "@/lib/media";
 import base from "../../styles/landingPrimitives.module.css";
 import styles from "./CraftSection.module.css";
 
@@ -23,7 +23,7 @@ export function CraftPillarCard({ iconKey, title, description }: CraftPillarCard
 }
 
 export function CraftSection({
-  pillars,
+  pillars = [],
   eyebrow = "What goes in, what stays out",
   heading = "Not your regular incense.",
   description = "No bamboo core, no charcoal, no shortcuts. What reaches your mandir is only the fragrance, made to be offered.",
@@ -35,7 +35,7 @@ export function CraftSection({
     id: string;
     iconKey?: string | null;
     title: string;
-    description: string;
+    description?: string | null;
   }[];
   eyebrow?: string;
   heading?: string;
@@ -43,24 +43,26 @@ export function CraftSection({
   badgeNumber?: string;
   badgeLabel?: string;
   imageUrl?: string;
-}) {
-  const effectivePillars = pillars && pillars.length > 0 ? pillars : CRAFT_PILLARS;
+} = {}) {
+  const resolvedImg = resolveDisplayMediaUrl(imageUrl, "pages", "home");
 
   return (
     <section className={clsx(base.sdl, base["sdl--cream"], base.belowFold)}>
       <div className={base["sdl-w"]}>
         <div className={base["sdl-split"]}>
           <div className={base["sdl-split__m"]}>
-            <img
-              src={imageUrl}
-              alt="Hands rolling incense paste beside sticks drying on jute trays"
-              width={1400}
-              height={1750}
-              loading="lazy"
-              decoding="async"
-              sizes="(min-width: 990px) 600px, 100vw"
-              className={styles.craftImg}
-            />
+            {resolvedImg ? (
+              <img
+                src={resolvedImg}
+                alt="Hands rolling incense paste beside sticks drying on jute trays"
+                width={1400}
+                height={1750}
+                loading="lazy"
+                decoding="async"
+                sizes="(min-width: 990px) 600px, 100vw"
+                className={styles.craftImg}
+              />
+            ) : null}
             <div className={styles.badge}>
               <b>{badgeNumber}</b>
               <span>{badgeLabel}</span>
@@ -74,12 +76,10 @@ export function CraftSection({
             </h2>
             <p className={base["sdl-p"]}>{description}</p>
             <div className={styles.pillars}>
-              {effectivePillars.map((pillar) => (
+              {pillars.map((pillar) => (
                 <CraftPillarCard
                   key={pillar.id}
-                  iconKey={
-                    "iconKey" in pillar ? (pillar.iconKey ?? pillar.id) : pillar.id
-                  }
+                  iconKey={pillar.iconKey ?? "spark"}
                   title={pillar.title}
                   description={pillar.description}
                 />

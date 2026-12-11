@@ -1,10 +1,23 @@
 import clsx from "clsx";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  StateBanner,
+  StoreErrorState,
+  StoreOfferSkeleton,
+} from "@/components/ui/StateFeedback";
+import {
+  buildBoxDialogConfig,
+  buildProductTraitMetrics,
+  buildReorderPhotos,
+  buildReviewsState,
+  buildSeeWhyData,
   BuyerReviewsSection,
   IncenseFaqSection,
   IncenseFilterBar,
   IncenseProductCard,
+  mapOptionGroupsToFinder,
+  mapOptionGroupsToIncenseFilters,
+  mapStorefrontProductToIncense,
   ReorderGallerySection,
   ScentFinderSection,
   type IncenseFilterKey,
@@ -12,13 +25,9 @@ import {
   type IncenseProduct,
   type ScentName,
 } from "@/features/incense";
+import { useStorefrontCategory, useStorefrontOffer } from "@/features/storefront";
+import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useUiStore } from "@/stores/ui.store";
-import {
-  OFFER_BOX_CONFIG,
-  OFFER_BOX_PRODUCTS,
-  OFFER_FAQS,
-  OFFER_VALUE_BREAKDOWN,
-} from "../../data/offers";
 import { OffersHero } from "../OffersHero";
 import { OffersTray } from "../OffersTray";
 import styles from "./OffersView.module.css";
@@ -27,8 +36,11 @@ const LazySeeWhyDialog = lazy(() =>
   import("@/features/incense/seeWhy").then((m) => ({ default: m.SeeWhyDialog })),
 );
 
-function getInitialBoxPicks(): IncenseProduct[] {
-  if (typeof window === "undefined") return [];
+function parseInitialBoxPicks(
+  products: readonly IncenseProduct[],
+  requiredSlots: number,
+): IncenseProduct[] {
+  if (typeof window === "undefined" || products.length === 0) return [];
   const match = window.location.hash.match(/^#add=(.+)/);
   if (!match?.[1]) return [];
   try {
@@ -37,8 +49,8 @@ function getInitialBoxPicks(): IncenseProduct[] {
       .map((s) => s.trim());
     const found: IncenseProduct[] = [];
     for (const name of names) {
-      const p = OFFER_BOX_PRODUCTS.find((item) => item.name === name);
-      if (p && found.length < OFFER_BOX_CONFIG.requiredSlots) {
+      const p = products.find((item) => item.name === name);
+      if (p && found.length < requiredSlots) {
         found.push(p);
       }
     }
@@ -51,7 +63,55 @@ function getInitialBoxPicks(): IncenseProduct[] {
 export function OffersView() {
   const addToCart = useUiStore((s) => s.addToCart);
 
-  const [picks, setPicks] = useState<IncenseProduct[]>(getInitialBoxPicks);
+  const {
+    data: offerDetail,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useStorefrontOffer("999-combo-free-chandan-attar-spray");
+  const { data: incenseCatalog } = useStorefrontCategory("incense-sticks");
+
+  const offerProducts = useMemo<IncenseProduct[]>(() => {
+    const source = offerDetail?.eligibleProducts ?? incenseCatalog?.products ?? [];
+    return source.map((p) => {
+      const mapped = mapStorefrontProductToIncense(p);
+      if ("badgeOverride" in p && typeof p.badgeOverride === "string" && p.badgeOverride) {
+        return { ...mapped, tag: p.badgeOverride };
+      }
+      return mapped;
+    });
+  }, [incenseCatalog?.products, offerDetail?.eligibleProducts]);
+
+  const optionGroups = useMemo(
+    () =>
+      offerDetail?.optionGroups.length
+        ? offerDetail.optionGroups
+        : (incenseCatalog?.optionGroups ?? []),
+    [incenseCatalog, offerDetail],
+  );
+
+  const filters = useMemo(
+    () => mapOptionGroupsToIncenseFilters(optionGroups),
+    [optionGroups],
+  );
+
+  const finder = useMemo(
+    () =>
+      mapOptionGroupsToFinder(
+        incenseCatalog?.optionGroups ?? optionGroups,
+        incenseCatalog?.finderHeading,
+      ),
+    [incenseCatalog?.finderHeading, incenseCatalog?.optionGroups, optionGroups],
+  );
+
+  const offer = offerDetail?.offer;
+  const requiredSlots = Math.max(1, offer?.requiredSlots ?? 3);
+  const boxDialogConfig = useMemo(() => buildBoxDialogConfig(offer), [offer]);
+
+  const [appliedInitialHash, setAppliedInitialHash] = useState(false);
+  const [picks, setPicks] = useState<IncenseProduct[]>([]);
   const [trayMessage, setTrayMessage] = useState("");
   const [activeFilter, setActiveFilter] = useState<IncenseFilterKey>("");
   const [activeReviewScent, setActiveReviewScent] = useState<"All" | ScentName>("All");
@@ -61,6 +121,14 @@ export function OffersView() {
     product: IncenseProduct;
     pack: IncensePackVariant;
   } | null>(null);
+
+  if (!appliedInitialHash && offerProducts.length > 0) {
+    const initial = parseInitialBoxPicks(offerProducts, requiredSlots);
+    setAppliedInitialHash(true);
+    if (initial.length > 0) {
+      setPicks(initial);
+    }
+  }
 
   const reviewsSectionRef = useRef<HTMLElement>(null);
   const cardRefs = useRef<Partial<Record<ScentName, HTMLElement | null>>>({});
@@ -84,17 +152,64 @@ export function OffersView() {
     };
   }, []);
 
-  const handleAddToBox = useCallback((product: IncenseProduct) => {
-    setPicks((prev) => {
-      if (prev.length >= OFFER_BOX_CONFIG.requiredSlots) {
-        setTrayMessage("Your box is full. Tap × in the box to swap.");
-        return prev;
-      }
-      setTrayMessage("");
-      setNudgeFirstUnpicked(false);
-      return [...prev, product];
-    });
-  }, []);
+  const combinedReviews = useMemo(() => {
+    const list = offerDetail?.reviews.length
+      ? offerDetail.reviews
+      : (incenseCatalog?.reviews ?? []);
+    return list;
+  }, [incenseCatalog, offerDetail]);
+
+  const reviewsState = useMemo(
+    () =>
+      buildReviewsState(
+        combinedReviews,
+        offerProducts.map((p) => p.name),
+      ),
+    [combinedReviews, offerProducts],
+  );
+
+  const reorder = useMemo(
+    () => buildReorderPhotos(incenseCatalog, combinedReviews),
+    [combinedReviews, incenseCatalog],
+  );
+
+  const seeWhyData = useMemo(
+    () =>
+      buildSeeWhyData({
+        seeWhyConfig: incenseCatalog?.seeWhyConfig,
+        optionGroups: incenseCatalog?.optionGroups ?? optionGroups,
+        trustFacts: incenseCatalog?.trustFacts,
+        reviews: combinedReviews,
+        offer,
+      }),
+    [combinedReviews, incenseCatalog, offer, optionGroups],
+  );
+
+  const faqs = useMemo(() => {
+    const src = offerDetail?.faqs.length
+      ? offerDetail.faqs
+      : (incenseCatalog?.faqs ?? []);
+    return src.map((f) => ({
+      question: f.question,
+      answer: f.answer,
+      defaultOpen: f.defaultOpen,
+    }));
+  }, [incenseCatalog, offerDetail]);
+
+  const handleAddToBox = useCallback(
+    (product: IncenseProduct) => {
+      setPicks((prev) => {
+        if (prev.length >= requiredSlots) {
+          setTrayMessage("Your box is full. Tap × in the box to swap.");
+          return prev;
+        }
+        setTrayMessage("");
+        setNudgeFirstUnpicked(false);
+        return [...prev, product];
+      });
+    },
+    [requiredSlots],
+  );
 
   const handleRemoveAt = useCallback((index: number) => {
     setTrayMessage("");
@@ -106,8 +221,8 @@ export function OffersView() {
       setTrayMessage(msg);
       setActiveFilter("");
       const firstUnpicked =
-        OFFER_BOX_PRODUCTS.find((p) => !picks.some((picked) => picked.name === p.name)) ??
-        OFFER_BOX_PRODUCTS[0];
+        offerProducts.find((p) => !picks.some((picked) => picked.name === p.name)) ??
+        offerProducts[0];
       if (!firstUnpicked) return;
       setNudgeFirstUnpicked(true);
       window.requestAnimationFrame(() => {
@@ -123,28 +238,31 @@ export function OffersView() {
         setNudgeFirstUnpicked(false);
       }, 2200);
     },
-    [picks],
+    [offerProducts, picks],
   );
 
   const handlePrimaryTrayAction = useCallback(() => {
-    const remaining = OFFER_BOX_CONFIG.requiredSlots - picks.length;
+    const remaining = requiredSlots - picks.length;
     if (remaining > 0) {
       focusNextUnpicked(
-        `Tap Add to box on ${remaining}${remaining < OFFER_BOX_CONFIG.requiredSlots ? " more." : " scents."}`,
+        `Tap Add to box on ${remaining}${remaining < requiredSlots ? " more." : " scents."}`,
       );
       return;
     }
+    if (!offer) return;
     addToCart({
       id: `box-${picks.map((p) => p.name.toLowerCase().replace(/\s+/g, "-")).join("+")}`,
-      title: "Any 3 Packs + Free Chandan Attar Spray",
-      subtitle: `${picks.map((p) => p.name).join(" + ")} · 300 sticks + 2 stands`,
-      price: OFFER_BOX_CONFIG.price,
-      compareAtPrice: OFFER_BOX_CONFIG.compareAtPrice,
-      image: OFFER_BOX_CONFIG.heroImage,
+      title: offer.name,
+      subtitle: `${picks.map((p) => p.name).join(" + ")} · ${offer.unitSummaryText ?? "300 sticks"} + free gifts`,
+      price: offer.offerPrice,
+      compareAtPrice: offer.compareAtPrice ?? offer.offerPrice,
+      image: offer.heroImageUrl
+        ? resolveDisplayMediaUrl(offer.heroImageUrl, "offers", offer.id)
+        : boxDialogConfig.boxImage,
       rating: "4.8 (3,400+)",
-      href: "/pages/999-combo-free-chandan-attar-spray",
+      href: `/pages/${offer.slug}`,
     });
-  }, [addToCart, focusNextUnpicked, picks]);
+  }, [addToCart, boxDialogConfig.boxImage, focusNextUnpicked, offer, picks, requiredSlots]);
 
   const handleJumpToProduct = useCallback((scent: ScentName) => {
     setActiveFilter("");
@@ -168,29 +286,95 @@ export function OffersView() {
     reviewsSectionRef.current?.scrollIntoView({ behavior: "smooth" });
   }, []);
 
+  const rawSeeWhyProduct = useMemo(() => {
+    if (!seeWhyTarget) return undefined;
+    return (
+      offerDetail?.eligibleProducts.find((p) => p.id === seeWhyTarget.product.id) ??
+      incenseCatalog?.products.find((p) => p.id === seeWhyTarget.product.id)
+    );
+  }, [incenseCatalog?.products, offerDetail?.eligibleProducts, seeWhyTarget]);
+
+  if (isLoading) {
+    return (
+      <div className={styles.pageShell}>
+        <StoreOfferSkeleton />
+      </div>
+    );
+  }
+
+  if (isError || !offer) {
+    return (
+      <div className={styles.pageShell}>
+        <StoreErrorState
+          title="Unable to load offer bundle"
+          description={
+            error instanceof Error
+              ? error.message
+              : "We couldn't load this offer bundle right now. Please try again."
+          }
+          onRetry={() => void refetch()}
+          isRetrying={isFetching}
+        />
+      </div>
+    );
+  }
+
+  const heroConfig = {
+    requiredSlots,
+    price: offer.offerPrice,
+    heroImage: offer.heroImageUrl
+      ? resolveDisplayMediaUrl(offer.heroImageUrl, "offers", offer.id)
+      : "/assets/menu/sgc-home-any3.webp",
+    heroImageAlt: offer.heroImageAlt || offer.name,
+    backLinkLabel: offer.backLinkLabel || "All incense",
+    backLinkHref: offer.backLinkHref || "/collections/incense-sticks",
+    unitSummaryText: offer.unitSummaryText || "300 sticks",
+    desktopGiftHighlight:
+      offer.desktopGiftHighlight || "100 ml Chandan attar spray and 2 ceramic stands",
+  };
+
   const firstUnpickedName = nudgeFirstUnpicked
-    ? (OFFER_BOX_PRODUCTS.find((p) => !picks.some((x) => x.name === p.name))?.name ??
-      null)
+    ? (offerProducts.find((p) => !picks.some((x) => x.name === p.name))?.name ?? null)
     : null;
+  const visibleOfferCount =
+    activeFilter === ""
+      ? offerProducts.length
+      : offerProducts.filter((p) => p.filterFlags.includes(activeFilter)).length;
 
   return (
     <div className={styles.pageShell}>
-      <OffersHero picks={picks} />
+      <OffersHero picks={picks} config={heroConfig} />
 
       <div className={styles.filterWrap}>
-        <IncenseFilterBar activeFilter={activeFilter} onSelectFilter={setActiveFilter} />
+        <IncenseFilterBar
+          filters={filters}
+          activeFilter={activeFilter}
+          onSelectFilter={setActiveFilter}
+        />
       </div>
 
       <div className={styles.layout}>
         <div className={styles.leftCol}>
+          {visibleOfferCount === 0 ? (
+            <div style={{ marginBottom: 18 }}>
+              <StateBanner
+                variant="info"
+                prominence="exaggerated"
+                title="No scents match this filter"
+                description="Reset the filter to view all eligible scents for your custom box."
+                actionLabel="Show all scents"
+                onAction={() => setActiveFilter("")}
+              />
+            </div>
+          ) : null}
           <div className={clsx(styles.grid, activeFilter !== "" && styles.gridFiltered)}>
-            {OFFER_BOX_PRODUCTS.map((product, index) => {
+            {offerProducts.map((product, index) => {
               const filteredOut =
                 activeFilter !== "" && !product.filterFlags.includes(activeFilter);
               const pickedCount = picks.filter((p) => p.name === product.name).length;
               return (
                 <IncenseProductCard
-                  key={product.name}
+                  key={product.id}
                   product={product}
                   eager={index < 4}
                   priority={index === 0}
@@ -217,7 +401,8 @@ export function OffersView() {
 
           <ScentFinderSection
             variant="contained"
-            products={OFFER_BOX_PRODUCTS}
+            finder={finder}
+            products={offerProducts}
             onJumpToProduct={handleJumpToProduct}
           />
         </div>
@@ -228,40 +413,64 @@ export function OffersView() {
           onRemoveAt={handleRemoveAt}
           onEmptySlotClick={() => focusNextUnpicked("Tap Add to box to fill this space.")}
           onPrimaryAction={handlePrimaryTrayAction}
+          config={{
+            requiredSlots,
+            offerPrice: offer.offerPrice,
+            freeAttarImage: boxDialogConfig.freeAttarImage,
+            freeAttarAlt: boxDialogConfig.freeAttarAlt,
+            freeStandsImage: boxDialogConfig.freeStandsImage,
+            freeStandsAlt: boxDialogConfig.freeStandsAlt,
+            ctaLabel: offer.ctaLabel ?? undefined,
+            headlineEmpty: offer.headlineEmpty,
+            headlineComplete: offer.headlineComplete,
+          }}
         />
       </div>
 
-      <ReorderGallerySection />
+      <ReorderGallerySection heading={reorder.heading} photos={reorder.items} />
 
-      <div className={styles.valueSection}>
-        <section className={styles.valueBox} aria-labelledby="offers-vb-heading">
-          <h2 id="offers-vb-heading">What you get</h2>
-          {OFFER_VALUE_BREAKDOWN.map((row) => (
-            <p key={row.label} className={row.emphasis ? styles.valueTotal : undefined}>
-              <span>{row.label}</span>
-              <span>{row.value}</span>
-            </p>
-          ))}
-          <small>The 3 packs alone are ₹1,797.</small>
-        </section>
-      </div>
+      {offer.valueRows.length > 0 ? (
+        <div className={styles.valueSection}>
+          <section className={styles.valueBox} aria-labelledby="offers-vb-heading">
+            <h2 id="offers-vb-heading">
+              {offer.valueSummaryHeading || "What you get"}
+            </h2>
+            {offer.valueRows.map((row) => (
+              <p key={row.id} className={row.isEmphasis ? styles.valueTotal : undefined}>
+                <span>{row.label}</span>
+                <span>{row.value}</span>
+              </p>
+            ))}
+            {offer.valueSummaryFootnote ? (
+              <small>{offer.valueSummaryFootnote}</small>
+            ) : null}
+          </section>
+        </div>
+      ) : null}
 
       <BuyerReviewsSection
         sectionRef={reviewsSectionRef}
+        categorySlug="incense-sticks"
+        subjectLabel="Any 3 Incense Box"
+        reviewsByScent={reviewsState.reviewsByScent}
+        reviewTabs={reviewsState.reviewTabs}
         activeScent={activeReviewScent}
         onSelectScent={setActiveReviewScent}
       />
 
-      <IncenseFaqSection faqs={OFFER_FAQS} />
+      <IncenseFaqSection faqs={faqs} />
 
       {seeWhyTarget ? (
         <Suspense fallback={null}>
           <LazySeeWhyDialog
             product={seeWhyTarget.product}
             pack={seeWhyTarget.pack}
-            primaryCtaDisabled={picks.length >= OFFER_BOX_CONFIG.requiredSlots}
+            data={seeWhyData}
+            traitMetrics={buildProductTraitMetrics(rawSeeWhyProduct)}
+            buyerReviews={reviewsState.reviewsByScent[seeWhyTarget.product.name] ?? []}
+            primaryCtaDisabled={picks.length >= requiredSlots}
             primaryCtaLabel={
-              picks.length >= OFFER_BOX_CONFIG.requiredSlots
+              picks.length >= requiredSlots
                 ? "Your box is full"
                 : `Add ${seeWhyTarget.product.name} to box`
             }

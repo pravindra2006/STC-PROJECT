@@ -2,9 +2,28 @@
 
 ## Current phase
 
-**Phase 4 — Sadhna Admin Panel, Admin CRUD APIs, R2 Media Upload & `/login` Portal** ✅ (2026-12-11, `dev` branch)
+**Phase 6 — Structured Reviews System, Visual Shimmer Skeletons & Full UI State Validation (`dev` branch)** ✅ (2026-12-11)
 
 ## Done
+
+- **UI State & Input Validation Standard (`AGENTS.md`, `CLAUDE.md`, `context/ai-workflow-rules.md`, `context/ui-context.md`)**: codified mandatory state enumeration prior to UI changes (visual shimmer skeletons replacing raw `"Loading..."` strings, empty, populated, valid/invalid, near-limit/exceeded, upload lifecycle, rate-limit, and normal vs. exaggerated state prominence hierarchy).
+- **Structured Customer Reviews System (End-to-End)**:
+  - Replaced image-screenshot-only `BUYER_HIGHLIGHT` review cards in `seed-data.ts`, `seed-storefront.ts`, and `PdpBuyersSection.tsx` with structured review records (`username`, `stars`, `message`, optional attached photo).
+  - Shared Zod limits & contracts in `packages/shared/src/schemas/storefront.ts` (`STOREFRONT_REVIEW_LIMITS`: 2–40 char username, 1–5 star rating, 10–500 char message with 425-char warning threshold, 5 MB JPG/PNG/WEBP/AVIF image limit, max 80-char search query).
+  - Public API endpoints in `apps/backend/src/modules/storefront/*`: `POST /api/storefront/reviews/media` (per-IP rate limit, size/MIME/extension validation, R2 `reviews/{id}/{filename}` storage) and `POST /api/storefront/reviews` (Zod validation, standalone Postgres review insert + product rating/count recomputation + cache invalidation).
+  - Interactive `ReviewCard`, `ReviewPhotoDialog` lightbox, and `WriteReviewForm` (`apps/web/src/features/reviews/*`) wired across `PdpBuyersSection`, `BuyerReviewsSection`, and `SgcReviewsSection`, implementing live validation ticks, star picker hover/invalid cues, near-limit/over-limit counters, drag-and-drop optional photo upload with preview/replace/retry states, rate-limit warning, error recovery, and exaggerated celebratory confirmation cards.
+- **Visual Skeletons & Full Page State Coverage (`apps/web/src/components/ui/StateFeedback/*`)**:
+  - Added layout-matched CSS shimmer skeletons (`StoreHomeSkeleton`, `StoreCatalogSkeleton`, `StoreOfferSkeleton`, `StorePdpSkeleton`, `StoreSearchSkeleton`, `CollectionsGridSkeleton`, `SearchDialogRowsSkeleton`, `ReviewCardsSkeleton`), `StateBanner` (normal vs. exaggerated), `StoreErrorState` with retry triggers, and `StoreEmptyState` across `HomePage`, `ProductDetailPage`, `SgcCategoryPage`, `CollectionsGrid`, `IncenseCatalogView`, `PerfumeCatalogView`, `OffersView`, `SearchPage`, and `SearchDialog`.
+
+- Shared Public Storefront Zod Contracts (`packages/shared/src/schemas/storefront.ts`): full typed schemas for `StorefrontShell`, `StorefrontSearch`, `StorefrontHome`, `StorefrontCollectionsDirectory`, `StorefrontCategoryCatalog`, `StorefrontOfferDetail`, and `StorefrontProductDetail`.
+- Public Storefront API (`apps/backend/src/modules/storefront/*`):
+  - Registered `/api/storefront/*` routes (`shell`, `search`, `home`, `collections`, `categories/:slug` with `Collection` slug fallback, `offers/:slug`, `products/:slug` resolving both product and variant slugs + `?variant=` selection).
+  - Normalized legacy `sadhna.co` catalog URLs to internal SPA paths while keeping external policy/WhatsApp URLs intact, and extended Admin mutation cache invalidation across storefront namespaces.
+- Complete Catalog & CMS Seed (`packages/db/prisma/seed-storefront.ts`, `seed-data.ts`, `seed.ts`): idempotently seeds all 29 collections, 6 categories, 52 products, variants, fragrance notes, craft/spec/usage rows, options/facets, offers, home sections, navigation menus, FAQs, and 471 buyer reviews via `PrismaNeonHttp`.
+- Dynamic Storefront UI & Product Details (`apps/web`):
+  - Dynamic `/products/:slug` PDP (`ProductDetailPage`, `ProductDetailView`, `PdpGallery`, `PdpBuyBox`, `PdpBuyersSection`, `PdpCraftDetails`, `PdpSeeWhyModal`) matching the reference layout across all product categories.
+  - Added `/collections/:slug` (`DynamicCollectionPage` + `SgcCategoryPage`) and `/search` (`SearchPage` with `useStorefrontSearch`).
+  - Migrated storefront shell (`AnnouncementBar`, `DesktopHeader`, `MobileHeader`, `MobileMenuDrawer`, `SearchDialog`, `CartDrawer`, footers), home landing sections (`features/landing`), collections directory (`features/collections`), SGC categories (`features/sgc-collection`), incense (`features/incense`), body perfume (`features/perfume`), and house box offers (`features/offers`) to TanStack Query hooks (`useStorefront*`) with `<StoreLink>` internal routing and `["storefront"]` cache invalidation from Admin mutations, removing obsolete static frontend `data/*.ts` catalog arrays and external `sadhna.co/products|collections|search` redirects while preserving Admin live previews.
 
 - Shared Zod Admin Contracts (`packages/shared/src/schemas/admin/*`): full request/response validation schemas and shared UI tuple constants (`PRODUCT_STATUSES`, `OFFER_TYPES`, `PAGE_SECTION_TYPES`, `NAV_LOCATIONS`, `REVIEW_PLACEMENTS`, `FAQ_SCOPES`, etc.) across Catalog, Offers, Storefront CMS, Community, Stats, and R2 Media Upload.
 - Backend Admin API (`apps/backend/src/modules/admin/*`):
@@ -57,14 +76,19 @@
   - **Human-Friendly Admin UX**: Created `labels.ts` human-readable dictionary for all enum identifiers (`OPTION_DISPLAY_KINDS`, `OPTION_GROUP_PLACEMENTS`, `OFFER_TYPES`, `PAGE_SECTION_TYPES`, `NAV_LOCATIONS`, `TRUST_FACT_PLACEMENTS`, `REVIEW_PLACEMENTS`, `FAQ_SCOPES`), added `<AdminSectionGuide>` 3-step banners + cross-tab quick navigation (`onNavigateTab`), native `<input type="color">` swatches + advanced slug collapse in `OptionsTab`, and sub-tabbed navigation across `OffersTab` and `SiteSettingsTab`.
   - **Hardened `/api/admin/*` Middlewares, DB Indexes & Query Optimization**: Added `adminSecurityHeaders`, `adminOriginGuard` (CSRF origin verification on mutations), `adminBodyLimit` (1 MB JSON / 18 MB upload), `adminRateLimit`, and structured `adminAuditLogger` (`apps/backend/src/middleware/admin.ts`); added `20261211100709_admin_query_indexes` Prisma migration (`@@index` & GIN indexes); consolidated `/stats/overview` via `groupBy`, pushed filter/search down to `listOptionGroups`, `listAnnouncements`, `listMarquees`, `listTrustFacts`, and `listOffers`, parallelized child sync writes via `Promise.all` + `createMany`, and added `keepPreviousData` + `useDebounce` across `apps/web/src/features/admin/api.ts` and tabs.
 
+- **Product Details Page Sizing, Responsive Overflow & Image Proportions (`apps/web`, `apps/backend`, `packages/db`)**:
+  - Bounded PDP review cards (`64×64` inline list thumbnails, `132px`/`120px` highlight photo cap, inline `Write a review` trigger in summary row, compact empty-reviews `StateBanner`, full-width `#reviews` span when no highlights exist).
+  - Fixed horizontal page overflow on PDP & storefront routes by adding `minmax(0, 1fr)` track sizing to `.buyersGrid`, `.two`, `.sz`, `.ic4`, `.ins`, `.use`, `.blab`, `.chips`, adding `min-width: 0; max-width: 100%` on grid children/sections, and setting `overflow-x: clip` globally on `html, body` and page roots (`ProductDetailView`, `PerfumeCatalogView`, `CollectionsGrid`, `SearchPage`, `landingPrimitives`).
+  - Fixed vertically stretched / zoomed `Goes well with` images by adding `height: auto;` in `base.css` (`img, video`) and `.xc img` (`aspect-ratio: 4 / 5; height: auto; flex: none;`), passing `rel.customImageUrl` / `rel.customHeading` from `storefront.service.ts`, and seeding the 9 `/assets/pdp/` 4:5 pack/bottle images on `guggal-havan-cup` `CROSS_SELL` relations.
+
 ## Next
 
 - [ ] Fill in `context/project-overview.md` (product definition) once domain scope is finalized.
-- [ ] Expand `packages/db/prisma/seed.ts` to cover the full dataset of all remaining scents, dhoop cones, attar sprays, combos, and buyer reviews if desired for dev/prod seeding.
-- [ ] Add public storefront read APIs (`apps/backend`) and TanStack Query hooks (`apps/web`) to replace remaining public storefront static data imports with live DB queries managed in `/admin`.
+- [x] Expand `packages/db/prisma/seed.ts` to cover the full dataset of all remaining scents, dhoop cones, attar sprays, combos, and buyer reviews (`seed-storefront.ts`).
+- [x] Add public storefront read APIs (`apps/backend`) and TanStack Query hooks (`apps/web`) to replace remaining public storefront static data imports with live DB queries managed in `/admin`.
 - [ ] Create Cloudflare resources: R2 buckets `stc-media-dev`/`stc-media`, queues `stc-tasks-dev`/`stc-tasks`.
 - [ ] Dynamic customer cart/order checkout integration.
-- [ ] Expand remaining individual `/products/:slug` PDPs dynamically when catalog API routes are connected.
+- [x] Expand remaining individual `/products/:slug` PDPs dynamically when catalog API routes are connected.
 
 ## Open questions
 

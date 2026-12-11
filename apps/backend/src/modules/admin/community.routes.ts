@@ -36,7 +36,14 @@ export const adminCommunityRoutes = new Hono<AppEnv>()
   .post("/reviews", validate("json", upsertReviewSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createReview(c.var.services.db, input);
-    await c.var.services.cache.invalidate("reviews", "catalog", "products");
+    await c.var.services.cache.invalidate(
+      "reviews",
+      "catalog",
+      "products",
+      "categories",
+      "pages",
+      "offers",
+    );
     return ok(c, created, 201);
   })
   .put(
@@ -47,7 +54,14 @@ export const adminCommunityRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const updated = await updateReview(c.var.services.db, id, input);
-      await c.var.services.cache.invalidate("reviews", "catalog", "products");
+      await c.var.services.cache.invalidate(
+      "reviews",
+      "catalog",
+      "products",
+      "categories",
+      "pages",
+      "offers",
+    );
       return ok(c, updated);
     },
   )
@@ -59,14 +73,28 @@ export const adminCommunityRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const patch = c.req.valid("json");
       const updated = await patchReviewQuick(c.var.services.db, id, patch);
-      await c.var.services.cache.invalidate("reviews", "catalog", "products");
+      await c.var.services.cache.invalidate(
+      "reviews",
+      "catalog",
+      "products",
+      "categories",
+      "pages",
+      "offers",
+    );
       return ok(c, updated);
     },
   )
   .delete("/reviews/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deleteReview(c.var.services.db, id);
-    await c.var.services.cache.invalidate("reviews", "catalog", "products");
+    await c.var.services.cache.invalidate(
+      "reviews",
+      "catalog",
+      "products",
+      "categories",
+      "pages",
+      "offers",
+    );
     return ok(c, result);
   })
 
@@ -79,7 +107,13 @@ export const adminCommunityRoutes = new Hono<AppEnv>()
   .post("/faqs", validate("json", upsertFaqSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createFaq(c.var.services.db, input);
-    await c.var.services.cache.invalidate("faqs", "catalog", "offers");
+    await c.var.services.cache.invalidate(
+      "faqs",
+      "catalog",
+      "offers",
+      "products",
+      "categories",
+    );
     return ok(c, created, 201);
   })
   .put(
@@ -90,14 +124,26 @@ export const adminCommunityRoutes = new Hono<AppEnv>()
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const updated = await updateFaq(c.var.services.db, id, input);
-      await c.var.services.cache.invalidate("faqs", "catalog", "offers");
+      await c.var.services.cache.invalidate(
+      "faqs",
+      "catalog",
+      "offers",
+      "products",
+      "categories",
+    );
       return ok(c, updated);
     },
   )
   .delete("/faqs/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deleteFaq(c.var.services.db, id);
-    await c.var.services.cache.invalidate("faqs", "catalog", "offers");
+    await c.var.services.cache.invalidate(
+      "faqs",
+      "catalog",
+      "offers",
+      "products",
+      "categories",
+    );
     return ok(c, result);
   })
 

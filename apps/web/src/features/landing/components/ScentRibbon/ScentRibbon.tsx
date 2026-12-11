@@ -1,13 +1,12 @@
 import clsx from "clsx";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { RIBBON_SCENTS } from "../../data/landing";
 import base from "../../styles/landingPrimitives.module.css";
 import styles from "./ScentRibbon.module.css";
 
-function ScentList() {
+function ScentList({ scents }: { scents: readonly string[] }) {
   return (
     <>
-      {RIBBON_SCENTS.map((scent) => (
+      {scents.map((scent) => (
         <Fragment key={scent}>
           <span>{scent}</span>
           <i aria-hidden="true">◆</i>
@@ -17,7 +16,7 @@ function ScentList() {
   );
 }
 
-export function ScentRibbon() {
+export function ScentRibbon({ scents = [] }: { scents?: readonly string[] }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(true);
 
@@ -35,12 +34,14 @@ export function ScentRibbon() {
     return () => io.disconnect();
   }, []);
 
+  if (scents.length === 0) return null;
+
   return (
     <div ref={rootRef} className={clsx(base.sdl, styles.ribbon)}>
       <p className={clsx(styles.track, !inView && styles.paused)}>
-        <ScentList />
+        <ScentList scents={scents} />
         <span className={styles.dup} aria-hidden="true">
-          <ScentList />
+          <ScentList scents={scents} />
         </span>
       </p>
     </div>

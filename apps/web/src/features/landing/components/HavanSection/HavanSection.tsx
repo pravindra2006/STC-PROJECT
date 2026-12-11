@@ -1,10 +1,24 @@
 import clsx from "clsx";
+import type { StorefrontPageSection } from "@repo/shared";
 import { StoreLink } from "@/features/storefront";
-import { HAVAN_POINTS } from "../../data/landing";
+import { resolveDisplayMediaUrl } from "@/lib/media";
 import base from "../../styles/landingPrimitives.module.css";
 import styles from "./HavanSection.module.css";
 
-export function HavanSection() {
+export function HavanSection({
+  section,
+}: {
+  section?: StorefrontPageSection | null;
+} = {}) {
+  if (!section) return null;
+
+  const btn = section.buttons[0];
+  const imgUrl = resolveDisplayMediaUrl(
+    section.desktopImageUrl ?? "/assets/landing/sd-home-havan.png",
+    "pages",
+    "home",
+  );
+
   return (
     <section
       className={clsx(base.sdl, base["sdl--raised"], base["sdl--line"], base.belowFold)}
@@ -13,8 +27,11 @@ export function HavanSection() {
         <div className={clsx(base["sdl-split"], base["sdl-split--rev"])}>
           <div className={clsx(base["sdl-split__m"], base["sdl-split__m--arch"])}>
             <img
-              src="/assets/landing/sd-home-havan.png"
-              alt="A havan cup smouldering in its ceramic holder on a brass thali with marigolds and a diya"
+              src={imgUrl}
+              alt={
+                section.desktopImageAlt ??
+                "A havan cup smouldering in its ceramic holder on a brass thali with marigolds and a diya"
+              }
               width={1400}
               height={1750}
               loading="lazy"
@@ -25,28 +42,37 @@ export function HavanSection() {
           </div>
 
           <div className={base["sdl-split__t"]}>
-            <p className={base["sdl-eb"]}>For the evening havan</p>
+            {section.eyebrow && (
+              <p className={base["sdl-eb"]}>{section.eyebrow}</p>
+            )}
             <h2 className={base["sdl-h"]}>
-              <span>A full havan,</span>
-              <span>in the palm of your hand.</span>
+              {section.title && <span>{section.title}</span>}
+              {section.titleHighlight && <span>{section.titleHighlight}</span>}
             </h2>
-            <p className={base["sdl-p"]}>
-              Desi cow dung and herbs, sun-dried by hand. Light one cup in its ceramic
-              holder and let Chandan, Guggal or Lobaan fill the house.
-            </p>
-            <ul className={styles.pts}>
-              {HAVAN_POINTS.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
+            {section.description && (
+              <p className={base["sdl-p"]}>{section.description}</p>
+            )}
+            {section.bulletPoints.length > 0 && (
+              <ul className={styles.pts}>
+                {section.bulletPoints.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+            )}
             <div className={base["sdl-row"]}>
-              <StoreLink
-                className={clsx(base["sdl-btn"], base["sdl-btn--p"])}
-                href="https://sadhna.co/products/havan-cup-combo-pack"
-              >
-                Shop all 3 havan cups
-              </StoreLink>
-              <span className={base["sdl-note"]}>Under ₹22 a havan</span>
+              {btn && (
+                <StoreLink
+                  className={clsx(base["sdl-btn"], base["sdl-btn--p"])}
+                  href={btn.href}
+                >
+                  {btn.label}
+                </StoreLink>
+              )}
+              {section.footnote ? (
+                <span className={base["sdl-note"]}>{section.footnote}</span>
+              ) : (
+                <span className={base["sdl-note"]}>Under ₹22 a havan</span>
+              )}
             </div>
           </div>
         </div>

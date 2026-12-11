@@ -1,11 +1,17 @@
 import clsx from "clsx";
 import { useRef, useState, type CSSProperties } from "react";
-import { PERFUME_OFFER, PERFUME_SCENT_FILTERS } from "../../data/perfume";
-import type { PerfumeItem, PerfumeScentCategory } from "../../types";
+import { StoreLink } from "@/features/storefront";
+import type {
+  PerfumeItem,
+  PerfumeOfferConfig,
+  PerfumeScentCategory,
+} from "../../types";
 import styles from "./PerfumeEditorialSection.module.css";
 
 interface PerfumeEditorialSectionProps {
   perfumes: readonly PerfumeItem[];
+  scentFilters: readonly PerfumeScentCategory[];
+  offer: PerfumeOfferConfig;
   activeScent: PerfumeScentCategory | null;
   onSelectScent: (scent: PerfumeScentCategory | null) => void;
   onAddOne: (perfume: PerfumeItem) => void;
@@ -13,6 +19,8 @@ interface PerfumeEditorialSectionProps {
 
 export function PerfumeEditorialSection({
   perfumes,
+  scentFilters,
+  offer,
   activeScent,
   onSelectScent,
   onAddOne,
@@ -46,7 +54,7 @@ export function PerfumeEditorialSection({
           <div>
             <p className={styles.eyebrow}>What each name means</p>
             <h2 id="pv5-find-h">
-              All six, side by side
+              All {perfumes.length}, side by side
               <i aria-hidden="true" />
             </h2>
           </div>
@@ -88,9 +96,9 @@ export function PerfumeEditorialSection({
               setActiveIndex(0);
             }}
           >
-            All six
+            All {perfumes.length}
           </button>
-          {PERFUME_SCENT_FILTERS.map((scent) => {
+          {scentFilters.map((scent) => {
             const pressed = activeScent === scent;
             return (
               <button
@@ -139,7 +147,7 @@ export function PerfumeEditorialSection({
 
               <div className={styles.cTxt}>
                 <h3>
-                  <a href={perfume.url}>{perfume.name}</a>
+                  <StoreLink href={perfume.url}>{perfume.name}</StoreLink>
                 </h3>
                 <p className={styles.cSub}>
                   <span lang="hi">{perfume.hindi}</span>
@@ -162,7 +170,7 @@ export function PerfumeEditorialSection({
                   <span>
                     Add to cart
                     <span className={styles.dot} aria-hidden="true" />₹
-                    {PERFUME_OFFER.price}
+                    {perfume.price || offer.price}
                   </span>
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M2.5 3.5h2.7l2.3 11.2h10.3l1.9-7.9H6.1" />

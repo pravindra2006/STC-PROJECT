@@ -1,226 +1,360 @@
-import type { RefObject } from "react";
-import { StoreIcon } from "@/components/icons";
-import type { PdpPackOption, ProductDetailConfig } from "../../types";
+import { useMemo } from "react";
+import { APP_TIMEZONE, type StorefrontProductDetail, type StorefrontVariant } from "@repo/shared";
+import { StoreIcon } from "@/components/icons/StoreIcon";
+import { StoreLink } from "@/features/storefront";
+import { resolveDisplayMediaUrl } from "@/lib/media";
 import styles from "./PdpBuyBox.module.css";
 
-interface PdpBuyBoxProps {
-  product: ProductDetailConfig;
-  selectedPack: PdpPackOption;
-  buyBtnRef: RefObject<HTMLButtonElement | null>;
-  onSelectPack: (packId: string) => void;
-  onAddPackToCart: (pack: PdpPackOption) => void;
-  onAddUpsellBundle: () => void;
-  onOpenSeeWhy: () => void;
-  onJumpToReviews: () => void;
-}
+function getDeliveryEstimate(minDays: number, maxDays: number) {
+  const now = new Date();
+  const addDays = (days: number) => {
+    const d = new Date(now.getTime() + days * 86_400_000);
+    const weekday = new Intl.DateTimeFormat("en-US", {
+      weekday: "short",
+      timeZone: APP_TIMEZONE,
+    }).format(d);
+    return weekday === "Sun" ? new Date(d.getTime() + 86_400_000) : d;
+  };
+  const fmt = (d: Date, withMonth: boolean) =>
+    new Intl.DateTimeFormat("en-IN", {
+      weekday: "short",
+      day: "numeric",
+      ...(withMonth ? { month: "short" } : {}),
+      timeZone: APP_TIMEZONE,
+    }).format(d);
 
-function formatRelativeDay(daysOffset: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + daysOffset);
-  return date.toLocaleDateString("en-IN", {
-    weekday: "short",
-    day: "numeric",
+  const a = addDays(Math.max(1, minDays));
+  const b = addDays(Math.max(minDays, maxDays));
+  const monthA = new Intl.DateTimeFormat("en-US", {
     month: "short",
-  });
+    timeZone: APP_TIMEZONE,
+  }).format(a);
+  const monthB = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    timeZone: APP_TIMEZONE,
+  }).format(b);
+
+  return {
+    today: fmt(now, true),
+    window:
+      a.getDate() === b.getDate()
+        ? fmt(b, true)
+        : `${fmt(a, monthA !== monthB)} – ${fmt(b, true)}`,
+  };
 }
 
-function SpecIcon({ icon }: { icon: "cup" | "clock" | "noCoal" | "stand" }) {
-  return <StoreIcon name={icon} className={styles.icon} />;
-}
+type PdpBuyBoxProps = {
+  product: StorefrontProductDetail["product"];
+  selectedVariant: StorefrontVariant | null;
+  selectedRefillScent: string;
+  onSelectVariant: (variantId: string) => void;
+  onSelectRefillScent: (scent: string) => void;
+  onAddSelected: () => void;
+  onAddUpsell: () => void;
+  onOpenSeeWhy: () => void;
+};
 
 export function PdpBuyBox({
   product,
-  selectedPack,
-  buyBtnRef,
-  onSelectPack,
-  onAddPackToCart,
-  onAddUpsellBundle,
+  selectedVariant,
+  selectedRefillScent,
+  onSelectVariant,
+  onSelectRefillScent,
+  onAddSelected,
+  onAddUpsell,
   onOpenSeeWhy,
-  onJumpToReviews,
 }: PdpBuyBoxProps) {
-  const savedAmount = Math.max(0, selectedPack.compareAtPrice - selectedPack.price);
-  const savedPercent =
-    selectedPack.compareAtPrice > 0
-      ? Math.round((savedAmount / selectedPack.compareAtPrice) * 100)
-      : 0;
+  const activePrice = selectedVariant?.price ?? product.price;
+  const activeCompareAt =
+    selectedVariant?.compareAtPrice ?? product.compareAtPrice;
+  const hasDiscount =
+    typeof activeCompareAt === "number" && activeCompareAt > activePrice;
+  const savings = hasDiscount ? activeCompareAt - activePrice : 0;
+  const discountPct = hasDiscount
+    ? Math.round(((activeCompareAt - activePrice) / activeCompareAt) * 100)
+    : 0;
+
+  const highlightSpecs = product.specs
+    .filter((s) => s.kind === "HIGHLIGHT_ICON")
+    .slice(0, 4);
+
+  const delivery = useMemo(() => getDeliveryEstimate(3, 4), []);
+
+  const subline =
+    product.hindiLine ??
+    (product.hindiName && product.tagline
+      ? `${product.hindiName} · ${product.tagline}`
+      : product.hindiName ?? product.tagline ?? product.shortDescription);
 
   return (
     <div className={styles.pad}>
       <div className={styles.nm}>
         <h1>
           {product.name}
-          <span className={styles.vh}> – {product.fullName}</span>
+          {product.fullName && product.fullName !== product.name && (
+            <span className={styles.vh}> – {product.fullName}</span>
+          )}
         </h1>
         <span className={styles.nmPrice}>
-          ₹{selectedPack.price.toLocaleString("en-IN")}
+          ₹{activePrice.toLocaleString("en-IN")}
         </span>
       </div>
 
-      <p className={styles.hi} lang="hi">
-        {product.hindiLine}
-      </p>
+      {subline && (
+        <p className={styles.hi} lang={product.hindiLine || product.hindiName ? "hi" : undefined}>
+          {subline}
+        </p>
+      )}
 
-      <a
-        className={styles.rv}
-        href="#reviews"
-        onClick={(e) => {
-          e.preventDefault();
-          onJumpToReviews();
-        }}
-      >
-        <span className={styles.st5} aria-hidden="true">
-          ★★★★★
-        </span>
-        {product.rating} · {product.reviewCount} reviews
-      </a>
+      {(product.rating > 0 || product.reviewCount > 0) && (
+        <a
+          href="#reviews"
+          className={styles.rv}
+          aria-label={
+            product.ratingAriaLabel ??
+            `${product.rating.toFixed(1)} stars, ${product.reviewCount} reviews`
+          }
+        >
+          <span className={styles.st5} aria-hidden="true">
+            ★★★★★
+          </span>
+          {product.rating.toFixed(1)}
+          {product.reviewCount > 0 ? ` · ${product.reviewCount} reviews` : ""}
+        </a>
+      )}
 
-      <nav className={styles.sz} aria-label="Choose your pack">
-        {product.packs.map((pack) => {
-          const pressed = pack.id === selectedPack.id;
-          return (
-            <button
-              key={pack.id}
-              type="button"
-              aria-pressed={pressed}
-              onClick={() => onSelectPack(pack.id)}
-            >
-              {pack.badge ? <span className={styles.tag}>{pack.badge}</span> : null}
-              <img
-                src={pack.image}
-                alt=""
-                width={120}
-                height={150}
-                loading="lazy"
-                decoding="async"
-              />
-              {pack.label}
-              <small>
-                ₹{pack.price.toLocaleString("en-IN")}{" "}
-                <s>₹{pack.compareAtPrice.toLocaleString("en-IN")}</s>
-              </small>
-              <em>
-                {pack.unitText}/{pack.unitWord === "a cup" ? "cup" : "unit"}
-              </em>
-            </button>
-          );
-        })}
-      </nav>
+      {product.variants.length > 0 && (
+        <nav className={styles.sz} aria-label="Choose your pack">
+          {product.variants.map((variant) => {
+            const selected = selectedVariant?.id === variant.id;
+            const thumb = resolveDisplayMediaUrl(
+              variant.imageUrl ?? product.primaryImageUrl,
+              "products",
+              product.id,
+            );
+            return (
+              <button
+                key={variant.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onSelectVariant(variant.id)}
+              >
+                {variant.badge && (
+                  <span className={styles.tag}>{variant.badge}</span>
+                )}
+                {thumb && <img src={thumb} alt="" loading="lazy" />}
+                {variant.label}
+                <small>
+                  ₹{variant.price.toLocaleString("en-IN")}
+                  {variant.compareAtPrice &&
+                    variant.compareAtPrice > variant.price && (
+                      <> <s>₹{variant.compareAtPrice.toLocaleString("en-IN")}</s></>
+                    )}
+                </small>
+                {(variant.pricePerUnitLabel || variant.freeNote || variant.unitName) && (
+                  <em>
+                    {variant.pricePerUnitLabel ?? variant.freeNote ?? variant.unitName}
+                  </em>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
+      {selectedVariant?.isRefillPack && product.refillScents.length > 0 && (
+        <div style={{ marginBottom: 12 }}>
+          <div
+            style={{
+              fontSize: 13,
+              fontWeight: 700,
+              marginBottom: 6,
+              color: "var(--ink)",
+            }}
+          >
+            Refill scent: {selectedRefillScent}
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {product.refillScents.map((scent) => {
+              const active = selectedRefillScent === scent.name;
+              return (
+                <button
+                  key={scent.id}
+                  type="button"
+                  onClick={() => onSelectRefillScent(scent.name)}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    border: active
+                      ? "1.5px solid var(--br)"
+                      : "1px solid var(--ln)",
+                    background: active ? "var(--band)" : "#fff",
+                    fontSize: 13,
+                    fontWeight: active ? 700 : 500,
+                    cursor: "pointer",
+                  }}
+                >
+                  {scent.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <p className={styles.pr}>
-        <strong>₹{selectedPack.price.toLocaleString("en-IN")}</strong>
-        <s className={styles.was}>
-          <span className={styles.vh}>Was </span>₹
-          {selectedPack.compareAtPrice.toLocaleString("en-IN")}
-        </s>
-        {savedAmount > 0 ? (
-          <span className={styles.off}>
-            Save ₹{savedAmount} ({savedPercent}%)
+        <strong>₹{activePrice.toLocaleString("en-IN")}</strong>
+        {hasDiscount && activeCompareAt !== null && (
+          <>
+            <s className={styles.was}>
+              <span className={styles.vh}>Was </span>₹
+              {activeCompareAt.toLocaleString("en-IN")}
+            </s>
+            {savings > 0 && (
+              <span className={styles.off}>
+                Save ₹{savings.toLocaleString("en-IN")} ({discountPct}%)
+              </span>
+            )}
+          </>
+        )}
+        <i className={styles.brk} />
+        {selectedVariant?.pricePerUnitLabel ? (
+          <span className={styles.unitVal}>{selectedVariant.pricePerUnitLabel}</span>
+        ) : selectedVariant?.prepaidPrice &&
+          selectedVariant.prepaidPrice < activePrice ? (
+          <span className={styles.unitVal}>
+            Prepaid ₹{selectedVariant.prepaidPrice.toLocaleString("en-IN")}
           </span>
         ) : null}
-        <i className={styles.brk} />
-        <span className={styles.unitVal}>{selectedPack.unitText}</span>{" "}
-        {selectedPack.unitWord}{" "}
-        <button
-          type="button"
-          className={styles.why}
-          aria-haspopup="dialog"
-          onClick={onOpenSeeWhy}
-        >
-          See why
-        </button>
+        {product.seeWhy && (
+          <>
+            {" "}
+            <button
+              type="button"
+              className={styles.why}
+              aria-haspopup="dialog"
+              onClick={onOpenSeeWhy}
+            >
+              See why
+            </button>
+          </>
+        )}
       </p>
 
-      <button
-        ref={buyBtnRef}
-        className={styles.cta}
-        type="button"
-        onClick={() => onAddPackToCart(selectedPack)}
-      >
-        Add to cart · ₹{selectedPack.price.toLocaleString("en-IN")}
+      <button type="button" className={styles.cta} onClick={onAddSelected}>
+        Add to cart · ₹{activePrice.toLocaleString("en-IN")}
       </button>
 
       <p className={styles.fee}>
-        Pay online: free delivery · Cash on delivery: ₹50 extra
+        {product.prepaidShippingLabel} · {product.codShippingLabel}
       </p>
 
-      <a
-        className={styles.wa}
-        href={product.whatsappUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 20l1.2-3.6A8 8 0 1 1 8 19z" />
-          <path d="M9 8.5c0 3.5 2.5 6.5 6.3 6.6l.9-1.5-1.8-.9-.9.8c-1-.4-2-1.4-2.4-2.4l.8-.9-.9-1.8-1.5.8" />
-        </svg>
-        Questions? WhatsApp us
-      </a>
+      {product.whatsappUrl && (
+        <a
+          href={product.whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={styles.wa}
+        >
+          <StoreIcon name="whatsapp" className={styles.icon} />
+          Questions? WhatsApp us
+        </a>
+      )}
 
-      <ul className={styles.ic4}>
-        {product.specs4.map((spec) => (
-          <li key={spec.label}>
-            <SpecIcon icon={spec.icon} />
-            <span>{spec.label}</span>
-          </li>
-        ))}
-      </ul>
+      {highlightSpecs.length > 0 && (
+        <ul className={styles.ic4}>
+          {highlightSpecs.map((spec) => (
+            <li key={spec.id}>
+              <StoreIcon
+                name={spec.iconKey ?? "spark"}
+                className={styles.icon}
+              />
+              <span>{spec.label}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <section className={styles.box} id="any3">
-        <h2>{product.upsellBundle.heading}</h2>
-        <div className={styles.bxi}>
-          <img
-            src={product.upsellBundle.image}
-            alt={product.upsellBundle.imageAlt}
-            width={600}
-            height={745}
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
-        <p className={styles.sv}>{product.upsellBundle.description}</p>
-        <button className={styles.btn2} type="button" onClick={onAddUpsellBundle}>
-          {product.upsellBundle.ctaLabel}
-        </button>
-      </section>
+      {product.upsellBundle ? (
+        <section className={styles.box}>
+          <h2>
+            <StoreLink
+              href={product.upsellBundle.href}
+              style={{ color: "inherit", textDecoration: "none" }}
+            >
+              {product.upsellBundle.title}
+            </StoreLink>
+          </h2>
+          <div className={styles.bxi}>
+            <StoreLink href={product.upsellBundle.href}>
+              <img
+                src={resolveDisplayMediaUrl(
+                  product.upsellBundle.imageUrl,
+                  "products",
+                  product.upsellBundle.targetProductId,
+                )}
+                alt={product.upsellBundle.title}
+                loading="lazy"
+              />
+            </StoreLink>
+          </div>
+          {product.upsellBundle.subtitle && (
+            <p className={styles.sv}>{product.upsellBundle.subtitle}</p>
+          )}
+          <button type="button" className={styles.btn2} onClick={onAddUpsell}>
+            {product.upsellBundle.ctaLabel}
+          </button>
+        </section>
+      ) : product.boxNudgeTitle ? (
+        <section className={styles.box}>
+          <h2>{product.boxNudgeTitle}</h2>
+          {product.boxNudgeSubtitle && (
+            <p className={styles.sv}>{product.boxNudgeSubtitle}</p>
+          )}
+          <StoreLink
+            href={
+              product.boxNudgeHref ?? "/pages/999-combo-free-chandan-attar-spray"
+            }
+            className={styles.btn2}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              textDecoration: "none",
+            }}
+          >
+            Build your 3-pack →
+          </StoreLink>
+        </section>
+      ) : null}
 
       <section className={styles.dl} aria-label="Delivery dates">
         <ol>
           <li>
             <i>
-              <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 8l9-4 9 4v8l-9 4-9-4z" />
-                <path d="M3 8l9 4 9-4M12 12v8" />
-              </svg>
+              <StoreIcon name="bag" className={styles.icon} />
             </i>
             <b>Order today</b>
-            <span>{formatRelativeDay(0)}</span>
+            <span>{delivery.today}</span>
           </li>
           <li>
             <i>
-              <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M2.5 6.5h12v10h-12zM14.5 9.5h4l3 3.5v3.5h-7" />
-                <circle cx="6.5" cy="17.5" r="1.8" />
-                <circle cx="17.5" cy="17.5" r="1.8" />
-              </svg>
+              <StoreIcon name="truck" className={styles.icon} />
             </i>
             <b>Dispatched</b>
             <span>within 24 hours</span>
           </li>
           <li>
             <i>
-              <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 11l9-7 9 7" />
-                <path d="M5.5 9.5V20h13V9.5" />
-                <path d="M10 20v-5h4v5" />
-              </svg>
+              <StoreIcon name="box" className={styles.icon} />
             </i>
             <b>Arrives</b>
-            <span>
-              {formatRelativeDay(3)} – {formatRelativeDay(4)}
-            </span>
+            <span>{delivery.window}</span>
           </li>
         </ol>
-        <p>Ships in 24 hours. Delivered in 3–4 days.</p>
+        <p>
+          {product.shipsInLabel}. {product.deliveryWindowLabel}.
+        </p>
       </section>
     </div>
   );

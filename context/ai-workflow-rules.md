@@ -8,6 +8,7 @@
 4. **Contracts first.** New endpoint = shared Zod schema → backend route/service → web query hook → UI.
 5. **Root causes.** No workaround wrappers, swallowed errors or fake data.
 6. **Ask, don't invent.** Product behavior not described in `project-overview.md` → ask the user.
+7. **Enumerate and implement all UI & validation states.** Before building any UI component, interactive form, or async view, explicitly list every possible state in your plan and implement all of them (visual shimmer skeletons for loading—never plain `"Loading..."` text—plus empty, populated, valid, invalid/validation-error, warning/near-limit, submitting, rate-limit/retry, normal vs. exaggerated success and failure states). See `context/ui-context.md` → **Mandatory UI & Validation States**.
 
 ## Secrets & config
 

@@ -1,17 +1,31 @@
 import type { IncenseProduct } from "@/features/incense";
 import { StoreLink } from "@/features/storefront";
-import { OFFER_BOX_CONFIG } from "../../data/offers";
 import styles from "./OffersHero.module.css";
+
+export interface OffersHeroConfig {
+  requiredSlots: number;
+  price: number;
+  heroImage: string;
+  heroImageAlt: string;
+  backLinkLabel: string;
+  backLinkHref: string;
+  unitSummaryText: string;
+  desktopGiftHighlight: string;
+}
 
 interface OffersHeroProps {
   picks: readonly IncenseProduct[];
+  config: OffersHeroConfig;
 }
 
-function getHeroHeadline(picks: readonly IncenseProduct[]): string {
+function getHeroHeadline(
+  picks: readonly IncenseProduct[],
+  requiredSlots: number,
+): string {
   const count = picks.length;
-  const remaining = OFFER_BOX_CONFIG.requiredSlots - count;
-  if (count === 0) return "Pick any\n3 scents";
-  if (remaining <= 0) return "Your 3 scents\nare ready";
+  const remaining = requiredSlots - count;
+  if (count === 0) return `Pick any\n${requiredSlots} scents`;
+  if (remaining <= 0) return `Your ${requiredSlots} scents\nare ready`;
   if (count === 1) {
     const first = picks[0];
     const lead =
@@ -22,18 +36,18 @@ function getHeroHeadline(picks: readonly IncenseProduct[]): string {
   return `${count} scents are in.\nPick ${remaining} more`;
 }
 
-export function OffersHero({ picks }: OffersHeroProps) {
+export function OffersHero({ picks, config }: OffersHeroProps) {
   return (
     <div className={styles.hero}>
       <div className={styles.inner}>
-        <StoreLink className={styles.backLink} href="/collections/incense-sticks">
-          ‹ All incense
+        <StoreLink className={styles.backLink} href={config.backLinkHref}>
+          ‹ {config.backLinkLabel}
         </StoreLink>
 
         <img
           className={styles.heroImg}
-          src={OFFER_BOX_CONFIG.heroImage}
-          alt={OFFER_BOX_CONFIG.heroImageAlt}
+          src={config.heroImage}
+          alt={config.heroImageAlt}
           width={416}
           height={200}
           loading="eager"
@@ -43,13 +57,13 @@ export function OffersHero({ picks }: OffersHeroProps) {
 
         <div className={styles.titleGroup}>
           <h1 className={styles.title}>
-            <span>{getHeroHeadline(picks)}</span>
+            <span>{getHeroHeadline(picks, config.requiredSlots)}</span>
             <em>The attar is free</em>
           </h1>
           <p className={styles.price}>
-            <b>₹{OFFER_BOX_CONFIG.price.toLocaleString("en-IN")}</b>
+            <b>₹{config.price.toLocaleString("en-IN")}</b>
             <span>
-              300 sticks
+              {config.unitSummaryText}
               <br /> and 2 free stands
             </span>
           </p>

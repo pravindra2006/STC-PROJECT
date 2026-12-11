@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { StateBanner } from "@/components/ui/StateFeedback";
 import { useUiStore } from "@/stores/ui.store";
 import type { SgcCollectionConfig, SgcProduct, SgcVariant } from "../../types";
 import { SgcComparisonSection } from "../SgcComparisonSection";
@@ -136,6 +137,10 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
   }, []);
 
   const hasFinderCustomSpot = config.finderAfterIndex !== undefined;
+  const visibleProductCount =
+    activeFilter === ""
+      ? config.products.length
+      : config.products.filter((p) => p.filterFlags.includes(activeFilter)).length;
 
   const gridItems = config.products.flatMap((product, index) => {
     const filteredOut =
@@ -165,11 +170,11 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
       />,
     );
 
-    if (index === config.marqueeAfterIndex) {
+    if (index === config.marqueeAfterIndex && config.marqueeItems.length > 0) {
       elements.push(<SgcMarquee key="marquee" items={config.marqueeItems} />);
     }
 
-    if (index === config.bannerAfterIndex) {
+    if (index === config.bannerAfterIndex && config.banner.title) {
       elements.push(
         <SgcOfferBanner
           key="banner"
@@ -185,7 +190,11 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
       );
     }
 
-    if (hasFinderCustomSpot && index === config.finderAfterIndex) {
+    if (
+      hasFinderCustomSpot &&
+      index === config.finderAfterIndex &&
+      config.finder.groups.length > 0
+    ) {
       elements.push(
         <SgcFinderSection
           key="finder"
@@ -204,11 +213,26 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
     <div className={styles.pageShell}>
       <SgcHero hero={config.hero} />
 
-      <SgcFilterBar
-        filters={config.filters}
-        activeFilter={activeFilter}
-        onSelectFilter={setActiveFilter}
-      />
+      {config.filters.length > 1 ? (
+        <SgcFilterBar
+          filters={config.filters}
+          activeFilter={activeFilter}
+          onSelectFilter={setActiveFilter}
+        />
+      ) : null}
+
+      {visibleProductCount === 0 ? (
+        <div style={{ maxWidth: 680, margin: "16px auto" }}>
+          <StateBanner
+            variant="info"
+            prominence="exaggerated"
+            title="No items match this filter"
+            description="Reset the filter to view every item in this collection."
+            actionLabel="Show all"
+            onAction={() => setActiveFilter("")}
+          />
+        </div>
+      ) : null}
 
       <div
         className={clsx(
@@ -219,7 +243,7 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
       >
         {gridItems}
 
-        {!hasFinderCustomSpot ? (
+        {!hasFinderCustomSpot && config.finder.groups.length > 0 ? (
           <SgcFinderSection
             finder={config.finder}
             products={config.products}
@@ -229,31 +253,40 @@ export function SgcCollectionView({ config }: SgcCollectionViewProps) {
         ) : null}
       </div>
 
-      <SgcGallerySection heading={config.gallery.heading} items={config.gallery.items} />
+      {config.gallery.items.length > 0 ? (
+        <SgcGallerySection heading={config.gallery.heading} items={config.gallery.items} />
+      ) : null}
 
       {config.comparison ? <SgcComparisonSection comparison={config.comparison} /> : null}
 
-      <SgcReviewsSection
-        heading={config.reviews.heading}
-        categories={config.reviews.categories}
-        items={config.reviews.items}
-        activeCategory={activeReviewCategory}
-        onSelectCategory={setActiveReviewCategory}
-        sectionRef={reviewsSectionRef}
-      />
+      {config.reviews.items.length > 0 || config.slug ? (
+        <SgcReviewsSection
+          heading={config.reviews.heading}
+          categorySlug={config.slug}
+          categories={config.reviews.categories}
+          items={config.reviews.items}
+          activeCategory={activeReviewCategory}
+          onSelectCategory={setActiveReviewCategory}
+          sectionRef={reviewsSectionRef}
+        />
+      ) : null}
 
-      <SgcFaqSection heading={config.faqs.heading} items={config.faqs.items} />
+      {config.faqs.items.length > 0 ? (
+        <SgcFaqSection heading={config.faqs.heading} items={config.faqs.items} />
+      ) : null}
 
-      <SgcStickyBar
-        visible={scrolledPastFirstCta}
-        config={config.stickyBar}
-        onIdleAction={() =>
-          handleAddTargetProduct(
-            config.stickyBar.idleTargetProductName,
-            config.stickyBar.idleTargetQuantity,
-          )
-        }
-      />
+      {config.stickyBar.idleTitle ? (
+        <SgcStickyBar
+          visible={scrolledPastFirstCta}
+          config={config.stickyBar}
+          onIdleAction={() =>
+            handleAddTargetProduct(
+              config.stickyBar.idleTargetProductName,
+              config.stickyBar.idleTargetQuantity,
+            )
+          }
+        />
+      ) : null}
 
       <Suspense fallback={null}>
         {seeWhyTarget ? (

@@ -2,7 +2,7 @@ import clsx from "clsx";
 import type { MouseEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { useUiStore } from "@/stores/ui.store";
-import { WHATSAPP_TRACK_URL } from "../../data/navigation";
+import { useStorefrontShell } from "../../api";
 import {
   MobileCartIcon,
   MobileMenuIcon,
@@ -17,6 +17,8 @@ export function MobileHeader() {
   const openCart = useUiStore((s) => s.openCart);
   const cartItems = useUiStore((s) => s.cartItems);
   const { pathname } = useLocation();
+  const { data: shell } = useStorefrontShell();
+  const trackUrl = shell?.settings.whatsappTrackUrl ?? null;
 
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -64,15 +66,17 @@ export function MobileHeader() {
         </Link>
 
         <span className={styles.group}>
-          <a
-            href={WHATSAPP_TRACK_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={styles.iconBtn}
-            aria-label="Track order"
-          >
-            <MobileTruckIcon />
-          </a>
+          {trackUrl ? (
+            <a
+              href={trackUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={styles.iconBtn}
+              aria-label="Track order"
+            >
+              <MobileTruckIcon />
+            </a>
+          ) : null}
           <button
             type="button"
             className={styles.iconBtn}

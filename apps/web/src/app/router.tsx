@@ -112,6 +112,16 @@ export const router = createBrowserRouter([
         }),
       },
       {
+        path: "collections/:slug",
+        handle: {
+          surface: "parchment",
+          footer: "storefront",
+        },
+        lazy: async () => ({
+          Component: (await import("@/pages/collections/DynamicCollectionPage")).default,
+        }),
+      },
+      {
         path: "pages/999-combo-free-chandan-attar-spray",
         handle: {
           surface: "parchment",
@@ -122,7 +132,17 @@ export const router = createBrowserRouter([
         }),
       },
       {
-        path: "products/guggal-havan-cup",
+        path: "search",
+        handle: {
+          surface: "parchment",
+          footer: "storefront",
+        },
+        lazy: async () => ({
+          Component: (await import("@/pages/search/SearchPage")).default,
+        }),
+      },
+      {
+        path: "products/:slug",
         handle: {
           surface: "parchment",
           footer: "storefront",

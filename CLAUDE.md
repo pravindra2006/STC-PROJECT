@@ -36,3 +36,4 @@ alters architecture, scope or standards, update the relevant context file first.
 8. **Media is strict.** R2 key `{entity}/{id}/{filename}` 1:1; missing → 404; no fallbacks;
    empty filename → `resolveMediaUrl()` returns `""`.
 9. **Admin-managed content is never hardcoded** in the frontend (no `DEFAULT_*` arrays).
+10. **UI states & input validation are mandatory.** Before implementing any UI section or form, enumerate all possible states (visual shimmer skeletons for loading—no plain text loading stubs—plus empty, populated, warning, valid/invalid validation, near/exceeded limits, file upload states, rate-limit, normal vs. exaggerated success/failure) per `context/ui-context.md` and implement all of them.
