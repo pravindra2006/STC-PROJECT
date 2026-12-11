@@ -1,7 +1,10 @@
 import clsx from "clsx";
 import { lazy, Suspense } from "react";
-import { Outlet, ScrollRestoration, useMatches } from "react-router";
-import { LoadingFallback } from "@/components/feedback/LoadingFallback";
+import { Outlet, ScrollRestoration, useLocation, useMatches } from "react-router";
+import {
+  CollectionsFooterSkeleton,
+  RouteSkeletonFallback,
+} from "@/components/ui/StateFeedback";
 import {
   AnnouncementBar,
   DesktopHeader,
@@ -72,6 +75,7 @@ export function RootLayout() {
   const isSearchOpen = useUiStore((s) => s.isSearchOpen);
   const isCartOpen = useUiStore((s) => s.isCartOpen);
   const matches = useMatches();
+  const { pathname } = useLocation();
   const { surface, footer } = readLayoutHandle(matches);
 
   return (
@@ -92,13 +96,13 @@ export function RootLayout() {
       <DesktopHeader />
 
       <main id="MainContent" className={styles.main}>
-        <Suspense fallback={<LoadingFallback />}>
+        <Suspense fallback={<RouteSkeletonFallback pathname={pathname} />}>
           <Outlet />
         </Suspense>
       </main>
 
       {footer === "collections" ? (
-        <Suspense fallback={null}>
+        <Suspense fallback={<CollectionsFooterSkeleton />}>
           <LazyCollectionsFooter />
         </Suspense>
       ) : (

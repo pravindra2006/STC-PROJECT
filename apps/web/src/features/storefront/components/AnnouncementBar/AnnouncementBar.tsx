@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { useEffect, useState } from "react";
+import skStyles from "@/components/ui/StateFeedback/StoreSkeletons.module.css";
 import { useStorefrontShell } from "../../api";
 import { CaretIcon } from "../Icons";
 import { StoreLink } from "../StoreLink";
@@ -22,7 +23,7 @@ export function AnnouncementBar({
   autoPlay = true,
   previewMode = false,
 }: AnnouncementBarProps) {
-  const { data: shell } = useStorefrontShell({
+  const { data: shell, isPending } = useStorefrontShell({
     enabled: slides === undefined && !previewMode,
   });
   const dbSlides: AnnouncementSlideItem[] = (shell?.announcements ?? []).map(
@@ -62,6 +63,35 @@ export function AnnouncementBar({
   };
 
   if (count === 0 && !previewMode) {
+    if (slides === undefined && isPending) {
+      return (
+        <div
+          className={styles.bar}
+          aria-busy="true"
+          aria-label="Loading announcement"
+        >
+          <div className={styles.inner}>
+            <div className={styles.slider}>
+              <div className={styles.viewport}>
+                <p className={styles.message} style={{ width: "100%" }}>
+                  <span
+                    className={skStyles.shimmerDark}
+                    aria-hidden="true"
+                    style={{
+                      display: "block",
+                      width: "clamp(160px, 44vw, 280px)",
+                      height: 14,
+                      borderRadius: 999,
+                      backgroundColor: "rgba(255, 248, 236, 0.16)",
+                    }}
+                  />
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
     return null;
   }
 

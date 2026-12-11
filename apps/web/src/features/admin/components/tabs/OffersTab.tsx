@@ -192,7 +192,10 @@ export function OffersTab({
           </thead>
           <tbody>
             {isLoading ? (
-              <AdminTableSkeleton rows={4} cols={7} />
+              <AdminTableSkeleton
+                rows={4}
+                columns={["thumb", "title", "badge", "title", "text", "badge", "actions"]}
+              />
             ) : items.length > 0 ? (
               items.map((offer) => (
                 <tr

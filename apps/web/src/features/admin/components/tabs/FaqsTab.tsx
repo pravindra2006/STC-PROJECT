@@ -236,15 +236,18 @@ export function FaqsTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
             <thead>
               <tr>
                 <th>Scope</th>
-                <th>Question</th>
-                <th>Target</th>
+                <th>Question &amp; Hindi Variant</th>
+                <th>Linked Entity</th>
                 <th>State</th>
                 <th>Order</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              <AdminTableSkeleton rows={5} cols={6} />
+              <AdminTableSkeleton
+                rows={5}
+                columns={["badge", "title", "text", "badges", "number", "actions"]}
+              />
             </tbody>
           </table>
         ) : faqs.length === 0 ? (

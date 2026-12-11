@@ -4,9 +4,9 @@ import { useInView } from "react-intersection-observer";
 import { formatInr } from "@repo/shared";
 import { ViewportLazy } from "@/components/ViewportLazy/ViewportLazy";
 import {
-  StoreCatalogSkeleton,
   StoreErrorState,
-  StoreSectionBandSkeleton,
+  StorePerfumeSecondarySkeleton,
+  StorePerfumeSkeleton,
 } from "@/components/ui/StateFeedback";
 import { useStorefrontCategory } from "@/features/storefront";
 import { useUiStore } from "@/stores/ui.store";
@@ -296,7 +296,7 @@ export function PerfumeCatalogView() {
   if (isLoading) {
     return (
       <div className={styles.pv5}>
-        <StoreCatalogSkeleton cardCount={6} showFilterBar={false} />
+        <StorePerfumeSkeleton />
       </div>
     );
   }
@@ -401,9 +401,9 @@ export function PerfumeCatalogView() {
 
         <ViewportLazy
           rootMargin="500px 0px"
-          fallback={<StoreSectionBandSkeleton dark cards={3} />}
+          fallback={<StorePerfumeSecondarySkeleton />}
         >
-          <Suspense fallback={<StoreSectionBandSkeleton dark cards={3} />}>
+          <Suspense fallback={<StorePerfumeSecondarySkeleton />}>
             <LazyPerfumeEditorialSection
               perfumes={editorialPerfumes}
               scentFilters={scentFilters}

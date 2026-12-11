@@ -13,9 +13,8 @@ import {
   type CatalogReviewEntry,
 } from "@/features/catalog";
 import {
-  ReviewCardsSkeleton,
+  CatalogSecondarySkeleton,
   StateBanner,
-  StoreSectionBandSkeleton,
 } from "@/components/ui/StateFeedback";
 import { useUiStore } from "@/stores/ui.store";
 import type { SgcCollectionConfig, SgcProduct, SgcVariant } from "../../types";
@@ -315,12 +314,9 @@ export function SgcCollectionView({
 
       <div ref={secondarySentinelRef}>
         {isSecondaryLoading ? (
-          <>
-            <StoreSectionBandSkeleton cards={3} />
-            <ReviewCardsSkeleton count={4} />
-          </>
+          <CatalogSecondarySkeleton />
         ) : (
-          <Suspense fallback={<StoreSectionBandSkeleton cards={3} />}>
+          <Suspense fallback={<CatalogSecondarySkeleton />}>
             {config.gallery.items.length > 0 ? (
               <LazyCatalogGallerySection
                 heading={config.gallery.heading}

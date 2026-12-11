@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
 import { Link, useLocation } from "react-router";
+import skStyles from "@/components/ui/StateFeedback/StoreSkeletons.module.css";
 import { useUiStore } from "@/stores/ui.store";
 import { useStorefrontShell } from "../../api";
 import {
@@ -16,7 +17,7 @@ export function MobileHeader() {
   const openCart = useUiStore((s) => s.openCart);
   const cartItems = useUiStore((s) => s.cartItems);
   const { pathname } = useLocation();
-  const { data: shell } = useStorefrontShell();
+  const { data: shell, isPending } = useStorefrontShell();
   const trackUrl = shell?.settings.whatsappTrackUrl ?? null;
 
   const totalItems = cartItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -71,6 +72,13 @@ export function MobileHeader() {
             >
               <MobileTruckIcon />
             </a>
+          ) : isPending && !shell ? (
+            <span className={styles.iconBtn} aria-hidden="true">
+              <span
+                className={skStyles.shimmer}
+                style={{ width: 22, height: 18, borderRadius: 5 }}
+              />
+            </span>
           ) : null}
           <button
             type="button"

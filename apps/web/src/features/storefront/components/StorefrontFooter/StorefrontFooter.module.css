@@ -1,4 +1,6 @@
 .footer {
+  --sk-base: rgba(43, 26, 21, 0.09);
+  --sk-shine: rgba(255, 255, 255, 0.48);
   background: var(--sgf-be);
   color: var(--sgf-ink);
   font: 500 16px / 1.5 var(--font-ui);
@@ -375,6 +377,8 @@
 
 @media (min-width: 990px) {
   .footer {
+    --sk-base: rgba(255, 255, 255, 0.06);
+    --sk-shine: rgba(255, 255, 255, 0.14);
     background: var(--dk-dp);
     color: var(--ink-warm-2);
   }

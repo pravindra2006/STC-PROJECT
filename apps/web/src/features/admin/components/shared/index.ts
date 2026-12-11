@@ -12,5 +12,6 @@ export {
   AdminTableSkeleton,
   AdminThumbnailCell,
   AdminToggleCheckbox,
+  type AdminSkeletonColumnKind,
 } from "./AdminPrimitives";
 export { default as adminSharedStyles } from "./AdminShared.module.css";

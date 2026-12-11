@@ -588,15 +588,18 @@ export function PagesTab({
                 <thead>
                   <tr>
                     <th>Page Key</th>
-                    <th>Title</th>
-                    <th>SEO Title</th>
+                    <th>Title &amp; Heading</th>
+                    <th>SEO Metadata</th>
                     <th>Sections</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <AdminTableSkeleton rows={4} cols={6} />
+                  <AdminTableSkeleton
+                    rows={4}
+                    columns={["badge", "title", "title", "badge", "badge", "actions"]}
+                  />
                 </tbody>
               </table>
             ) : pages.length === 0 ? (
@@ -868,14 +871,17 @@ export function PagesTab({
                     <th>Type</th>
                     <th>Page</th>
                     <th>Heading</th>
-                    <th>Linked</th>
+                    <th>CTAs / Items</th>
                     <th>Order</th>
                     <th>Active</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <AdminTableSkeleton rows={5} cols={9} />
+                  <AdminTableSkeleton
+                    rows={5}
+                    columns={["thumb", "text", "badge", "text", "title", "text", "number", "badge", "actions"]}
+                  />
                 </tbody>
               </table>
             ) : filteredSections.length === 0 ? (

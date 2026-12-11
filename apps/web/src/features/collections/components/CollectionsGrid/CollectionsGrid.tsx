@@ -64,7 +64,7 @@ export function CollectionsGrid() {
         <h1 className={styles.title}>{firstPage?.page?.heading ?? "Collections"}</h1>
 
         {isPending && pages.length === 0 ? (
-          <CollectionsGridSkeleton count={8} />
+          <CollectionsGridSkeleton count={12} />
         ) : isError && pages.length === 0 ? (
           <StoreErrorState
             title="Unable to load collections"

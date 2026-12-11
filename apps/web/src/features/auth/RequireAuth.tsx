@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { Link, Navigate, useLocation } from "react-router";
-import { LoadingFallback } from "@/components/feedback/LoadingFallback";
+import {
+  AdminShellSkeleton,
+  GenericPageSkeleton,
+} from "@/components/ui/StateFeedback";
 import { signOut } from "@/lib/auth-client";
 import { useCurrentUser } from "./hooks/useCurrentUser";
 
@@ -17,7 +20,9 @@ export function RequireAuth({
   const { isAuthenticated, role: userRole, user, isPending } = useCurrentUser();
   const location = useLocation();
 
-  if (isPending) return <LoadingFallback />;
+  if (isPending) {
+    return role === "ADMIN" ? <AdminShellSkeleton /> : <GenericPageSkeleton />;
+  }
   if (!isAuthenticated)
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (role && userRole !== role) {

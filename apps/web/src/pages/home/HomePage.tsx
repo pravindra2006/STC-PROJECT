@@ -2,9 +2,10 @@ import { lazy, Suspense } from "react";
 import { ViewportLazy } from "@/components/ViewportLazy/ViewportLazy";
 import { Seo } from "@/components/seo/Seo";
 import {
+  HomeSectionBandSkeleton,
   StoreErrorState,
   StoreHomeSkeleton,
-  StoreSectionBandSkeleton,
+  type HomeBandKey,
 } from "@/components/ui/StateFeedback";
 import {
   HeroSection,
@@ -61,27 +62,25 @@ const LazyGiftingSection = lazy(() =>
 );
 
 const BAND_CONFIG = [
-  { key: "house_offer", dark: false },
-  { key: "bestsellers", dark: false },
-  { key: "places", dark: false },
-  { key: "havan_feature", dark: true },
-  { key: "perfume_showcase", dark: true },
-  { key: "craft", dark: false },
-  { key: "voices", dark: true },
-  { key: "gifting", dark: false },
-] as const;
+  { key: "house_offer" },
+  { key: "bestsellers" },
+  { key: "places" },
+  { key: "havan_feature" },
+  { key: "perfume_showcase" },
+  { key: "craft" },
+  { key: "voices" },
+  { key: "gifting" },
+] as const satisfies ReadonlyArray<{ key: HomeBandKey }>;
 
 type BandKey = (typeof BAND_CONFIG)[number]["key"];
 
 function HomeLazyBand({
   sectionKey,
-  dark,
   happyCustomersLabel,
   repeatCustomersLabel,
   bulkWhatsappUrl,
 }: {
   sectionKey: BandKey;
-  dark: boolean;
   happyCustomersLabel?: string | null;
   repeatCustomersLabel?: string | null;
   bulkWhatsappUrl?: string | null;
@@ -89,7 +88,7 @@ function HomeLazyBand({
   const { data, isPending } = useStorefrontHomeSection(sectionKey);
 
   if (isPending && !data) {
-    return <StoreSectionBandSkeleton dark={dark} />;
+    return <HomeSectionBandSkeleton sectionKey={sectionKey} />;
   }
 
   const section = data?.sections.find((s) => s.sectionKey === sectionKey);
@@ -271,12 +270,11 @@ export default function HomePage() {
         <ViewportLazy
           key={band.key}
           rootMargin="500px 0px"
-          fallback={<StoreSectionBandSkeleton dark={band.dark} />}
+          fallback={<HomeSectionBandSkeleton sectionKey={band.key} />}
         >
-          <Suspense fallback={<StoreSectionBandSkeleton dark={band.dark} />}>
+          <Suspense fallback={<HomeSectionBandSkeleton sectionKey={band.key} />}>
             <HomeLazyBand
               sectionKey={band.key}
-              dark={band.dark}
               happyCustomersLabel={shell?.settings.happyCustomersLabel}
               repeatCustomersLabel={shell?.settings.repeatCustomersLabel}
               bulkWhatsappUrl={shell?.settings.bulkGiftingWhatsappUrl}

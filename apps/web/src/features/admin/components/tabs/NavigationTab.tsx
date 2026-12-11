@@ -363,17 +363,20 @@ export function NavigationTab({ showAlert, showConfirm }: AdminTabFeedbackProps)
           <table className={s.table}>
             <thead>
               <tr>
-                <th>Art</th>
-                <th>Placement</th>
+                <th>Image</th>
+                <th>Location</th>
                 <th>Label &amp; Key</th>
-                <th>Structure</th>
+                <th>Columns / Featured</th>
                 <th>Order</th>
-                <th>Active</th>
+                <th>Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              <AdminTableSkeleton rows={5} cols={7} />
+              <AdminTableSkeleton
+                rows={5}
+                columns={["thumb", "badge", "title", "text", "number", "badge", "actions"]}
+              />
             </tbody>
           </table>
         ) : groups.length === 0 ? (

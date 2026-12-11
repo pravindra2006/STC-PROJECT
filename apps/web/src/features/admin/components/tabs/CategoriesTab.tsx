@@ -201,7 +201,10 @@ export function CategoriesTab({
           </thead>
           <tbody>
             {isLoading ? (
-              <AdminTableSkeleton rows={5} cols={8} />
+              <AdminTableSkeleton
+                rows={5}
+                columns={["thumb", "title", "badge", "badge", "badge", "badge", "badge", "actions"]}
+              />
             ) : items.length > 0 ? (
               items.map((cat) => (
                 <tr

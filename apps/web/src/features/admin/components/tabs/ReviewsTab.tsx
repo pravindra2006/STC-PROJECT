@@ -326,17 +326,20 @@ export function ReviewsTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
             <thead>
               <tr>
                 <th>Photo</th>
-                <th>Author</th>
+                <th>Reviewer</th>
                 <th>Rating &amp; Quote</th>
                 <th>Placements</th>
-                <th>Linked Target</th>
-                <th>Quick Flags</th>
-                <th>Date</th>
+                <th>Target</th>
+                <th>Moderation</th>
+                <th>Published</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              <AdminTableSkeleton rows={5} cols={8} />
+              <AdminTableSkeleton
+                rows={5}
+                columns={["thumb", "title", "title", "badges", "text", "badges", "text", "actions"]}
+              />
             </tbody>
           </table>
         ) : reviews.length === 0 ? (

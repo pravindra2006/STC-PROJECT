@@ -99,7 +99,7 @@ export function UsersTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
           <table className={s.table}>
             <thead>
               <tr>
-                <th>Account Name</th>
+                <th>User</th>
                 <th>Email</th>
                 <th>Verified</th>
                 <th>Role</th>
@@ -108,7 +108,10 @@ export function UsersTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
               </tr>
             </thead>
             <tbody>
-              <AdminTableSkeleton rows={5} cols={6} />
+              <AdminTableSkeleton
+                rows={5}
+                columns={["text", "text", "badge", "badge", "text", "actions"]}
+              />
             </tbody>
           </table>
         ) : users.length === 0 ? (

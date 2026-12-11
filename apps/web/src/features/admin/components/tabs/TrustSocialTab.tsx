@@ -296,16 +296,19 @@ export function TrustSocialTab({ showAlert, showConfirm }: AdminTabFeedbackProps
               <table className={s.table}>
                 <thead>
                   <tr>
-                    <th>Placement</th>
-                    <th>Title &amp; Subtitle</th>
+                    <th>Where Shown</th>
+                    <th>Title &amp; Copy</th>
                     <th>Icon</th>
                     <th>Order</th>
-                    <th>Active</th>
+                    <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <AdminTableSkeleton rows={4} cols={6} />
+                  <AdminTableSkeleton
+                    rows={4}
+                    columns={["badge", "title", "text", "number", "badge", "actions"]}
+                  />
                 </tbody>
               </table>
             ) : trustFacts.length === 0 ? (
@@ -515,7 +518,10 @@ export function TrustSocialTab({ showAlert, showConfirm }: AdminTabFeedbackProps
                   </tr>
                 </thead>
                 <tbody>
-                  <AdminTableSkeleton rows={4} cols={6} />
+                  <AdminTableSkeleton
+                    rows={4}
+                    columns={["badge", "text", "text", "number", "badge", "actions"]}
+                  />
                 </tbody>
               </table>
             ) : socialLinks.length === 0 ? (

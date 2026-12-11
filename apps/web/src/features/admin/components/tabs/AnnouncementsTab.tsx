@@ -318,16 +318,19 @@ export function AnnouncementsTab({ showAlert, showConfirm }: AdminTabFeedbackPro
               <table className={s.table}>
                 <thead>
                   <tr>
-                    <th>Announcement Text</th>
-                    <th>Action Link</th>
+                    <th>Announcement Copy</th>
+                    <th>CTA Link</th>
                     <th>Schedule Window</th>
                     <th>Order</th>
-                    <th>Live</th>
+                    <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <AdminTableSkeleton rows={4} cols={6} />
+                  <AdminTableSkeleton
+                    rows={4}
+                    columns={["text", "text", "text", "number", "badge", "actions"]}
+                  />
                 </tbody>
               </table>
             ) : announcements.length === 0 ? (
@@ -545,16 +548,19 @@ export function AnnouncementsTab({ showAlert, showConfirm }: AdminTabFeedbackPro
               <table className={s.table}>
                 <thead>
                   <tr>
-                    <th>Placement</th>
-                    <th>Text</th>
-                    <th>Href / Category</th>
+                    <th>Where Shown</th>
+                    <th>Marquee Text</th>
+                    <th>Target</th>
                     <th>Order</th>
-                    <th>Active</th>
+                    <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <AdminTableSkeleton rows={4} cols={6} />
+                  <AdminTableSkeleton
+                    rows={4}
+                    columns={["badge", "text", "text", "number", "badge", "actions"]}
+                  />
                 </tbody>
               </table>
             ) : marquees.length === 0 ? (

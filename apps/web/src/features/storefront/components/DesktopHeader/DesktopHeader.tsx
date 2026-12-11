@@ -7,6 +7,7 @@ import {
   type MouseEvent,
 } from "react";
 import { Link, useLocation } from "react-router";
+import skStyles from "@/components/ui/StateFeedback/StoreSkeletons.module.css";
 import { useScrolledPast } from "@/hooks/useScrolledPast";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useUiStore } from "@/stores/ui.store";
@@ -48,7 +49,7 @@ export function DesktopHeader() {
   const hoverTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
 
-  const { data: shell } = useStorefrontShell();
+  const { data: shell, isPending } = useStorefrontShell();
   const settings = shell?.settings;
   const headerGroups = (shell?.navGroups ?? [])
     .filter((g) => g.location === "HEADER")
@@ -253,30 +254,44 @@ export function DesktopHeader() {
           </Link>
 
           <nav className={styles.nav} aria-label="Shop">
-            {headerGroups.map((item) => {
-              const active = activeMegaMenu === item.key;
-              return (
-                <StoreLink
-                  key={item.id}
-                  href={item.href ?? `/collections/${item.key}`}
-                  className={clsx(styles.navLink, active && styles.navLinkActive)}
-                  onMouseEnter={() => scheduleOpen(item.key)}
-                  onMouseLeave={() => {
-                    if (hoverTimerRef.current !== null) {
-                      window.clearTimeout(hoverTimerRef.current);
-                      hoverTimerRef.current = null;
-                    }
-                  }}
-                  onFocus={() => setActiveMegaMenu(item.key)}
-                  onClick={() => {
-                    clearTimers();
-                    setActiveMegaMenu(null);
-                  }}
-                >
-                  {item.label}
-                </StoreLink>
-              );
-            })}
+            {isPending && !shell
+              ? [56, 74, 78, 66, 54, 86, 44].map((w, idx) => (
+                  <span
+                    key={idx}
+                    className={skStyles.shimmerDark}
+                    aria-hidden="true"
+                    style={{
+                      width: w,
+                      height: 14,
+                      borderRadius: 999,
+                      alignSelf: "center",
+                    }}
+                  />
+                ))
+              : headerGroups.map((item) => {
+                  const active = activeMegaMenu === item.key;
+                  return (
+                    <StoreLink
+                      key={item.id}
+                      href={item.href ?? `/collections/${item.key}`}
+                      className={clsx(styles.navLink, active && styles.navLinkActive)}
+                      onMouseEnter={() => scheduleOpen(item.key)}
+                      onMouseLeave={() => {
+                        if (hoverTimerRef.current !== null) {
+                          window.clearTimeout(hoverTimerRef.current);
+                          hoverTimerRef.current = null;
+                        }
+                      }}
+                      onFocus={() => setActiveMegaMenu(item.key)}
+                      onClick={() => {
+                        clearTimers();
+                        setActiveMegaMenu(null);
+                      }}
+                    >
+                      {item.label}
+                    </StoreLink>
+                  );
+                })}
           </nav>
 
           <div

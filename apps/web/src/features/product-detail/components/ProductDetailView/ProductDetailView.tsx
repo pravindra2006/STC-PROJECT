@@ -6,8 +6,8 @@ import {
   type StorefrontVariant,
 } from "@repo/shared";
 import {
-  ReviewCardsSkeleton,
-  StoreSectionBandSkeleton,
+  PdpBuyersSkeleton,
+  PdpCraftDetailsSkeleton,
 } from "@/components/ui/StateFeedback";
 import { useScrolledPast } from "@/hooks/useScrolledPast";
 import { resolveDisplayMediaUrl } from "@/lib/media";
@@ -207,9 +207,9 @@ export function ProductDetailView({
         <div ref={secondarySentinelRef} className={styles.buyersWrap}>
           <div className={styles.buyersGrid}>
             {isSecondaryLoading ? (
-              <ReviewCardsSkeleton count={4} />
+              <PdpBuyersSkeleton />
             ) : (
-              <Suspense fallback={<ReviewCardsSkeleton count={4} />}>
+              <Suspense fallback={<PdpBuyersSkeleton />}>
                 <LazyPdpBuyersSection
                   productId={product.id}
                   productSlug={product.slug}
@@ -225,9 +225,9 @@ export function ProductDetailView({
         </div>
 
         {isSecondaryLoading ? (
-          <StoreSectionBandSkeleton cards={3} />
+          <PdpCraftDetailsSkeleton />
         ) : (
-          <Suspense fallback={<StoreSectionBandSkeleton cards={3} />}>
+          <Suspense fallback={<PdpCraftDetailsSkeleton />}>
             <LazyPdpCraftDetails
               product={product}
               onAddCompanion={handleAddCompanion}

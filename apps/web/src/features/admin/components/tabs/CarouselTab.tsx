@@ -310,8 +310,8 @@ export function CarouselTab({
             <thead>
               <tr>
                 <th>Banner</th>
-                <th>Slide Title</th>
-                <th>Section / Page</th>
+                <th>Slide Copy</th>
+                <th>Page Section</th>
                 <th>Buttons</th>
                 <th>Order</th>
                 <th>Status</th>
@@ -319,7 +319,10 @@ export function CarouselTab({
               </tr>
             </thead>
             <tbody>
-              <AdminTableSkeleton rows={4} cols={7} />
+              <AdminTableSkeleton
+                rows={4}
+                columns={["thumb", "title", "text", "badge", "number", "badge", "actions"]}
+              />
             </tbody>
           </table>
         ) : slides.length === 0 ? (

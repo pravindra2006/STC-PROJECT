@@ -1,10 +1,5 @@
-import styles from "./feedback.module.css";
+import { GenericPageSkeleton } from "@/components/ui/StateFeedback";
 
 export function LoadingFallback() {
-  return (
-    <div className={styles.center} role="status" aria-live="polite">
-      <span className={styles.spinner} aria-hidden />
-      <span className="visually-hidden">Loading…</span>
-    </div>
-  );
+  return <GenericPageSkeleton />;
 }

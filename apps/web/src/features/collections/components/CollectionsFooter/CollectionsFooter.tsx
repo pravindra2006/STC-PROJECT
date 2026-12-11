@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { useState } from "react";
 import { useInView } from "react-intersection-observer";
+import { CollectionsFooterSkeleton } from "@/components/ui/StateFeedback";
 import { StoreLink, useStorefrontShell } from "@/features/storefront";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { resolveDisplayMediaUrl } from "@/lib/media";
@@ -18,7 +19,7 @@ export function CollectionsFooter() {
     initialInView: true,
     fallbackInView: true,
   });
-  const { data: shell } = useStorefrontShell();
+  const { data: shell, isPending } = useStorefrontShell();
   const settings = shell?.settings;
   const footerColumns = (shell?.navGroups ?? [])
     .filter((g) => g.location === "FOOTER_COLLECTIONS")
@@ -47,6 +48,10 @@ export function CollectionsFooter() {
       [id]: !prev[id],
     }));
   };
+
+  if (isPending && !shell) {
+    return <CollectionsFooterSkeleton />;
+  }
 
   return (
     <footer className={styles.customFooter} role="contentinfo">

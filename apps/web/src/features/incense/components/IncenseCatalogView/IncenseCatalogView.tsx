@@ -11,11 +11,10 @@ import {
   CatalogStickyBar,
 } from "@/features/catalog";
 import {
-  ReviewCardsSkeleton,
+  CatalogSecondarySkeleton,
   StateBanner,
   StoreCatalogSkeleton,
   StoreErrorState,
-  StoreSectionBandSkeleton,
 } from "@/components/ui/StateFeedback";
 import {
   useStorefrontCategoryCore,
@@ -429,12 +428,9 @@ export function IncenseCatalogView() {
 
       <div ref={secondarySentinelRef}>
         {nearSecondary && isSecondaryPending && !secondaryCatalog ? (
-          <>
-            <StoreSectionBandSkeleton cards={3} />
-            <ReviewCardsSkeleton count={4} />
-          </>
+          <CatalogSecondarySkeleton />
         ) : (
-          <Suspense fallback={<StoreSectionBandSkeleton cards={3} />}>
+          <Suspense fallback={<CatalogSecondarySkeleton />}>
             <LazyCatalogGallerySection
               heading={mapped.reorderHeading}
               items={mapped.reorderPhotos}

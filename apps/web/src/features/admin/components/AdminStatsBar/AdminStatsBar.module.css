@@ -116,3 +116,19 @@
     border-color: var(--admin-gold);
   }
 }
+
+.valueSkeleton {
+  width: 64px;
+  height: 28px;
+  margin-bottom: 0.3rem;
+}
+
+.subSkeleton {
+  width: 76%;
+  height: 14px;
+}
+
+.pillSkeleton {
+  height: 22px;
+  border-radius: var(--radius-full);
+}
