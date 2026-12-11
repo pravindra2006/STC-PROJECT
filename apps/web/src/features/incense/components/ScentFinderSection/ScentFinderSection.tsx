@@ -17,12 +17,14 @@ import styles from "./ScentFinderSection.module.css";
 
 interface ScentFinderSectionProps {
   className?: string;
+  variant?: "band" | "contained";
   products?: readonly IncenseProduct[];
   onJumpToProduct: (scent: ScentName) => void;
 }
 
 export function ScentFinderSection({
   className,
+  variant = "band",
   products = INCENSE_PRODUCTS,
   onJumpToProduct,
 }: ScentFinderSectionProps) {
@@ -63,7 +65,14 @@ export function ScentFinderSection({
   };
 
   return (
-    <section className={clsx(styles.section, className)} aria-label="Need help choosing?">
+    <section
+      className={clsx(
+        styles.section,
+        variant === "contained" && styles.contained,
+        className,
+      )}
+      aria-label="Need help choosing?"
+    >
       <div className={styles.scallop} aria-hidden="true" />
       <h2>Need help choosing?</h2>
 

@@ -10,19 +10,12 @@ interface SgcStickyBarProps {
   onIdleAction: () => void;
 }
 
-export function SgcStickyBar({
-  visible,
-  config,
-  onIdleAction,
-}: SgcStickyBarProps) {
+export function SgcStickyBar({ visible, config, onIdleAction }: SgcStickyBarProps) {
   const cartItems = useUiStore((s) => s.cartItems);
   const openCart = useUiStore((s) => s.openCart);
 
   const totalCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const totalPrice = cartItems.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0,
-  );
+  const totalPrice = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const showBar = visible || totalCount > 0;
 
   return (

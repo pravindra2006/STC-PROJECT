@@ -1,1 +1,1 @@
-export { AnnouncementBar } from "./AnnouncementBar";
+export { AnnouncementBar, type AnnouncementSlideItem } from "./AnnouncementBar";

@@ -1,1 +1,1 @@
-export { OffersTray } from "./OffersTray";
+export { OffersTray, type OffersTrayBoxConfig } from "./OffersTray";

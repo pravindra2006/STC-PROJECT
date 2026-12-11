@@ -364,8 +364,7 @@ export const GUGGAL_HAVAN_CUP_DETAIL: ProductDetailConfig = {
       image: "/assets/pdp/sgc-ugc-40.webp",
       author: "Arun",
       productName: "Bestseller Combo",
-      quote:
-        "Its very pleasant and gives peaceful mind. Overall very satisfied.",
+      quote: "Its very pleasant and gives peaceful mind. Overall very satisfied.",
     },
     {
       image: "/assets/pdp/sgc-ugc-41.webp",
@@ -447,8 +446,7 @@ export const GUGGAL_HAVAN_CUP_DETAIL: ProductDetailConfig = {
       image: "/assets/pdp/sgc-ugc-53.webp",
       author: "Samir",
       productName: "Chandan dhoop",
-      quote:
-        "Very good product and very good smile so I want to recommend to everyone",
+      quote: "Very good product and very good smile so I want to recommend to everyone",
     },
     {
       image: "/assets/pdp/sgc-ugc-54.webp",
@@ -522,8 +520,7 @@ export const GUGGAL_HAVAN_CUP_DETAIL: ProductDetailConfig = {
     craftNotes: [
       {
         term: "Best raw herbs",
-        detail:
-          "Top quality herbs and resins are hard to find. So they cost more.",
+        detail: "Top quality herbs and resins are hard to find. So they cost more.",
       },
       {
         term: "Prices change",
@@ -550,8 +547,7 @@ export const GUGGAL_HAVAN_CUP_DETAIL: ProductDetailConfig = {
     badgesImage: "/assets/pdp/sgc-pdp-badges.webp",
     badgesAlt: "IFRA, MSME and Made in India badges",
     badgeLabels: ["IFRA compliant", "MSME", "Made in India"],
-    whatsappUrl:
-      "https://api.whatsapp.com/send?phone=+919205809634&text=Namaste%20ji",
+    whatsappUrl: "https://api.whatsapp.com/send?phone=+919205809634&text=Namaste%20ji",
   },
   faqs: [
     {
@@ -578,8 +574,7 @@ export const GUGGAL_HAVAN_CUP_DETAIL: ProductDetailConfig = {
     },
     {
       question: "Is the stand hot?",
-      answer:
-        "Yes, it can get hot. Keep it on a plate. Touch it only when it is cool.",
+      answer: "Yes, it can get hot. Keep it on a plate. Touch it only when it is cool.",
     },
     {
       question: "When will it come? Can I pay cash?",
@@ -590,8 +585,7 @@ export const GUGGAL_HAVAN_CUP_DETAIL: ProductDetailConfig = {
     {
       question: "What if it comes broken?",
       hindiQuestion: "Toota hua aaya toh?",
-      answer:
-        "Send us a photo or video within 24 hours. We will send you a new one.",
+      answer: "Send us a photo or video within 24 hours. We will send you a new one.",
     },
   ],
   productSpecs: [

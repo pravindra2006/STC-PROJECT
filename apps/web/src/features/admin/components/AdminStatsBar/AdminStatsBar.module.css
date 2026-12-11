@@ -1,0 +1,118 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.card {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--radius-md);
+  padding: 1.1rem 1.25rem;
+  box-shadow: var(--admin-card-shadow);
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  transition:
+    transform 0.22s var(--ease),
+    border-color 0.22s var(--ease);
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--admin-gold), var(--admin-accent-hover));
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.45rem;
+  gap: 0.5rem;
+}
+
+.label {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--admin-ink-muted);
+}
+
+.icon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: var(--admin-chrome-bg);
+  color: var(--admin-gold-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.value {
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  color: var(--admin-ink);
+  line-height: 1.15;
+  margin-bottom: 0.25rem;
+}
+
+.sub {
+  font-size: 0.8rem;
+  color: var(--admin-ink-muted);
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--admin-border-strong);
+}
+
+.pill {
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--admin-surface-soft);
+  color: var(--admin-ink);
+  border: 1px solid var(--admin-border);
+}
+
+.pillSuccess {
+  background: var(--admin-success-bg);
+  color: var(--admin-success-ink);
+  border-color: var(--admin-success-border);
+}
+
+.pillWarn {
+  background: var(--admin-warning-bg);
+  color: var(--admin-warning-ink);
+  border-color: var(--admin-warning-border);
+}
+
+.pillDanger {
+  background: var(--admin-danger-bg);
+  color: var(--admin-danger-ink);
+  border-color: var(--admin-danger-border);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: var(--admin-gold);
+  }
+}

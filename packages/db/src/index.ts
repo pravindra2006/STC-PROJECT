@@ -1,3 +1,25 @@
 export { createDb, getDb, type CreateDbOptions, type Database } from "./client.ts";
-export { Prisma, Role } from "./generated/prisma/client.ts";
+export {
+  ButtonActionType,
+  ButtonVariant,
+  CategoryLayoutType,
+  FaqScope,
+  MarqueePlacement,
+  NavColumnKind,
+  NavLocation,
+  OfferType,
+  OptionDisplayKind,
+  OptionGroupPlacement,
+  PageSectionType,
+  Prisma,
+  ProductMediaRole,
+  ProductRelationType,
+  ProductSpecKind,
+  ProductStatus,
+  ReviewPlacement,
+  Role,
+  SectionItemType,
+  SocialPlatform,
+  TrustFactPlacement,
+} from "./generated/prisma/client.ts";
 export type * from "./generated/prisma/models.ts";

@@ -2,7 +2,13 @@ import type { SVGProps } from "react";
 
 export function CollectionArrowIcon(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 10" aria-hidden="true" {...props}>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 14 10"
+      aria-hidden="true"
+      {...props}
+    >
       <path
         fill="currentColor"
         fillRule="evenodd"

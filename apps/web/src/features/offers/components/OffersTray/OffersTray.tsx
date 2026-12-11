@@ -3,12 +3,25 @@ import type { IncenseProduct } from "@/features/incense";
 import { OFFER_BOX_CONFIG } from "../../data/offers";
 import styles from "./OffersTray.module.css";
 
+export interface OffersTrayBoxConfig {
+  requiredSlots: number;
+  freeAttarImage?: string;
+  freeStandsImage?: string;
+  freeAttarAlt?: string;
+  freeStandsAlt?: string;
+  ctaLabel?: string;
+  headlineEmpty?: string | null;
+  headlineComplete?: string | null;
+}
+
 interface OffersTrayProps {
   picks: readonly IncenseProduct[];
   message: string;
   onRemoveAt: (index: number) => void;
   onEmptySlotClick: () => void;
   onPrimaryAction: () => void;
+  config?: OffersTrayBoxConfig;
+  previewMode?: boolean;
 }
 
 export function OffersTray({
@@ -17,14 +30,26 @@ export function OffersTray({
   onRemoveAt,
   onEmptySlotClick,
   onPrimaryAction,
+  config,
+  previewMode = false,
 }: OffersTrayProps) {
-  const remaining = Math.max(0, OFFER_BOX_CONFIG.requiredSlots - picks.length);
+  const requiredSlots = Math.max(
+    1,
+    config?.requiredSlots ?? OFFER_BOX_CONFIG.requiredSlots,
+  );
+  const freeAttarImg = config?.freeAttarImage || OFFER_BOX_CONFIG.freeAttarImage;
+  const freeStandsImg = config?.freeStandsImage || OFFER_BOX_CONFIG.freeStandsImage;
+  const remaining = Math.max(0, requiredSlots - picks.length);
   const isFull = remaining === 0;
-  const pct = (picks.length / OFFER_BOX_CONFIG.requiredSlots) * 100;
+  const pct = (picks.length / requiredSlots) * 100;
 
   return (
     <aside
-      className={clsx(styles.tray, isFull && styles.fullMobileHide)}
+      className={clsx(
+        styles.tray,
+        isFull && !previewMode && styles.fullMobileHide,
+        previewMode && styles.previewTray,
+      )}
       aria-label="Your combo box"
     >
       {message ? (
@@ -35,16 +60,19 @@ export function OffersTray({
 
       <p className={styles.status}>
         {isFull ? (
-          <>
-            <b>Your free attar spray is in.</b> Next: review in cart
-          </>
+          <b>
+            {config?.headlineComplete ||
+              "Your free attar spray is in. Next: review in cart"}
+          </b>
+        ) : remaining === requiredSlots && config?.headlineEmpty ? (
+          <b>{config.headlineEmpty}</b>
         ) : (
           <>
             <b>
               {remaining}
-              {remaining === OFFER_BOX_CONFIG.requiredSlots ? " scents" : " more"}
+              {remaining === requiredSlots ? " scents" : " more"}
             </b>{" "}
-            to get your free attar spray
+            to get your free gift
           </>
         )}
       </p>
@@ -55,7 +83,7 @@ export function OffersTray({
 
       <div className={styles.row}>
         <div className={styles.slots}>
-          {[0, 1, 2].map((slotIdx) => {
+          {Array.from({ length: requiredSlots }).map((_, slotIdx) => {
             const item = picks[slotIdx];
             if (!item) {
               return (
@@ -71,7 +99,10 @@ export function OffersTray({
               );
             }
             return (
-              <span key={`${item.name}-${slotIdx}`} className={clsx(styles.slot, styles.slotFilled)}>
+              <span
+                key={`${item.name}-${slotIdx}`}
+                className={clsx(styles.slot, styles.slotFilled)}
+              >
                 <img src={item.image} alt={item.name} width={74} height={74} />
                 <button
                   type="button"
@@ -92,8 +123,8 @@ export function OffersTray({
 
         <span className={styles.gift}>
           <img
-            src={OFFER_BOX_CONFIG.freeAttarImage}
-            alt="Free attar spray"
+            src={freeAttarImg}
+            alt={config?.freeAttarAlt ?? "Free attar spray"}
             width={66}
             height={66}
             loading="lazy"
@@ -104,8 +135,8 @@ export function OffersTray({
 
         <span className={styles.gift}>
           <img
-            src={OFFER_BOX_CONFIG.freeStandsImage}
-            alt="Free 2 ceramic stands"
+            src={freeStandsImg}
+            alt={config?.freeStandsAlt ?? "Free 2 ceramic stands"}
             width={66}
             height={66}
             loading="lazy"
@@ -120,8 +151,9 @@ export function OffersTray({
           onClick={onPrimaryAction}
         >
           {isFull
-            ? `Add box, ₹${OFFER_BOX_CONFIG.price.toLocaleString("en-IN")}`
-            : `Pick ${remaining}${remaining === OFFER_BOX_CONFIG.requiredSlots ? "" : " more"}`}
+            ? config?.ctaLabel ||
+              `Add box, ₹${OFFER_BOX_CONFIG.price.toLocaleString("en-IN")}`
+            : `Pick ${remaining}${remaining === requiredSlots ? "" : " more"}`}
         </button>
       </div>
     </aside>

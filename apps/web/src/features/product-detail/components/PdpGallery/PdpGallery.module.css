@@ -47,7 +47,9 @@
   background: #fff;
   opacity: 0.8;
   box-shadow: 0 0 0 1px rgba(43, 26, 21, 0.25);
-  transition: width 0.2s ease, opacity 0.2s ease;
+  transition:
+    width 0.2s ease,
+    opacity 0.2s ease;
 }
 
 .dotActive {

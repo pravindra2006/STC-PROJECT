@@ -21,16 +21,18 @@ context/            Architecture, standards, UI, workflow docs + progress tracke
 ## Prerequisites
 
 - [mise](https://mise.jdx.dev) (installs the pinned Bun from `mise.toml`) — or Bun 1.4.5 directly
-- A Neon Postgres database and a Cloudflare account
+- Docker & Docker Compose (local Postgres + Neon HTTP proxy) or a Neon Postgres database, plus a Cloudflare account
 
 ## Setup
 
 ```bash
 bun install                                         # deps + prisma generate
+docker compose up -d                                # local Postgres (:5432) + Neon HTTP proxy (:4444)
 cp packages/db/.env.example      packages/db/.env           # Prisma CLI URLs
 cp apps/backend/.dev.vars.example apps/backend/.dev.vars    # Worker secrets
 cp apps/web/.env.example         apps/web/.env.development  # public web env
 bun run db:migrate -- --name init                   # create tables
+bun run db:seed                                     # seed initial storefront catalog
 bun run dev                                         # web :3000, API :8787 (proxied at /api)
 ```
 

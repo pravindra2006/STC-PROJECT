@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { StoreIcon } from "@/components/icons";
 import { StoreLink } from "@/features/storefront";
 import type { PdpCrossSellItem, ProductDetailConfig } from "../../types";
 import styles from "./PdpCraftDetails.module.css";
@@ -9,29 +10,7 @@ interface PdpCraftDetailsProps {
 }
 
 function StepIcon({ icon }: { icon: "plate" | "flame" | "sit" }) {
-  if (icon === "plate") {
-    return (
-      <svg className={styles.icon} viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M4 20h24c0 5-5 8-12 8S4 25 4 20z" />
-        <path d="M16 20V4" />
-      </svg>
-    );
-  }
-  if (icon === "flame") {
-    return (
-      <svg className={styles.icon} viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M16 29c-5 0-8-3.5-8-8 0-5 4-7 5-12 3 2 3 5 3 5s1.5-3 4-5c2 4 4 7 4 12 0 4.5-3 8-8 8z" />
-        <path d="M16 29c-2 0-3.5-1.5-3.5-3.5S14 22 16 20c2 2 3.5 3.5 3.5 5.5S18 29 16 29z" />
-      </svg>
-    );
-  }
-  return (
-    <svg className={styles.icon} viewBox="0 0 32 32" aria-hidden="true">
-      <circle cx="16" cy="7" r="3" />
-      <path d="M16 11v8M10 15l6 4 6-4" />
-      <path d="M5 26c3-4 7-5 11-5s8 1 11 5z" />
-    </svg>
-  );
+  return <StoreIcon name={icon} className={styles.icon} />;
 }
 
 export function PdpCraftDetails({ product, onAddCrossSell }: PdpCraftDetailsProps) {
@@ -60,7 +39,11 @@ export function PdpCraftDetails({ product, onAddCrossSell }: PdpCraftDetailsProp
             <span>{product.smell.noteLabel}</span>
             <b>{product.smell.noteTitle}</b>
           </p>
-          <div className={styles.str} role="img" aria-label={product.smell.strengthAriaLabel}>
+          <div
+            className={styles.str}
+            role="img"
+            aria-label={product.smell.strengthAriaLabel}
+          >
             <div className={styles.tr}>
               <i style={{ width: `${product.smell.strengthPercent}%` }} />
             </div>
@@ -180,7 +163,9 @@ export function PdpCraftDetails({ product, onAddCrossSell }: PdpCraftDetailsProp
                 <summary>
                   <span>
                     {faq.question}
-                    {faq.hindiQuestion ? <small lang="hi">{faq.hindiQuestion}</small> : null}
+                    {faq.hindiQuestion ? (
+                      <small lang="hi">{faq.hindiQuestion}</small>
+                    ) : null}
                   </span>
                 </summary>
                 <p>{faq.answer}</p>

@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import { StoreIcon } from "@/components/icons";
 import type { PdpPackOption, ProductDetailConfig } from "../../types";
 import styles from "./PdpBuyBox.module.css";
 
@@ -24,38 +25,7 @@ function formatRelativeDay(daysOffset: number): string {
 }
 
 function SpecIcon({ icon }: { icon: "cup" | "clock" | "noCoal" | "stand" }) {
-  if (icon === "cup") {
-    return (
-      <svg className={styles.icon} viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M7 13h18l-2 11H9z" />
-        <path d="M5 13h22" />
-        <path d="M13 9c0-2 3-2 3-5M18 9c0-2 2-2 2-4" />
-      </svg>
-    );
-  }
-  if (icon === "clock") {
-    return (
-      <svg className={styles.icon} viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="16" cy="17" r="11" />
-        <path d="M16 11v6l4 3M13 3h6" />
-      </svg>
-    );
-  }
-  if (icon === "noCoal") {
-    return (
-      <svg className={styles.icon} viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="16" cy="16" r="13" />
-        <path d="M6.8 25.2L25.2 6.8" />
-      </svg>
-    );
-  }
-  return (
-    <svg className={styles.icon} viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M4 18h24c0 5-5 8-12 8S4 23 4 18z" />
-      <path d="M16 18V4" />
-      <path d="M14 5c0-2 2-3 2-3s2 1 2 3" />
-    </svg>
-  );
+  return <StoreIcon name={icon} className={styles.icon} />;
 }
 
 export function PdpBuyBox({
@@ -169,7 +139,9 @@ export function PdpBuyBox({
         Add to cart · ₹{selectedPack.price.toLocaleString("en-IN")}
       </button>
 
-      <p className={styles.fee}>Pay online: free delivery · Cash on delivery: ₹50 extra</p>
+      <p className={styles.fee}>
+        Pay online: free delivery · Cash on delivery: ₹50 extra
+      </p>
 
       <a
         className={styles.wa}
@@ -243,7 +215,9 @@ export function PdpBuyBox({
               </svg>
             </i>
             <b>Arrives</b>
-            <span>{formatRelativeDay(3)} – {formatRelativeDay(4)}</span>
+            <span>
+              {formatRelativeDay(3)} – {formatRelativeDay(4)}
+            </span>
           </li>
         </ol>
         <p>Ships in 24 hours. Delivered in 3–4 days.</p>

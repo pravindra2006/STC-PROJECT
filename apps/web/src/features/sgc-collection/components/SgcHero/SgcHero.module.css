@@ -66,7 +66,8 @@
     background: var(--dk-dp);
     position: relative;
     overflow: hidden;
-    padding: 56px max(var(--storefront-pad), calc((100vw - var(--storefront-max)) / 2)) 64px;
+    padding: 56px max(var(--storefront-pad), calc((100vw - var(--storefront-max)) / 2))
+      64px;
     text-align: left;
   }
 

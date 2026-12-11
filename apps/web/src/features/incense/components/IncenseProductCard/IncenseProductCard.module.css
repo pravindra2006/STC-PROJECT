@@ -880,11 +880,29 @@
 }
 
 @media (min-width: 990px) {
+  .boxCard .body {
+    padding: 18px 12px 14px;
+  }
+
+  .boxCard .titleRow {
+    padding-right: 40px;
+  }
+
+  .boxCard .titleRow h3,
+  .boxCard .titleRow h3 a {
+    font-size: clamp(19px, 1.75vw, 24px);
+  }
+
+  .boxCard .atcBtn b {
+    right: 12px;
+    top: 68px;
+  }
+
   .boxCard .atcBtn span {
     opacity: 1;
     transform: none;
     visibility: visible;
-    color: var(--inc-ink);
+    color: var(--ink-warm);
   }
 
   .inBox .atcBtn {
@@ -892,7 +910,11 @@
     color: var(--sgf-br2);
   }
 
-  .inBox .atcBtn span,
+  .inBox .atcBtn span {
+    background: var(--sgf-br);
+    color: var(--inc-cream-pill);
+  }
+
   .inBox .atcBtn b {
     color: var(--sgf-br2);
   }

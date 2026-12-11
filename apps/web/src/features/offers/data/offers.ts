@@ -1,4 +1,8 @@
-import { INCENSE_PRODUCTS, type IncenseFaqItem, type ScentName } from "@/features/incense";
+import {
+  INCENSE_PRODUCTS,
+  type IncenseFaqItem,
+  type ScentName,
+} from "@/features/incense";
 
 const BOX_SCENT_NAMES: ReadonlySet<ScentName> = new Set<ScentName>([
   "Chandan",

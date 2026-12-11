@@ -1,1 +1,1 @@
-export { HouseOfferSection } from "./HouseOfferSection";
+export { HouseOfferSection, type HouseOfferSectionProps } from "./HouseOfferSection";

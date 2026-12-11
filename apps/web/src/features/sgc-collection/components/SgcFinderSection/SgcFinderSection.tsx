@@ -67,9 +67,7 @@ export function SgcFinderSection({
                     className={clsx(styles.op, styles.visualBtn)}
                     aria-pressed={pressed}
                     style={
-                      opt.image
-                        ? { backgroundImage: `url("${opt.image}")` }
-                        : undefined
+                      opt.image ? { backgroundImage: `url("${opt.image}")` } : undefined
                     }
                     onClick={() => toggleValue(group.key, opt.value)}
                   >

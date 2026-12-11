@@ -22,7 +22,9 @@ export function CollectionsFooter() {
   const [marqueeInView, setMarqueeInView] = useState(true);
   const [openColumnIds, setOpenColumnIds] = useState<Record<string, boolean>>({});
   const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia("(max-width: 768px)").matches : false,
+    typeof window !== "undefined"
+      ? window.matchMedia("(max-width: 768px)").matches
+      : false,
   );
 
   useEffect(() => {

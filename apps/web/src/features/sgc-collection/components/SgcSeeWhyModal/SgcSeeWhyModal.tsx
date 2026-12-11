@@ -48,9 +48,7 @@ export function SgcSeeWhyModal({
   const hasStandNote = Boolean(
     variant.freeNote && /free|stand|pack/i.test(variant.freeNote),
   );
-  const showStandIcon = Boolean(
-    variant.freeNote && /stand/i.test(variant.freeNote),
-  );
+  const showStandIcon = Boolean(variant.freeNote && /stand/i.test(variant.freeNote));
   const showUpsell =
     Boolean(upsellLabel && onUpsellAction) &&
     !(hideUpsellForNames ?? []).includes(product.name);
@@ -62,11 +60,7 @@ export function SgcSeeWhyModal({
       aria-modal="true"
       aria-labelledby="sgc-why-title"
     >
-      <div
-        className={styles.backdrop}
-        onClick={triggerClose}
-        aria-hidden="true"
-      />
+      <div className={styles.backdrop} onClick={triggerClose} aria-hidden="true" />
       <div className={closing ? `${styles.dialog} ${styles.closing}` : styles.dialog}>
         <div className={styles.grab} aria-hidden="true" />
         <button

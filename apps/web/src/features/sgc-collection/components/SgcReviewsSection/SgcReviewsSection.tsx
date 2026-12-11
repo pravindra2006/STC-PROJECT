@@ -9,7 +9,7 @@ interface SgcReviewsSectionProps {
   items: readonly SgcReviewItem[];
   activeCategory: string;
   onSelectCategory: (cat: string) => void;
-  sectionRef: RefObject<HTMLElement | null>;
+  sectionRef?: RefObject<HTMLElement | null>;
 }
 
 export function SgcReviewsSection({

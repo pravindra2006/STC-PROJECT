@@ -152,7 +152,8 @@ export const COLLECTION_ITEMS: readonly CollectionItem[] = [
     id: "combo",
     title: "Combo",
     href: "/collections/combos",
-    image: "/assets/collections/3-in-1-havan-cup-combo-nagchampa-trial-pack-free-5757374.jpg",
+    image:
+      "/assets/collections/3-in-1-havan-cup-combo-nagchampa-trial-pack-free-5757374.jpg",
     alt: "3-in-1 Havan Cup Combo + Nagchampa Trial Pack Free - Sadhna.co™",
     width: 967,
     height: 1200,
@@ -161,7 +162,8 @@ export const COLLECTION_ITEMS: readonly CollectionItem[] = [
     id: "combos",
     title: "Combos",
     href: "/collections/combos",
-    image: "/assets/collections/3-in-1-havan-cup-combo-nagchampa-trial-pack-free-5757374.jpg",
+    image:
+      "/assets/collections/3-in-1-havan-cup-combo-nagchampa-trial-pack-free-5757374.jpg",
     alt: "3-in-1 Havan Cup Combo + Nagchampa Trial Pack Free - Sadhna.co™",
     width: 967,
     height: 1200,

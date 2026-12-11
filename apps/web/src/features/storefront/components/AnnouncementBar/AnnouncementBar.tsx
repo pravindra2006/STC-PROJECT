@@ -2,17 +2,35 @@ import clsx from "clsx";
 import { useEffect, useState } from "react";
 import { ANNOUNCEMENT_SLIDES } from "../../data/navigation";
 import { CaretIcon } from "../Icons";
+import { StoreLink } from "../StoreLink";
 import styles from "./AnnouncementBar.module.css";
 
-export function AnnouncementBar() {
+export interface AnnouncementSlideItem {
+  text: string;
+  linkLabel?: string | null;
+  linkHref?: string | null;
+}
+
+interface AnnouncementBarProps {
+  slides?: readonly AnnouncementSlideItem[];
+  autoPlay?: boolean;
+  previewMode?: boolean;
+}
+
+export function AnnouncementBar({
+  slides,
+  autoPlay = true,
+  previewMode = false,
+}: AnnouncementBarProps) {
+  const effectiveSlides = slides && slides.length > 0 ? slides : ANNOUNCEMENT_SLIDES;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
-  const count = ANNOUNCEMENT_SLIDES.length;
-  const activeSlide = ANNOUNCEMENT_SLIDES[index] ?? ANNOUNCEMENT_SLIDES[0];
+  const count = effectiveSlides.length;
+  const activeSlide = effectiveSlides[index % count] ?? effectiveSlides[0];
 
   useEffect(() => {
-    if (paused) return;
+    if (!autoPlay || paused || count <= 1) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const timer = window.setInterval(() => {
@@ -22,7 +40,7 @@ export function AnnouncementBar() {
     }, 3000);
 
     return () => window.clearInterval(timer);
-  }, [paused, count]);
+  }, [autoPlay, paused, count]);
 
   const handlePrev = () => {
     setIndex((prev) => (prev - 1 + count) % count);
@@ -34,7 +52,7 @@ export function AnnouncementBar() {
 
   return (
     <div
-      className={styles.bar}
+      className={clsx(styles.bar, previewMode && styles.previewBar)}
       role="region"
       aria-roledescription="Carousel"
       aria-label="Announcement bar"
@@ -44,7 +62,7 @@ export function AnnouncementBar() {
       onBlurCapture={() => setPaused(false)}
     >
       <div className={styles.inner}>
-        <div className={styles.slider}>
+        <div className={clsx(styles.slider, previewMode && styles.previewSlider)}>
           <button
             type="button"
             className={clsx(styles.arrow, styles.arrowPrev)}
@@ -57,6 +75,19 @@ export function AnnouncementBar() {
           <div className={styles.viewport} aria-live="off" aria-atomic="true">
             <p className={styles.message}>
               <span>{activeSlide?.text}</span>
+              {activeSlide &&
+              "linkLabel" in activeSlide &&
+              activeSlide.linkLabel &&
+              "linkHref" in activeSlide &&
+              activeSlide.linkHref ? (
+                <StoreLink
+                  href={activeSlide.linkHref}
+                  className={styles.ctaLink}
+                  onClick={previewMode ? (e) => e.preventDefault() : undefined}
+                >
+                  {activeSlide.linkLabel}
+                </StoreLink>
+              ) : null}
             </p>
           </div>
 

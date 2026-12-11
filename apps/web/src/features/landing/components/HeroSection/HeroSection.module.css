@@ -168,3 +168,34 @@
     gap: 8px 18px;
   }
 }
+
+.highlightText {
+  color: var(--accent-gold-soft);
+}
+
+.previewHero {
+  min-height: 280px;
+}
+
+.previewHero .img,
+.previewHero .scrim {
+  display: block;
+}
+
+.previewIn {
+  padding: 28px 24px;
+  row-gap: 16px;
+}
+
+.previewHeading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(26px, 3.2vw, 38px);
+  line-height: 1.08;
+  color: var(--ink-light);
+}
+
+.previewHeading span {
+  display: block;
+}

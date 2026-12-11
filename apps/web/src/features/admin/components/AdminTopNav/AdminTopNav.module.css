@@ -1,0 +1,133 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1.15rem;
+  box-shadow: var(--admin-card-shadow);
+  width: 100%;
+  min-width: 0;
+}
+
+.categories {
+  display: flex;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--admin-border);
+  scrollbar-width: thin;
+}
+
+.catBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: var(--radius-sm);
+  background: var(--admin-bg);
+  border: 1px solid var(--admin-border-strong);
+  color: var(--admin-ink-muted);
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.catBtnActive {
+  background: var(--admin-chrome-bg);
+  color: var(--admin-gold-light);
+  border-color: var(--admin-chrome-bg);
+}
+
+.catBadge {
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent-hover);
+}
+
+.catBtnActive .catBadge {
+  background: var(--admin-gold);
+  color: var(--admin-chrome-deep);
+}
+
+.subTabs {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-top: 0.15rem;
+  scrollbar-width: thin;
+}
+
+.subTabBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--admin-surface-soft);
+  border: 1px solid var(--admin-border);
+  color: var(--admin-ink-muted);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.subTabBtnActive {
+  background: var(--admin-surface);
+  color: var(--admin-accent-hover);
+  border-color: var(--admin-accent);
+  font-weight: 700;
+}
+
+.subTabBadge {
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--admin-accent-soft);
+  color: var(--admin-accent-hover);
+}
+
+.subTabBtnActive .subTabBadge {
+  background: var(--admin-accent);
+  color: var(--color-primary-contrast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .catBtn:hover:not(.catBtnActive) {
+    background: var(--admin-surface-soft);
+    color: var(--admin-ink);
+  }
+  .subTabBtn:hover:not(.subTabBtnActive) {
+    background: var(--admin-table-head);
+    color: var(--admin-ink);
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding: 0.75rem;
+  }
+
+  .categories,
+  .subTabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .catBtn,
+  .subTabBtn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

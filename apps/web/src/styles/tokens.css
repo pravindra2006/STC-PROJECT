@@ -149,7 +149,12 @@
   --inc-box-lid-grad: linear-gradient(#fffdf6, #f8ecd4 80%, #e3c898);
   --inc-box-lid-border: #c9984a;
   --inc-box-well-grad:
-    linear-gradient(90deg, rgba(74, 40, 14, 0.6), transparent 7% 93%, rgba(74, 40, 14, 0.6)),
+    linear-gradient(
+      90deg,
+      rgba(74, 40, 14, 0.6),
+      transparent 7% 93%,
+      rgba(74, 40, 14, 0.6)
+    ),
     linear-gradient(#8a5a28, #a8743a 30%, #b98548 70%, #8f5f2c);
   --inc-box-ghost-grad: linear-gradient(
     90deg,
@@ -223,6 +228,63 @@
   --storefront-pad: 60px;
   --storefront-gutter: 24px;
   --header-height: 64px;
+
+  /* Admin Console — Sadhna Espresso Chrome + Warm Parchment Workspace */
+  --admin-chrome-bg: var(--dk-dp);
+  --admin-chrome-deep: var(--dk-dp3);
+  --admin-chrome-hover: var(--dk-dp2);
+  --admin-chrome-border: var(--dk-dline);
+  --admin-chrome-border-strong: var(--dk-dline2);
+  --admin-chrome-ink: var(--ink-warm);
+  --admin-chrome-ink-soft: var(--ink-warm-2);
+  --admin-chrome-ink-muted: var(--ink-warm-3);
+  --admin-gold: var(--dk-gd);
+  --admin-gold-light: var(--dk-gdl);
+  --admin-gold-dark: var(--dk-gdd);
+  --admin-chrome-active-bg: linear-gradient(
+    135deg,
+    rgba(201, 163, 90, 0.22) 0%,
+    rgba(154, 98, 18, 0.16) 100%
+  );
+  --admin-chrome-flyout-bg: var(--surface-deep);
+  --admin-chrome-flyout-shadow: 0 12px 28px rgba(10, 6, 4, 0.45);
+
+  --admin-bg: var(--surface-parchment);
+  --admin-surface: var(--surface-card);
+  --admin-surface-soft: var(--surface-cream);
+  --admin-surface-alt: var(--surface-tile);
+  --admin-table-head: var(--surface-beige);
+  --admin-ink: var(--ink-cream);
+  --admin-ink-muted: var(--ink-cream-muted);
+  --admin-border: var(--line-cream);
+  --admin-border-strong: var(--sgf-line);
+  --admin-accent: var(--color-primary);
+  --admin-accent-hover: var(--color-primary-hover);
+  --admin-accent-soft: rgba(154, 98, 18, 0.12);
+  --admin-accent-ring: rgba(201, 163, 90, 0.28);
+  --admin-cta-bg: linear-gradient(135deg, #9a6212 0%, #754807 100%);
+  --admin-cta-hover-bg: linear-gradient(135deg, #754807 0%, #593504 100%);
+  --admin-cta-shadow: 0 4px 12px rgba(43, 26, 18, 0.18);
+  --admin-card-shadow: 0 4px 18px rgba(43, 26, 18, 0.05);
+  --admin-sticky-shadow: -4px 0 10px rgba(43, 26, 18, 0.09);
+  --admin-backdrop: rgba(16, 11, 8, 0.62);
+
+  --admin-success-bg: #eaf6ed;
+  --admin-success-ink: #1e6b37;
+  --admin-success-border: #b8e2c4;
+  --admin-warning-bg: #fef3c7;
+  --admin-warning-ink: #92400e;
+  --admin-warning-border: #fcd34d;
+  --admin-danger-bg: #fdf0f0;
+  --admin-danger-ink: #991b1b;
+  --admin-danger-border: #f5b8bc;
+  --admin-info-bg: #fdf5ea;
+  --admin-info-ink: #754807;
+  --admin-info-border: #d9be8e;
+  --admin-editing-bg: #fff8eb;
+  --admin-skeleton-base: #efe6d8;
+  --admin-skeleton-shine: #faf4ea;
+  --admin-topbar-height: 64px;
 }
 
 @media (min-width: 990px) and (max-width: 1366px) {

@@ -117,3 +117,26 @@
     color: var(--dk-gdl);
   }
 }
+
+.ctaLink {
+  margin-left: 0.6rem;
+  color: var(--dk-gdl);
+  text-decoration: underline;
+  font-weight: 700;
+}
+
+.previewBar {
+  z-index: 1;
+  background: var(--dk-dp3);
+  color: var(--dk-gdl);
+  border-bottom: 1px solid var(--dk-bar-border);
+}
+
+.previewBar .arrow,
+.previewBar .message {
+  color: var(--dk-gdl);
+}
+
+.previewSlider {
+  max-width: 100%;
+}

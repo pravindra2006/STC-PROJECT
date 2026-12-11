@@ -1,7 +1,27 @@
+import { neonConfig } from "@neondatabase/serverless";
 import { PrismaNeonHttp } from "@prisma/adapter-neon";
 import { PrismaClient } from "./generated/prisma/client.ts";
 import { ConcurrencyLimiter } from "./limiter.ts";
 import { withRetry, type RetryOptions } from "./retry.ts";
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "db.localtest.me", "postgres"]);
+const DEFAULT_NEON_PROXY_PORT = 4444;
+
+function configureNeonEndpoint(databaseUrl: string, proxyPort = DEFAULT_NEON_PROXY_PORT) {
+  try {
+    const parsed = new URL(databaseUrl);
+    if (!LOCAL_HOSTS.has(parsed.hostname)) return;
+    neonConfig.fetchEndpoint = (host, _port, opts) => {
+      if (LOCAL_HOSTS.has(host)) {
+        return `http://${host}:${proxyPort}/sql`;
+      }
+      const prefix = opts?.jwtAuth ? "apiauth." : "api.";
+      return `https://${host.replace(/^[^.]+\./, prefix)}/sql`;
+    };
+  } catch {
+    // Let PrismaNeonHttp surface malformed URL errors directly.
+  }
+}
 
 export type CreateDbOptions = {
   databaseUrl: string;
@@ -18,9 +38,13 @@ const DEFAULT_RETRY: RetryOptions = { maxAttempts: 4, baseDelayMs: 80, maxDelayM
  * and safe retry (reads retry on transport errors, writes only on errors that
  * happened before execution).
  *
+ * Local Docker Postgres URLs automatically route through the local Neon HTTP proxy
+ * on port 4444 (`docker compose up -d`).
+ *
  * Do not call per request — use `getDb()` which memoizes per isolate.
  */
 export function createDb(options: CreateDbOptions) {
+  configureNeonEndpoint(options.databaseUrl);
   const limiter = new ConcurrencyLimiter(options.maxConcurrent ?? 6, 30_000);
   const retry = { ...DEFAULT_RETRY, ...options.retry };
 

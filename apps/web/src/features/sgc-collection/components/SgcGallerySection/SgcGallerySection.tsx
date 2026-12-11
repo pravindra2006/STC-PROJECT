@@ -41,9 +41,7 @@ export function SgcGallerySection({ heading, items }: SgcGallerySectionProps) {
               decoding="async"
             />
             <figcaption>
-              <i>{item.stars}</i>
-              “{item.quote}”
-              <b>{item.author}</b>
+              <i>{item.stars}</i>“{item.quote}”<b>{item.author}</b>
             </figcaption>
           </figure>
         ))}

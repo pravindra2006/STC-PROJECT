@@ -68,7 +68,11 @@ export function OffersView() {
 
   useEffect(() => {
     if (window.location.hash.startsWith("#add=")) {
-      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search,
+      );
     }
   }, []);
 
@@ -97,27 +101,30 @@ export function OffersView() {
     setPicks((prev) => prev.filter((_, idx) => idx !== index));
   }, []);
 
-  const focusNextUnpicked = useCallback((msg: string) => {
-    setTrayMessage(msg);
-    setActiveFilter("");
-    const firstUnpicked =
-      OFFER_BOX_PRODUCTS.find((p) => !picks.some((picked) => picked.name === p.name)) ??
-      OFFER_BOX_PRODUCTS[0];
-    if (!firstUnpicked) return;
-    setNudgeFirstUnpicked(true);
-    window.requestAnimationFrame(() => {
-      cardRefs.current[firstUnpicked.name]?.scrollIntoView({
-        block: "center",
-        behavior: "smooth",
+  const focusNextUnpicked = useCallback(
+    (msg: string) => {
+      setTrayMessage(msg);
+      setActiveFilter("");
+      const firstUnpicked =
+        OFFER_BOX_PRODUCTS.find((p) => !picks.some((picked) => picked.name === p.name)) ??
+        OFFER_BOX_PRODUCTS[0];
+      if (!firstUnpicked) return;
+      setNudgeFirstUnpicked(true);
+      window.requestAnimationFrame(() => {
+        cardRefs.current[firstUnpicked.name]?.scrollIntoView({
+          block: "center",
+          behavior: "smooth",
+        });
       });
-    });
-    if (highlightTimerRef.current !== null) {
-      window.clearTimeout(highlightTimerRef.current);
-    }
-    highlightTimerRef.current = window.setTimeout(() => {
-      setNudgeFirstUnpicked(false);
-    }, 2200);
-  }, [picks]);
+      if (highlightTimerRef.current !== null) {
+        window.clearTimeout(highlightTimerRef.current);
+      }
+      highlightTimerRef.current = window.setTimeout(() => {
+        setNudgeFirstUnpicked(false);
+      }, 2200);
+    },
+    [picks],
+  );
 
   const handlePrimaryTrayAction = useCallback(() => {
     const remaining = OFFER_BOX_CONFIG.requiredSlots - picks.length;
@@ -161,28 +168,22 @@ export function OffersView() {
     reviewsSectionRef.current?.scrollIntoView({ behavior: "smooth" });
   }, []);
 
-  const firstUnpickedName =
-    nudgeFirstUnpicked
-      ? (OFFER_BOX_PRODUCTS.find((p) => !picks.some((x) => x.name === p.name))?.name ??
-          null)
-      : null;
+  const firstUnpickedName = nudgeFirstUnpicked
+    ? (OFFER_BOX_PRODUCTS.find((p) => !picks.some((x) => x.name === p.name))?.name ??
+      null)
+    : null;
 
   return (
     <div className={styles.pageShell}>
       <OffersHero picks={picks} />
 
       <div className={styles.filterWrap}>
-        <IncenseFilterBar
-          activeFilter={activeFilter}
-          onSelectFilter={setActiveFilter}
-        />
+        <IncenseFilterBar activeFilter={activeFilter} onSelectFilter={setActiveFilter} />
       </div>
 
       <div className={styles.layout}>
         <div className={styles.leftCol}>
-          <div
-            className={clsx(styles.grid, activeFilter !== "" && styles.gridFiltered)}
-          >
+          <div className={clsx(styles.grid, activeFilter !== "" && styles.gridFiltered)}>
             {OFFER_BOX_PRODUCTS.map((product, index) => {
               const filteredOut =
                 activeFilter !== "" && !product.filterFlags.includes(activeFilter);
@@ -207,9 +208,7 @@ export function OffersView() {
                     cardRefs.current[product.name] = el;
                   }}
                   onOpenReviews={handleOpenReviews}
-                  onOpenSeeWhy={(prod, pack) =>
-                    setSeeWhyTarget({ product: prod, pack })
-                  }
+                  onOpenSeeWhy={(prod, pack) => setSeeWhyTarget({ product: prod, pack })}
                   onAddToCart={(prod) => handleAddToBox(prod)}
                 />
               );
@@ -217,42 +216,43 @@ export function OffersView() {
           </div>
 
           <ScentFinderSection
+            variant="contained"
             products={OFFER_BOX_PRODUCTS}
             onJumpToProduct={handleJumpToProduct}
           />
-
-          <ReorderGallerySection />
-
-          <section className={styles.valueBox} aria-labelledby="offers-vb-heading">
-            <h2 id="offers-vb-heading">What you get</h2>
-            {OFFER_VALUE_BREAKDOWN.map((row) => (
-              <p key={row.label} className={row.emphasis ? styles.valueTotal : undefined}>
-                <span>{row.label}</span>
-                <span>{row.value}</span>
-              </p>
-            ))}
-            <small>The 3 packs alone are ₹1,797.</small>
-          </section>
-
-          <BuyerReviewsSection
-            sectionRef={reviewsSectionRef}
-            activeScent={activeReviewScent}
-            onSelectScent={setActiveReviewScent}
-          />
-
-          <IncenseFaqSection faqs={OFFER_FAQS} />
         </div>
 
         <OffersTray
           picks={picks}
           message={trayMessage}
           onRemoveAt={handleRemoveAt}
-          onEmptySlotClick={() =>
-            focusNextUnpicked("Tap Add to box to fill this space.")
-          }
+          onEmptySlotClick={() => focusNextUnpicked("Tap Add to box to fill this space.")}
           onPrimaryAction={handlePrimaryTrayAction}
         />
       </div>
+
+      <ReorderGallerySection />
+
+      <div className={styles.valueSection}>
+        <section className={styles.valueBox} aria-labelledby="offers-vb-heading">
+          <h2 id="offers-vb-heading">What you get</h2>
+          {OFFER_VALUE_BREAKDOWN.map((row) => (
+            <p key={row.label} className={row.emphasis ? styles.valueTotal : undefined}>
+              <span>{row.label}</span>
+              <span>{row.value}</span>
+            </p>
+          ))}
+          <small>The 3 packs alone are ₹1,797.</small>
+        </section>
+      </div>
+
+      <BuyerReviewsSection
+        sectionRef={reviewsSectionRef}
+        activeScent={activeReviewScent}
+        onSelectScent={setActiveReviewScent}
+      />
+
+      <IncenseFaqSection faqs={OFFER_FAQS} />
 
       {seeWhyTarget ? (
         <Suspense fallback={null}>
