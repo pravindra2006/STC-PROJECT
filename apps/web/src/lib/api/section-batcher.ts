@@ -1,5 +1,5 @@
 import {
-  storefrontHomeSectionsResponseSchema,
+  StorefrontHomeSectionsResponseSchema,
   type StorefrontHomeSectionsResponse,
 } from "@repo/shared";
 import { api } from "./client";
@@ -27,7 +27,7 @@ async function flushBatch() {
       "/storefront/home/sections",
       {
         query: { keys: keys.join(",") },
-        schema: storefrontHomeSectionsResponseSchema,
+        schema: StorefrontHomeSectionsResponseSchema,
       },
     );
     for (const [, waiters] of entries) {

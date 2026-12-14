@@ -77,6 +77,33 @@
   stroke: var(--sgf-bg);
 }
 
+.trackBtn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 16px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.2;
+  background: transparent;
+  color: var(--sgf-br2);
+  border: 1.5px solid var(--sgf-br2);
+}
+
+.trackBtn small {
+  display: block;
+  font-weight: 500;
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.trackBtn svg {
+  stroke: var(--sgf-br2);
+}
+
 .hrs {
   text-align: center;
   margin: 10px 0 0;
@@ -475,6 +502,25 @@
 
   .waBtn svg {
     stroke: var(--dk-dp3);
+  }
+
+  .trackBtn {
+    background: transparent;
+    color: var(--ink-warm);
+    border: 1px solid var(--dk-gd);
+    border-radius: 2px;
+    width: auto;
+    display: inline-flex;
+    padding: 0 24px;
+    height: 52px;
+  }
+
+  .trackBtn * {
+    color: var(--ink-warm);
+  }
+
+  .trackBtn svg {
+    stroke: var(--dk-gd);
   }
 
   .hrs,

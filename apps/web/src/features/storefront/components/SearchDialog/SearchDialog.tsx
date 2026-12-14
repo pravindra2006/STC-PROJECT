@@ -1,108 +1,62 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
-import { formatInr, STOREFRONT_REVIEW_LIMITS } from "@repo/shared";
-import { ModalDialog } from "@/components/ui/ModalDialog";
-import {
-  SearchDialogRowsSkeleton,
-  StateBanner,
-} from "@/components/ui/StateFeedback";
+import { formatInr } from "@repo/shared";
+import { SearchDialogRowsSkeleton } from "@/components/ui/StateFeedback";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useUiStore } from "@/stores/ui.store";
 import { useStorefrontSearch, useStorefrontShell } from "../../api";
-import { ArrowRightIcon, BackArrowIcon, CloseIcon, SearchIcon } from "../Icons";
+import { BackArrowIcon, CloseIcon, SearchIcon, TagIcon } from "../Icons";
 import { StoreLink } from "../StoreLink";
 import styles from "./SearchDialog.module.css";
 
-function HighlightMatch({ text, query }: { text: string; query: string }) {
-  const q = query.trim();
-  if (!q) return <>{text}</>;
-  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const parts = text.split(new RegExp(`(${escaped})`, "gi"));
-  return (
-    <>
-      {parts.map((part, idx) =>
-        part.toLowerCase() === q.toLowerCase() ? (
-          <mark key={idx}>{part}</mark>
-        ) : (
-          <Fragment key={idx}>{part}</Fragment>
-        ),
-      )}
-    </>
-  );
-}
-
 export function SearchDialog() {
+  const navigate = useNavigate();
   const isSearchOpen = useUiStore((s) => s.isSearchOpen);
   const closeSearch = useUiStore((s) => s.closeSearch);
 
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const shellQuery = useStorefrontShell();
+  const searchQuery = useStorefrontSearch(query, isSearchOpen);
+
   useEffect(() => {
     if (!isSearchOpen) return;
-    const t = window.setTimeout(() => inputRef.current?.focus(), 20);
-    return () => window.clearTimeout(t);
-  }, [isSearchOpen]);
-
-  const navigate = useNavigate();
-  const trimmed = query.trim();
-  const maxQueryLen = STOREFRONT_REVIEW_LIMITS.MAX_SEARCH_QUERY_LENGTH;
-  const isOverLimit = query.length > maxQueryLen;
-
-  const { data: shell } = useStorefrontShell();
-  const {
-    data: searchData,
-    isFetching,
-    isError,
-    refetch,
-  } = useStorefrontSearch(trimmed, isSearchOpen && !isOverLimit);
-
-  const popularTerms = shell?.settings.popularSearchTerms ?? [];
-  const placeholder = shell?.settings.searchPlaceholder ?? "";
-
-  const matchingCollections = trimmed
-    ? [
-        ...(searchData?.categories.map((c) => ({
-          title: c.name,
-          href: c.href,
-        })) ?? []),
-        ...(searchData?.collections.map((c) => ({
-          title: c.title,
-          href: c.href,
-        })) ?? []),
-      ]
-    : [];
-
-  const matchingProducts = trimmed
-    ? (searchData?.products ?? []).slice(0, 8).map((p) => ({
-        id: p.id,
-        title: p.fullName || p.name,
-        subtitle: p.shortDescription,
-        price: p.price,
-        compareAtPrice: p.compareAtPrice,
-        image: resolveDisplayMediaUrl(p.primaryImageUrl, "products", p.id),
-        href: p.href,
-      }))
-    : [];
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 40);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeSearch();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      document.documentElement.style.overflow = prev;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isSearchOpen, closeSearch]);
 
   if (!isSearchOpen) return null;
 
-  const noResults =
-    Boolean(trimmed) &&
-    !isFetching &&
-    matchingCollections.length === 0 &&
-    matchingProducts.length === 0;
+  const settings = shellQuery.data?.settings;
+  const popularTerms =
+    searchQuery.data?.popularTerms ?? settings?.popularSearchTerms ?? [];
+  const products = searchQuery.data?.products ?? [];
+  const categories = searchQuery.data?.categories ?? [];
+  const trimmed = query.trim();
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    closeSearch();
+    navigate(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : "/products");
+  };
 
   return (
-    <ModalDialog
-      open={isSearchOpen}
-      onOpenChange={(open) => {
-        if (!open) closeSearch();
-      }}
-      title="Search"
-      variant="custom"
-      overlayClassName="visually-hidden"
-      contentClassName={styles.dialog}
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search incense sticks"
+      className={styles.dialog}
     >
       <div className={styles.top}>
         <button
@@ -113,35 +67,22 @@ export function SearchDialog() {
         >
           <BackArrowIcon />
         </button>
-        <form
-          className={styles.form}
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!trimmed || isOverLimit) return;
-            closeSearch();
-            navigate(`/search?q=${encodeURIComponent(trimmed)}`);
-          }}
-        >
+
+        <form className={styles.form} onSubmit={handleSubmit}>
           <SearchIcon className={styles.lens} />
           <input
             ref={inputRef}
-            className={styles.input}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            placeholder={placeholder}
-            aria-label="Search"
+            placeholder={settings?.searchPlaceholder ?? "Search incense scents…"}
+            className={styles.input}
           />
           {query ? (
             <button
               type="button"
               className={styles.clearBtn}
-              aria-label="Clear"
+              aria-label="Clear search"
               onClick={() => {
                 setQuery("");
                 inputRef.current?.focus();
@@ -154,142 +95,99 @@ export function SearchDialog() {
       </div>
 
       <div className={styles.body}>
-        <div className={styles.wrap} aria-live="polite">
-          {isOverLimit ? (
-            <StateBanner
-              variant="invalid"
-              prominence="exaggerated"
-              title="Search text is too long"
-              description={`Limit is ${maxQueryLen} characters (currently ${query.length}).`}
-              actionLabel="Trim query"
-              onAction={() => setQuery((q) => q.slice(0, maxQueryLen))}
-            />
-          ) : !trimmed ? (
+        <div className={styles.wrap}>
+          {popularTerms.length > 0 ? (
             <>
-              <h2 className={styles.heading}>Popular searches</h2>
+              <h3 className={styles.heading}>Popular Scents</h3>
               <div className={styles.chips}>
                 {popularTerms.map((term) => (
                   <button
                     key={term}
                     type="button"
                     className={styles.chip}
-                    onClick={() => {
-                      setQuery(term);
-                      inputRef.current?.focus();
-                    }}
+                    onClick={() => setQuery(term)}
                   >
                     <SearchIcon />
-                    {term}
+                    <span>{term}</span>
                   </button>
                 ))}
               </div>
             </>
-          ) : isFetching ? (
+          ) : null}
+
+          {categories.length > 0 ? (
+            <>
+              <h3 className={styles.heading}>Filter Categories</h3>
+              <div className={styles.chips}>
+                {categories.map((cat) => (
+                  <StoreLink
+                    key={cat.id}
+                    href={`/products?category=${encodeURIComponent(cat.slug)}`}
+                    className={styles.chip}
+                    onClick={closeSearch}
+                  >
+                    <TagIcon />
+                    <span>{cat.name}</span>
+                  </StoreLink>
+                ))}
+              </div>
+            </>
+          ) : null}
+
+          <h3 className={styles.heading}>
+            {trimmed ? `Results for "${trimmed}"` : "Recommended Incense Sticks"}
+          </h3>
+
+          {searchQuery.isLoading ? (
             <SearchDialogRowsSkeleton count={4} />
-          ) : isError ? (
-            <StateBanner
-              variant="error"
-              prominence="exaggerated"
-              title="Could not search right now"
-              description="Check your connection and retry your search."
-              actionLabel="Retry"
-              onAction={() => void refetch()}
-            />
-          ) : noResults ? (
-            <>
-              <p className={styles.emptyMsg}>
-                No results for <b>“{query.trim()}”</b>.
-              </p>
-              <h2 className={styles.heading}>Popular searches</h2>
-              <div className={styles.chips}>
-                {popularTerms.map((term) => (
-                  <button
-                    key={term}
-                    type="button"
-                    className={styles.chip}
-                    onClick={() => {
-                      setQuery(term);
-                      inputRef.current?.focus();
-                    }}
-                  >
-                    <SearchIcon />
-                    {term}
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <>
-              {matchingCollections.length > 0 ? (
-                <>
-                  <h2 className={styles.heading}>Collections</h2>
-                  <div className={styles.chips}>
-                    {matchingCollections.map((col) => (
-                      <StoreLink
-                        key={col.title}
-                        className={styles.chip}
-                        href={col.href}
-                        onClick={closeSearch}
-                      >
-                        {col.title}
-                      </StoreLink>
-                    ))}
-                  </div>
-                </>
-              ) : null}
-
-              {matchingProducts.length > 0 ? (
-                <>
-                  <h2 className={styles.heading}>Products</h2>
-                  <ul className={styles.list}>
-                    {matchingProducts.map((product) => (
-                      <li key={product.id}>
-                        <StoreLink
-                          className={styles.row}
-                          href={product.href}
-                          onClick={closeSearch}
-                        >
-                          <img
-                            src={product.image}
-                            alt=""
-                            width={64}
-                            height={64}
-                            loading="lazy"
-                            decoding="async"
-                          />
-                          <span>
-                            <span className={styles.rowTitle}>
-                              <HighlightMatch text={product.title} query={query} />
-                            </span>
-                            <span className={styles.rowSub}>{product.subtitle}</span>
-                            <span className={styles.rowPrice}>
-                              {formatInr(product.price)}
-                              {product.compareAtPrice &&
-                              product.compareAtPrice > product.price ? (
-                                <s>{formatInr(product.compareAtPrice)}</s>
-                              ) : null}
-                            </span>
-                          </span>
-                          <ArrowRightIcon />
-                        </StoreLink>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : null}
-
+          ) : products.length === 0 ? (
+            <p className={styles.emptyMsg}>
+              No matching incense sticks found.{" "}
               <StoreLink
-                className={styles.seeAll}
-                href={`/search?q=${encodeURIComponent(trimmed)}`}
+                href="/products"
                 onClick={closeSearch}
+                style={{ textDecoration: "underline", fontWeight: 700 }}
               >
-                See all results for “{trimmed}”
-                <ArrowRightIcon />
+                Browse all products
               </StoreLink>
-            </>
+            </p>
+          ) : (
+            <ul className={styles.list}>
+              {products.slice(0, 8).map((prod) => {
+                const defaultVar =
+                  prod.variants.find((v) => v.isDefault) ?? prod.variants[0];
+                return (
+                  <li key={prod.id}>
+                    <StoreLink
+                      href={`/products/${prod.slug}`}
+                      className={styles.row}
+                      onClick={closeSearch}
+                    >
+                      <img
+                        src={resolveDisplayMediaUrl(prod.primaryImage)}
+                        alt={prod.name}
+                        loading="lazy"
+                      />
+                      <div>
+                        <span className={styles.rowTitle}>
+                          {prod.name}
+                          {prod.hindiName ? ` · ${prod.hindiName}` : ""}
+                        </span>
+                        <span className={styles.rowSub}>
+                          {prod.subtitle ?? prod.scentGroup ?? "Incense Sticks"}
+                        </span>
+                      </div>
+                      <span className={styles.rowPrice}>
+                        {defaultVar ? formatInr(defaultVar.price) : ""}
+                      </span>
+                    </StoreLink>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
       </div>
-    </ModalDialog>
+    </div>
   );
 }

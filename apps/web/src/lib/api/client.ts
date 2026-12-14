@@ -59,7 +59,7 @@ export async function apiFetch<T>(
       throw new ApiError(message, res.status, code as ApiError["code"], details);
     }
     throw new ApiError(
-      `Request failed (${res.status})`,
+      "Unable to reach our store right now. Please try again.",
       res.status,
       ERROR_CODES.INTERNAL,
     );

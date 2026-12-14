@@ -11,16 +11,34 @@ import { AppError } from "./app-error.ts";
  */
 export const errorHandler: ErrorHandler<AppEnv> = (err, c) => {
   if (err instanceof AppError) {
+    if (err.details !== undefined) {
+      c.var.services?.logger.warn("request rejected", {
+        requestId: c.var.requestId,
+        code: err.code,
+        details: err.details,
+      });
+    }
     const body: ApiFailure = {
       success: false,
-      error: { code: err.code, message: err.message, details: err.details },
+      error: { code: err.code, message: err.message },
     };
     return c.json(body, err.status);
   }
 
   if (err instanceof HTTPException) {
+    c.var.services?.logger.warn("http exception", {
+      requestId: c.var.requestId,
+      status: err.status,
+      message: err.message,
+    });
     return c.json<ApiFailure>(
-      { success: false, error: { code: ERROR_CODES.BAD_REQUEST, message: err.message } },
+      {
+        success: false,
+        error: {
+          code: ERROR_CODES.BAD_REQUEST,
+          message: "We could not process that request. Please try again.",
+        },
+      },
       err.status,
     );
   }
@@ -35,7 +53,7 @@ export const errorHandler: ErrorHandler<AppEnv> = (err, c) => {
   return c.json<ApiFailure>(
     {
       success: false,
-      error: { code: ERROR_CODES.INTERNAL, message: "Something went wrong" },
+      error: { code: ERROR_CODES.INTERNAL, message: "Something went wrong. Please try again." },
     },
     500,
   );
@@ -45,7 +63,7 @@ export const notFoundHandler: NotFoundHandler<AppEnv> = (c) =>
   c.json<ApiFailure>(
     {
       success: false,
-      error: { code: ERROR_CODES.NOT_FOUND, message: "Route not found" },
+      error: { code: ERROR_CODES.NOT_FOUND, message: "The requested item was not found." },
     },
     404,
   );

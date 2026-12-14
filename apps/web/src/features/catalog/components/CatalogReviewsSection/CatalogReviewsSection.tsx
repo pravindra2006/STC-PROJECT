@@ -22,7 +22,8 @@ export interface CatalogReviewEntry {
 
 export interface CatalogReviewsSectionProps {
   heading: string;
-  categorySlug?: string;
+  productId?: string;
+  allowWrite?: boolean;
   subjectLabel?: string;
   tabs: readonly string[];
   reviews: readonly CatalogReviewEntry[];
@@ -33,7 +34,8 @@ export interface CatalogReviewsSectionProps {
 
 export function CatalogReviewsSection({
   heading,
-  categorySlug,
+  productId,
+  allowWrite = true,
   subjectLabel,
   tabs,
   reviews,
@@ -112,10 +114,10 @@ export function CatalogReviewsSection({
         </div>
       ) : null}
 
-      {categorySlug ? (
+      {allowWrite ? (
         <div style={{ maxWidth: 680, margin: "0 auto 18px" }}>
           <WriteReviewForm
-            categorySlug={categorySlug}
+            productId={productId}
             subjectLabel={activeTab === "All" ? subjectLabel || heading : activeTab}
           />
         </div>

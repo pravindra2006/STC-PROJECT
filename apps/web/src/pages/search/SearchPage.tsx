@@ -1,304 +1,216 @@
-import { formatInr, STOREFRONT_REVIEW_LIMITS } from "@repo/shared";
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
-import { Seo } from "@/components/seo/Seo";
+import { formatInr } from "@repo/shared";
+import { Seo } from "@/components/seo";
 import {
-  StateBanner,
   StoreEmptyState,
   StoreErrorState,
   StoreSearchSkeleton,
 } from "@/components/ui/StateFeedback";
-import { StoreLink, useStorefrontSearch } from "@/features/storefront";
+import { StoreLink, useStorefrontSearch, useStorefrontShell } from "@/features/storefront";
+import { toUserMessage } from "@/lib/api/errors";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useUiStore } from "@/stores/ui.store";
 import styles from "./SearchPage.module.css";
 
 export default function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const committedQuery = (searchParams.get("q") ?? "").trim();
+  const urlQuery = searchParams.get("q") ?? "";
+  const [draft, setDraft] = useState(urlQuery);
 
-  return (
-    <SearchPageContent
-      key={committedQuery}
-      committedQuery={committedQuery}
-      onUpdateQuery={(next) => {
-        if (next) {
-          setSearchParams({ q: next });
-        } else {
-          setSearchParams({});
-        }
-      }}
-    />
-  );
-}
-
-function SearchPageContent({
-  committedQuery,
-  onUpdateQuery,
-}: {
-  committedQuery: string;
-  onUpdateQuery: (next: string) => void;
-}) {
-  const [draft, setDraft] = useState(committedQuery);
-  const [submitError, setSubmitError] = useState("");
-
-  const trimmedDraft = draft.trim();
-  const maxQueryLen = STOREFRONT_REVIEW_LIMITS.MAX_SEARCH_QUERY_LENGTH;
-  const isOverLimit = draft.length > maxQueryLen;
-  const isNearLimit = !isOverLimit && draft.length >= maxQueryLen - 12;
-  const isTooShort = trimmedDraft.length === 1;
-
+  const shellQuery = useStorefrontShell();
+  const searchQuery = useStorefrontSearch(urlQuery, true);
   const addToCart = useUiStore((s) => s.addToCart);
-  const { data, isLoading, isError, error, refetch, isFetching } =
-    useStorefrontSearch(committedQuery);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (isOverLimit) {
-      setSubmitError(
-        `Search queries must be ${maxQueryLen} characters or fewer (${draft.length}/${maxQueryLen}).`,
-      );
-      return;
-    }
-    setSubmitError("");
-    onUpdateQuery(trimmedDraft);
+    const cleaned = draft.trim();
+    if (cleaned) setSearchParams({ q: cleaned });
+    else setSearchParams({});
   };
 
-  const products = data?.products ?? [];
-  const collections = data?.collections ?? [];
-  const categories = data?.categories ?? [];
+  const settings = shellQuery.data?.settings;
+  const products = searchQuery.data?.products ?? [];
+  const categories = searchQuery.data?.categories ?? [];
+  const popularTerms =
+    searchQuery.data?.popularTerms ?? settings?.popularSearchTerms ?? [];
 
   return (
-    <>
+    <section className={styles.page}>
       <Seo
         title={
-          committedQuery
-            ? `Search results for "${committedQuery}" — STC™`
-            : "Search Sacred Essentials — STC™"
+          urlQuery
+            ? `Search "${urlQuery}" — ${settings?.brandName ?? "STC"}`
+            : `Search Incense Sticks — ${settings?.brandName ?? "STC"}`
         }
-        description="Search handcrafted bambooless incense sticks, havan cups, charcoal-free dhoop cones, attar sprays, and alcohol-free body perfumes."
+        description="Search STC pure bamboo-less incense sticks by scent, ritual, or pack size."
+        canonicalPath="/search"
       />
 
-      <main className={styles.page}>
-        <div className={styles.inner}>
-          <header className={styles.header}>
-            <p className={styles.eyebrow}>Storefront Search</p>
-            <h1 className={styles.title}>
-              {committedQuery ? `Results for “${committedQuery}”` : "Explore all rituals"}
-            </h1>
-
-            <form
-              className={`${styles.searchForm} ${
-                isOverLimit || submitError ? styles.searchFormInvalid : ""
-              }`}
-              onSubmit={handleSubmit}
-              noValidate
-            >
-              <input
-                type="search"
-                className={styles.searchInput}
-                value={draft}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  if (submitError && e.target.value.length <= maxQueryLen) {
-                    setSubmitError("");
-                  }
+      <div className={styles.inner}>
+        <header className={styles.header}>
+          <p className={styles.eyebrow}>STC Pure Bamboo-Less Incense</p>
+          <h1 className={styles.title}>Search Incense Sticks</h1>
+          <form className={styles.searchForm} onSubmit={handleSubmit}>
+            <input
+              type="search"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={
+                settings?.searchPlaceholder ?? "Search Chandan, Mogra, Nagchampa…"
+              }
+              aria-label="Search incense sticks"
+              className={styles.searchInput}
+            />
+            {draft ? (
+              <button
+                type="button"
+                className={styles.clearBtn}
+                aria-label="Clear search"
+                onClick={() => {
+                  setDraft("");
+                  setSearchParams({});
                 }}
-                placeholder="Search chandan, guggal, havan, perfume, combos..."
-                aria-label="Search STC products"
-                aria-invalid={isOverLimit || Boolean(submitError)}
-              />
-              {draft ? (
+              >
+                ×
+              </button>
+            ) : null}
+            <button type="submit" className={styles.searchBtn}>
+              Search
+            </button>
+          </form>
+        </header>
+
+        {popularTerms.length > 0 ? (
+          <div className={styles.chipGroup}>
+            <h2 className={styles.sectionHeading}>Popular Searches</h2>
+            <div className={styles.chips}>
+              {popularTerms.map((term) => (
                 <button
+                  key={term}
                   type="button"
-                  className={styles.clearBtn}
-                  aria-label="Clear search query"
+                  className={styles.chip}
                   onClick={() => {
-                    setDraft("");
-                    setSubmitError("");
-                    onUpdateQuery("");
+                    setDraft(term);
+                    setSearchParams({ q: term });
                   }}
                 >
-                  ×
+                  {term}
                 </button>
-              ) : null}
-              <button
-                type="submit"
-                className={styles.searchBtn}
-                disabled={isOverLimit}
-              >
-                Search
-              </button>
-            </form>
-
-            <div className={styles.validationArea}>
-              {isOverLimit || submitError ? (
-                <StateBanner
-                  variant="invalid"
-                  prominence="exaggerated"
-                  title="Search query too long"
-                  description={
-                    submitError ||
-                    `Please trim by ${draft.length - maxQueryLen} characters (limit: ${maxQueryLen}).`
-                  }
-                />
-              ) : isNearLimit ? (
-                <StateBanner
-                  variant="warning"
-                  prominence="normal"
-                  title={`${maxQueryLen - draft.length} characters remaining in search limit (${draft.length}/${maxQueryLen})`}
-                />
-              ) : isTooShort ? (
-                <StateBanner
-                  variant="info"
-                  prominence="normal"
-                  title="Tip: enter 2 or more characters for cleaner search matches."
-                />
-              ) : null}
+              ))}
             </div>
-          </header>
+          </div>
+        ) : null}
 
-          {isLoading ? (
-            <StoreSearchSkeleton />
-          ) : isError ? (
-            <StoreErrorState
-              title="Search couldn't complete"
-              description={
-                error instanceof Error
-                  ? error.message
-                  : "Something went wrong while searching the catalog."
-              }
-              onRetry={() => void refetch()}
-              isRetrying={isFetching}
-              secondaryHref="/collections"
-              secondaryLabel="Browse collections"
-            />
-          ) : (
-            <>
-              <p className={styles.meta}>
-                {committedQuery
-                  ? `${products.length} product${products.length === 1 ? "" : "s"} matching “${committedQuery}”`
-                  : `Showing ${products.length} featured sacred essentials`}
-              </p>
+        {searchQuery.isLoading ? (
+          <StoreSearchSkeleton />
+        ) : searchQuery.isError ? (
+          <StoreErrorState
+            title="Could not load search results"
+            description={toUserMessage(searchQuery.error)}
+            onRetry={() => void searchQuery.refetch()}
+          />
+        ) : products.length === 0 && categories.length === 0 ? (
+          <StoreEmptyState
+            title={`No results for "${urlQuery}"`}
+            description="Try searching a scent like Chandan, Mogra, Oudh, or Nagchampa."
+            actionHref="/products"
+            actionLabel="View All Incense Sticks"
+          />
+        ) : (
+          <>
+            {categories.length > 0 ? (
+              <div className={styles.chipGroup}>
+                <h2 className={styles.sectionHeading}>Filter Categories</h2>
+                <div className={styles.chips}>
+                  {categories.map((cat) => (
+                    <StoreLink
+                      key={cat.id}
+                      href={`/products?category=${encodeURIComponent(cat.slug)}`}
+                      className={styles.chip}
+                    >
+                      {cat.name} ({cat.productCount})
+                    </StoreLink>
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
-              {categories.length > 0 || collections.length > 0 ? (
-                <section className={styles.chipGroup} aria-label="Matching collections">
-                  <h2 className={styles.sectionHeading}>Collections & Categories</h2>
-                  <div className={styles.chips}>
-                    {categories.map((cat) => (
-                      <StoreLink
-                        key={`cat-${cat.id}`}
-                        href={cat.href}
-                        className={styles.chip}
-                      >
-                        {cat.name}
-                      </StoreLink>
-                    ))}
-                    {collections.map((col) => (
-                      <StoreLink
-                        key={`col-${col.id}`}
-                        href={col.href}
-                        className={styles.chip}
-                      >
-                        {col.title}
-                      </StoreLink>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-
-              {products.length > 0 ? (
-                <section aria-label="Products">
-                  <h2 className={styles.sectionHeading}>Products</h2>
-                  <div className={styles.grid}>
-                    {products.map((product) => {
-                      const defaultVariant =
-                        product.variants.find((v) => v.isDefault) ?? product.variants[0];
-                      const image = resolveDisplayMediaUrl(
-                        product.primaryImageUrl,
-                        "products",
-                        product.id,
-                      );
-                      const href = defaultVariant?.href || product.href;
-
-                      return (
-                        <article key={product.id} className={styles.card}>
-                          <StoreLink href={href} className={styles.cardMedia}>
-                            <img
-                              src={image}
-                              alt={product.primaryImageAlt ?? product.fullName}
-                              loading="lazy"
-                              decoding="async"
-                            />
-                            {product.badgeTag ? (
-                              <span className={styles.badge}>{product.badgeTag}</span>
+            {products.length > 0 ? (
+              <div>
+                <h2 className={styles.sectionHeading}>
+                  {urlQuery
+                    ? `Incense Sticks matching "${urlQuery}" (${products.length})`
+                    : "Popular Incense Sticks"}
+                </h2>
+                <div className={styles.grid}>
+                  {products.map((prod) => {
+                    const defaultVar =
+                      prod.variants.find((v) => v.isDefault) ?? prod.variants[0];
+                    if (!defaultVar) return null;
+                    return (
+                      <article key={prod.id} className={styles.card}>
+                        <StoreLink href={`/products/${prod.slug}`} className={styles.cardMedia}>
+                          <img
+                            src={resolveDisplayMediaUrl(prod.primaryImage)}
+                            alt={prod.name}
+                            loading="lazy"
+                          />
+                          {prod.badge ? (
+                            <span className={styles.badge}>{prod.badge}</span>
+                          ) : null}
+                        </StoreLink>
+                        <div className={styles.cardBody}>
+                          <h3 className={styles.cardTitle}>
+                            <StoreLink href={`/products/${prod.slug}`}>
+                              {prod.name}
+                            </StoreLink>
+                          </h3>
+                          {prod.subtitle ? (
+                            <p className={styles.cardDesc}>{prod.subtitle}</p>
+                          ) : null}
+                          <div className={styles.priceRow}>
+                            <strong>{formatInr(defaultVar.price)}</strong>
+                            {defaultVar.compareAtPrice &&
+                            defaultVar.compareAtPrice > defaultVar.price ? (
+                              <s>{formatInr(defaultVar.compareAtPrice)}</s>
                             ) : null}
-                          </StoreLink>
-
-                          <div className={styles.cardBody}>
-                            <h3 className={styles.cardTitle}>
-                              <StoreLink href={href}>{product.name}</StoreLink>
-                            </h3>
-                            <p className={styles.cardDesc}>{product.shortDescription}</p>
-
-                            <p className={styles.priceRow}>
-                              <strong>{formatInr(product.price)}</strong>
-                              {product.compareAtPrice &&
-                              product.compareAtPrice > product.price ? (
-                                <s>{formatInr(product.compareAtPrice)}</s>
-                              ) : null}
-                            </p>
-
-                            <div className={styles.cardActions}>
-                              <button
-                                type="button"
-                                className={styles.addBtn}
-                                onClick={() =>
-                                  addToCart({
-                                    id: defaultVariant?.id ?? product.id,
-                                    title: product.name,
-                                    subtitle:
-                                      defaultVariant?.label || product.shortDescription,
-                                    price: defaultVariant?.price ?? product.price,
-                                    compareAtPrice:
-                                      defaultVariant?.compareAtPrice ??
-                                      product.compareAtPrice ??
-                                      undefined,
-                                    image,
-                                    rating: product.rating.toFixed(1),
-                                    href,
-                                    isPerfume:
-                                      defaultVariant?.isPerfume ?? product.isPerfume,
-                                    refillScent: defaultVariant?.isRefillPack
-                                      ? defaultVariant.refillScentName ?? product.name
-                                      : undefined,
-                                  })
-                                }
-                              >
-                                + Add to cart
-                              </button>
-                              <StoreLink href={href} className={styles.detailsLink}>
-                                Details ›
-                              </StoreLink>
-                            </div>
                           </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </section>
-              ) : (
-                <StoreEmptyState
-                  title={`No products matched “${committedQuery}”`}
-                  description="Try a scent name like Chandan, Guggal, Mogra, Havan, or reset your search."
-                  actionLabel="Browse Bestsellers"
-                  actionHref="/collections/bestseller"
-                />
-              )}
-            </>
-          )}
-        </div>
-      </main>
-    </>
+                          <div className={styles.cardActions}>
+                            <button
+                              type="button"
+                              className={styles.addBtn}
+                              onClick={() =>
+                                addToCart({
+                                  id: defaultVar.id,
+                                  productId: prod.id,
+                                  slug: prod.slug,
+                                  title: prod.name,
+                                  variantTitle: defaultVar.title,
+                                  price: defaultVar.price,
+                                  image: prod.primaryImage,
+                                })
+                              }
+                            >
+                              + Add
+                            </button>
+                            <StoreLink
+                              href={`/products/${prod.slug}`}
+                              className={styles.detailsLink}
+                            >
+                              Details →
+                            </StoreLink>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </>
+        )}
+      </div>
+    </section>
   );
 }

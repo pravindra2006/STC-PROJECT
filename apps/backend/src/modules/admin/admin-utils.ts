@@ -40,7 +40,7 @@ export function parseOptionalDate(value: string | null | undefined): Date | null
   if (!value || !value.trim()) return null;
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
-    throw new BadRequestError(`Invalid date value: ${value}`);
+    throw new BadRequestError("Please enter a valid date.");
   }
   return parsed;
 }
@@ -53,20 +53,20 @@ function getPrismaCode(err: unknown): string | undefined {
   return undefined;
 }
 
-export function rethrowPrismaError(err: unknown, contextLabel = "record"): never {
+export function rethrowPrismaError(err: unknown, contextLabel = "item"): never {
   const code = getPrismaCode(err);
   if (code === "P2002") {
     throw new ConflictError(
-      `A ${contextLabel} with that unique identifier or slug already exists`,
+      `A ${contextLabel} with that name already exists. Please try a slightly different name.`,
     );
   }
   if (code === "P2003") {
     throw new BadRequestError(
-      `Cannot complete operation because a referenced ${contextLabel} does not exist or is still linked`,
+      `This ${contextLabel} cannot be updated or removed while it is still connected to other items.`,
     );
   }
   if (code === "P2025") {
-    throw new NotFoundError(`${contextLabel} not found`);
+    throw new NotFoundError(`That ${contextLabel} could not be found.`);
   }
   throw err;
 }

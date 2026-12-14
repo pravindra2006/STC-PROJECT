@@ -6,22 +6,18 @@ export { DesktopHeader } from "./components/DesktopHeader";
 export { MobileHeader } from "./components/MobileHeader";
 export { StoreLink } from "./components/StoreLink";
 export { StorefrontFooter } from "./components/StorefrontFooter";
-export { CaretIcon, StarIcon } from "./components/Icons";
+export { CaretIcon, StarIcon, UserIcon } from "./components/Icons";
 export type { CartLineItem } from "./types";
 export {
   storefrontKeys,
+  storefrontShellQueryOptions,
   uploadStorefrontReviewMedia,
-  useInfiniteStorefrontCollections,
-  useStorefrontCategory,
-  useStorefrontCategoryCore,
-  useStorefrontCategorySecondary,
-  useStorefrontCollections,
-  useStorefrontHome,
+  useStorefrontHomeAbove,
   useStorefrontHomeSection,
-  useStorefrontOffer,
-  useStorefrontProduct,
-  useStorefrontProductCore,
-  useStorefrontProductSecondary,
+  useStorefrontProductDetail,
+  useStorefrontProductDetailSecondary,
+  useStorefrontProductsCatalog,
+  useStorefrontProductsSecondary,
   useStorefrontSearch,
   useStorefrontShell,
   useSubmitStorefrontReviewMutation,

@@ -1,0 +1,273 @@
+.page {
+  background: var(--surface-parchment);
+  color: var(--inc-ink);
+  min-height: 68vh;
+  padding: 2.5rem 1rem 4.5rem;
+  overflow-x: clip;
+}
+
+.inner {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--inc-ink);
+}
+
+.card {
+  background: var(--surface-card);
+  border: 1px solid var(--sgf-line);
+  border-radius: 16px;
+  padding: 1.75rem 1.5rem;
+  box-shadow: var(--inc-card-hover-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.profileHead {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--inc-line);
+}
+
+.avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--dk-dp), var(--sgf-br2));
+  color: var(--dk-gdl);
+  border: 1px solid var(--dk-gd);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.nameRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.28rem;
+  color: var(--inc-ink);
+}
+
+.roleBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.65rem;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--inc-tag-bg);
+  color: var(--inc-tag-ink);
+  border: 1px solid var(--inc-border-gold);
+}
+
+.email {
+  margin: 0.25rem 0 0;
+  font-size: 0.92rem;
+  color: var(--inc-ink-2);
+  word-break: break-word;
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.85rem;
+}
+
+.detailBox {
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  background: var(--inc-card-paper);
+  border: 1px solid var(--inc-line);
+}
+
+.detailLabel {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--inc-ink-taupe);
+  margin-bottom: 0.25rem;
+}
+
+.detailValue {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--inc-ink);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 0.35rem;
+}
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.35rem;
+  border-radius: 999px;
+  border: 0;
+  background: var(--sgf-br2);
+  color: #fffaf0;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.secondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  border: 1px solid var(--sgf-line);
+  background: #ffffff;
+  color: var(--inc-ink);
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.signOutBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  border: 1px solid var(--admin-danger-border);
+  background: var(--admin-danger-bg);
+  color: var(--admin-danger-ink);
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.signedOutBox {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0.5rem;
+}
+
+.signedOutIcon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--inc-tag-bg);
+  color: var(--sgf-br2);
+  display: grid;
+  place-items: center;
+}
+
+.signedOutIcon svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.signedOutLead {
+  margin: 0;
+  max-width: 420px;
+  color: var(--inc-ink-2);
+  font-size: 0.96rem;
+  line-height: 1.55;
+}
+
+.skeletonCard {
+  background: var(--surface-card);
+  border: 1px solid var(--sgf-line);
+  border-radius: 16px;
+  padding: 1.75rem 1.5rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.skRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primaryBtn:hover {
+    background: var(--color-primary-hover);
+  }
+
+  .secondaryBtn:hover {
+    border-color: var(--sgf-br2);
+  }
+}
+
+@media (max-width: 600px) {
+  .signOutBtn {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .primaryBtn,
+  .secondaryBtn {
+    flex: 1 1 auto;
+  }
+}

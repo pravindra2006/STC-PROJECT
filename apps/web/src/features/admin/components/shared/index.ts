@@ -1,6 +1,5 @@
 export { AdminDialog, type AdminDialogState } from "./AdminDialog";
 export { AdminFormCard } from "./AdminFormCard";
-export { AdminIconPicker } from "./AdminIconPicker";
 export { AdminImageUploader } from "./AdminImageUploader";
 export {
   AdminChipListInput,

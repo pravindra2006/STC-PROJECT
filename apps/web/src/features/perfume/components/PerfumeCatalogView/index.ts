@@ -1,1 +1,0 @@
-export { PerfumeCatalogView } from "./PerfumeCatalogView";

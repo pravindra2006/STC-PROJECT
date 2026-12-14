@@ -207,6 +207,32 @@
     justify-content: center;
     color: var(--ink-warm);
     cursor: pointer;
+    transition: color 0.18s var(--ease);
+  }
+
+  .iconBtnActive {
+    color: var(--dk-gdl);
+  }
+
+  .authDot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--dk-gd);
+  }
+
+  .caret {
+    width: 10px;
+    height: 6px;
+    margin-left: 6px;
+    transition: transform 0.16s var(--ease);
+  }
+
+  .caretOpen {
+    transform: rotate(180deg);
   }
 
   .iconBtn svg {
@@ -238,91 +264,46 @@
     animation: dkbp 0.6s var(--ease);
   }
 
-  /* Backdrop clip and sliding panel */
-  .clip {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 100%;
-    height: 900px;
-    overflow: hidden;
-    pointer-events: none;
-    transition: transform 0.55s var(--ease);
-  }
-
-  .floating .clip {
-    top: calc(100% + 8px);
-    left: calc(var(--storefront-pad) - 22px);
-    right: calc(var(--storefront-pad) - 22px);
-    border-radius: 16px 16px 0 0;
-  }
-
-  .bg {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 100px;
-    background: var(--dk-dp);
-    transform-origin: 0 0;
-    transform: scaleY(0);
-    transition: transform 0.5s var(--ease) 0.12s;
-  }
-
-  .cap {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 1px;
-    background: #c9a35a4d;
-    opacity: 0;
-    transition:
-      transform 0.5s var(--ease) 0.12s,
-      opacity 0.3s 0.12s;
-  }
-
-  .open .bg,
-  .open .cap {
-    transition-delay: 0s;
-  }
-
-  .open .cap {
-    opacity: 1;
-  }
-
-  .floating .cap {
-    height: 18px;
-    background: var(--dk-dp);
-    border-radius: 0 0 16px 16px;
-    box-shadow: 0 22px 40px -22px #00000080;
-  }
-
+  /* Unified zero-shift dropdown panel */
   .panel {
     position: absolute;
     left: 0;
     right: 0;
     top: 100%;
     z-index: 2;
+    background: var(--dk-dp);
+    border-top: 1px solid #c9a35a4d;
+    border-bottom: 1px solid #c9a35a4d;
+    box-shadow: 0 24px 48px -18px #0a0604b8;
+    opacity: 0;
     visibility: hidden;
-    transition: visibility 0s 0.35s;
     pointer-events: none;
+    transition:
+      opacity 0.16s var(--ease),
+      visibility 0s 0.16s;
   }
 
   .floating .panel {
-    top: calc(100% + 8px);
+    top: calc(100% + 12px);
+    left: calc(var(--storefront-pad) - 22px);
+    right: calc(var(--storefront-pad) - 22px);
+    border: 1px solid #c9a35a4d;
+    border-radius: 16px;
   }
 
   .panelOn {
+    opacity: 1;
     visibility: visible;
-    transition: none;
     pointer-events: auto;
+    transition:
+      opacity 0.16s var(--ease),
+      visibility 0s 0s;
   }
 
   .panelInner {
     max-width: calc(var(--storefront-max) + 2 * var(--storefront-pad));
     margin: 0 auto;
-    padding: 40px var(--storefront-pad) 0;
+    padding: 36px var(--storefront-pad) 0;
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: var(--storefront-gutter);
@@ -404,10 +385,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    aspect-ratio: 4 / 3;
     overflow: hidden;
     background: var(--surface-tile);
     position: relative;
-    border-radius: 2px;
+    border-radius: 4px;
     margin-bottom: 12px;
   }
 
@@ -418,12 +400,7 @@
     mix-blend-mode: multiply;
     filter: brightness(1.045);
     display: block;
-    transform: scale(1.04);
-    transition: transform 0.9s var(--ease);
-  }
-
-  .panelOn .tile img {
-    transform: none;
+    transition: transform 0.35s var(--ease);
   }
 
   .panelFeatured b {
@@ -480,23 +457,6 @@
     width: 16px;
     height: 16px;
     stroke-width: 1.4;
-  }
-
-  .stagger {
-    opacity: 0;
-    transform: translateY(14px);
-    transition:
-      opacity 0.14s ease,
-      transform 0.2s ease;
-  }
-
-  .panelOn .stagger {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity 0.55s var(--ease),
-      transform 0.6s var(--ease);
-    transition-delay: calc(var(--i, 0) * 45ms + 90ms);
   }
 
   .scrim {

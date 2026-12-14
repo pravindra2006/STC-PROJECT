@@ -1,5 +1,1 @@
-export {
-  TestimonialQuoteCard,
-  VoicesSection,
-  type TestimonialCardProps,
-} from "./VoicesSection";
+export { VoicesSection } from "./VoicesSection";

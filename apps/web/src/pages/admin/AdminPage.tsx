@@ -9,19 +9,12 @@ import { AdminStatsBar } from "@/features/admin/components/AdminStatsBar/AdminSt
 import { AdminTopNav } from "@/features/admin/components/AdminTopNav/AdminTopNav";
 import { AdminDialog, type AdminDialogState } from "@/features/admin/components/shared";
 import {
-  AnnouncementsTab,
-  CarouselTab,
   CategoriesTab,
-  CollectionsTab,
-  FaqsTab,
-  NavigationTab,
+  HomepageTab,
   OffersTab,
-  OptionsTab,
-  PagesTab,
   ProductsTab,
-  ReviewsTab,
+  ReviewsFaqsTab,
   SiteSettingsTab,
-  TrustSocialTab,
   UsersTab,
 } from "@/features/admin/components/tabs";
 import {
@@ -141,26 +134,12 @@ export default function AdminPage() {
         return <ProductsTab {...feedbackProps} />;
       case "categories":
         return <CategoriesTab {...feedbackProps} />;
-      case "collections":
-        return <CollectionsTab {...feedbackProps} />;
-      case "options":
-        return <OptionsTab {...feedbackProps} />;
       case "offers":
         return <OffersTab {...feedbackProps} />;
-      case "pages":
-        return <PagesTab {...feedbackProps} />;
-      case "carousel":
-        return <CarouselTab {...feedbackProps} />;
-      case "navigation":
-        return <NavigationTab {...feedbackProps} />;
-      case "announcements":
-        return <AnnouncementsTab {...feedbackProps} />;
-      case "trust-social":
-        return <TrustSocialTab {...feedbackProps} />;
-      case "reviews":
-        return <ReviewsTab {...feedbackProps} />;
-      case "faqs":
-        return <FaqsTab {...feedbackProps} />;
+      case "homepage":
+        return <HomepageTab {...feedbackProps} />;
+      case "reviews-faqs":
+        return <ReviewsFaqsTab {...feedbackProps} />;
       case "settings":
         return <SiteSettingsTab {...feedbackProps} />;
       case "users":

@@ -1,0 +1,328 @@
+.page {
+  background: var(--sgf-bg);
+  color: var(--inc-ink);
+  min-height: 75vh;
+  padding-bottom: 56px;
+  overflow-x: clip;
+}
+
+.filterWrap {
+  padding: 14px 12px 6px;
+}
+
+@media (max-width: 345px) {
+  .filterWrap {
+    padding-inline: 8px;
+  }
+}
+
+@media (min-width: 750px) {
+  .filterWrap {
+    width: min(1240px, 100vw - 48px);
+    margin-inline: auto;
+    padding: 16px 0 8px;
+  }
+}
+
+@media (min-width: 990px) {
+  .filterWrap {
+    width: auto;
+    max-width: calc(var(--storefront-max) + 2 * var(--storefront-pad));
+    margin: 0 auto;
+    padding: 0 var(--storefront-pad) 16px;
+  }
+}
+
+.catHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.catDesc {
+  margin: 0;
+  font: 500 15px / 1.45 var(--font-ui);
+  color: var(--inc-ink-2);
+}
+
+.countNote {
+  margin: 0;
+  font: 600 13px / 1 var(--font-ui);
+  color: var(--inc-ink-taupe);
+}
+
+.offerHint {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--inc-gold-border);
+  background: var(--inc-cream-pill);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: 500 13.5px / 1.4 var(--font-ui);
+  color: var(--inc-ink-deep);
+}
+
+.offerHintAction {
+  border: 1px solid var(--sgf-br2);
+  border-radius: 999px;
+  padding: 5px 14px;
+  background: #ffffff;
+  color: var(--sgf-br2);
+  font: 700 12.5px var(--font-ui);
+  cursor: pointer;
+}
+
+.grid {
+  margin-top: 8px;
+  padding: 0 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 345px) {
+  .grid {
+    gap: 8px;
+    padding: 0 8px;
+  }
+}
+
+@media (min-width: 750px) {
+  .grid {
+    width: min(1240px, 100vw - 48px);
+    margin-inline: auto;
+    padding: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 16px;
+  }
+}
+
+@media (min-width: 990px) {
+  .grid {
+    width: auto;
+    max-width: calc(var(--storefront-max) + 2 * var(--storefront-pad));
+    padding: 0 var(--storefront-pad);
+    margin: 0 auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 36px var(--storefront-gutter);
+  }
+}
+
+.card {
+  background: var(--inc-card-paper);
+  border: 1px solid var(--sgf-br);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--inc-card-hover-shadow);
+  }
+}
+
+.mediaWrap {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--inc-card-paper);
+  border-bottom: 1px solid var(--inc-border-gold);
+  overflow: hidden;
+}
+
+.mediaLink {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mediaLink img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 250, 240, 0.94);
+  border: 1px solid var(--inc-border-gold);
+  font: 700 11px / 1.3 var(--font-ui);
+  color: var(--inc-tag-ink);
+}
+
+.notesToggleBtn {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  border: 1px solid var(--inc-border-gold-strong);
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: rgba(36, 22, 13, 0.88);
+  color: #fff6ea;
+  font: 600 11.5px / 1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.notesOverlay {
+  position: absolute;
+  inset: 0;
+  padding: 16px;
+  background: rgba(250, 249, 244, 0.97);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.notesOverlayTitle {
+  margin: 0;
+  font: 700 12px / 1 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--inc-brand);
+}
+
+.noteItem {
+  font: 500 13px / 1.35 var(--font-ui);
+  color: var(--inc-ink);
+}
+
+.noteItem strong {
+  color: var(--inc-brand);
+  font-weight: 700;
+}
+
+.cardBody {
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.titleRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font: 400 18px / 1.25 var(--font-serif);
+  color: var(--inc-ink);
+}
+
+.title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.hindi {
+  font: 500 12.5px / 1.2 var(--font-devanagari);
+  color: var(--inc-ink-taupe);
+  white-space: nowrap;
+}
+
+.subtitle {
+  margin: 0;
+  font: 500 13px / 1.4 var(--font-ui);
+  color: var(--inc-ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ratingRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 12.5px var(--font-ui);
+  color: var(--inc-star-dark);
+}
+
+.variantRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.variantBtn {
+  border: 1px solid var(--inc-line-2);
+  border-radius: 999px;
+  padding: 3px 9px;
+  background: var(--inc-card-paper);
+  color: var(--inc-ink-2);
+  font: 600 12px var(--font-ui);
+  cursor: pointer;
+}
+
+.variantBtnActive {
+  border-color: var(--sgf-br2);
+  background: var(--inc-tag-bg);
+  color: var(--inc-ink);
+}
+
+.footer {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.priceBlock {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.price {
+  font: 700 17px var(--font-ui);
+  color: var(--inc-ink);
+}
+
+.compareAt {
+  font: 500 12.5px var(--font-ui);
+  color: var(--inc-ink-3);
+}
+
+.addBtn {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: var(--sgf-br2);
+  color: #fffaf0;
+  font: 700 13px var(--font-ui);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.addBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .addBtn:hover:not(:disabled) {
+    background: var(--color-primary-hover);
+  }
+}

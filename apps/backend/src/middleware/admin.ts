@@ -43,10 +43,10 @@ export const adminOriginGuard = createMiddleware<AppEnv>(async (c, next) => {
     const presentedOrigin = requestOrigin ?? refererOrigin;
 
     if (c.req.header("Origin") && !requestOrigin) {
-      throw new ForbiddenError("Invalid request Origin header.");
+      throw new ForbiddenError("Action blocked for security reasons. Please refresh the page and try again.");
     }
     if (presentedOrigin && !allowedOrigins.has(presentedOrigin)) {
-      throw new ForbiddenError("Untrusted request origin.");
+      throw new ForbiddenError("Action blocked for security reasons. Please refresh the page and try again.");
     }
   }
 
@@ -63,7 +63,9 @@ export const adminBodyLimit = createMiddleware<AppEnv>(async (c, next) => {
       const maxBytes = isUpload ? MEDIA_BODY_MAX_BYTES : JSON_BODY_MAX_BYTES;
       if (Number.isFinite(declaredBytes) && declaredBytes > maxBytes) {
         throw new PayloadTooLargeError(
-          `Request payload exceeds limit (${isUpload ? "18 MB" : "1 MB"}).`,
+          isUpload
+            ? "That image is too large. Please upload a photo under 18 MB."
+            : "Too much information in one update. Please shorten long descriptions and try again.",
         );
       }
     }

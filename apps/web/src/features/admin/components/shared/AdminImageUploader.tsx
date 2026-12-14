@@ -3,7 +3,6 @@ import { useState, type ChangeEvent, type DragEvent } from "react";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import {
   deleteAdminMediaByUrl,
-  toAdminErrorMessage,
   uploadAdminMedia,
   validateAdminImageFile,
 } from "../../api";
@@ -35,6 +34,7 @@ export function AdminImageUploader({
 }: AdminImageUploaderProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [showLinkInput, setShowLinkInput] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const previewUrl = resolveDisplayMediaUrl(value, entity, entityId);
@@ -43,7 +43,7 @@ export function AdminImageUploader({
     if (!file) return;
     const validation = validateAdminImageFile(file);
     if (!validation.valid) {
-      setErrorMsg(validation.error ?? "Invalid file format");
+      setErrorMsg("Please choose a valid photo (JPG, PNG, WEBP, GIF, or SVG under 15 MB).");
       return;
     }
 
@@ -52,8 +52,8 @@ export function AdminImageUploader({
     try {
       const uploaded = await uploadAdminMedia(entity, entityId, file);
       onChange(uploaded.url);
-    } catch (err) {
-      setErrorMsg(toAdminErrorMessage(err));
+    } catch {
+      setErrorMsg("We couldn't upload this photo right now. Please try a smaller image.");
     } finally {
       setIsUploading(false);
     }
@@ -98,7 +98,7 @@ export function AdminImageUploader({
         </label>
         {recommendedSize ? (
           <span className={clsx(styles.badge, styles.badgeGold)}>
-            Recommended: {recommendedSize}
+            Best size: {recommendedSize}
           </span>
         ) : null}
       </div>
@@ -112,7 +112,7 @@ export function AdminImageUploader({
               className={styles.uploaderRemoveBtn}
               onClick={() => void handleClear()}
               aria-label={`Remove ${label}`}
-              title="Remove image"
+              title="Remove photo"
             >
               &times;
             </button>
@@ -133,7 +133,7 @@ export function AdminImageUploader({
         >
           <UploadCloudIcon size={16} />
           <span>
-            {isUploading ? "Uploading…" : value ? "Replace Image" : "Upload to R2"}
+            {isUploading ? "Uploading photo…" : value ? "Change Photo" : "Upload Photo"}
           </span>
           <input
             type="file"
@@ -144,17 +144,26 @@ export function AdminImageUploader({
           />
         </label>
 
-        <div className={styles.uploaderUrlBar}>
-          <input
-            type="text"
-            className={styles.input}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder="/assets/... or /api/media/..."
-            aria-label={`${label} URL or path`}
-          />
-        </div>
+        <button
+          type="button"
+          className={styles.btnSecondary}
+          style={{ fontSize: "0.8rem", padding: "0.45rem 0.75rem" }}
+          onClick={() => setShowLinkInput((prev) => !prev)}
+        >
+          {showLinkInput ? "Hide link" : "Paste image link"}
+        </button>
       </div>
+
+      {showLinkInput ? (
+        <input
+          type="text"
+          className={styles.input}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Paste a photo link (optional if uploaded)"
+          aria-label={`${label} image link`}
+        />
+      ) : null}
 
       {hint ? <span className={styles.fieldHint}>{hint}</span> : null}
       {errorMsg ? <span className={styles.fieldError}>{errorMsg}</span> : null}

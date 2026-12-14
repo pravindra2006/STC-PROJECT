@@ -94,18 +94,6 @@
   --cc-error-bg: #fbe9e6;
   --cc-error-ink: #8a2a1b;
 
-  /* Collections page & custom footer tokens */
-  --collections-ink: #121212;
-  --collections-ink-muted: rgba(18, 18, 18, 0.75);
-  --collections-card-bg: #fff7ed;
-  --collections-card-border: rgba(0, 0, 0, 0.12);
-  --collections-card-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
-  --collections-tile-gray: #f3f3f3;
-  --collections-icon: #9c733f;
-  --collections-footer-box: rgba(224, 167, 92, 0.78);
-  --collections-wholesale-bg: #ff6a00;
-  --collections-page-max: 1600px;
-
   /* Incense collection & editorial catalog tokens */
   --inc-ink: #2b1a15;
   --inc-ink-2: #5e4b40;
@@ -145,33 +133,6 @@
   --inc-ofc-accent: #7a4808;
   --inc-dot-track: #e6d8cb;
   --inc-hover-bar-bg: rgba(36, 22, 13, 0.94);
-  --inc-box-stage-grad: linear-gradient(#f1dfc1, #ead2aa);
-  --inc-box-lid-grad: linear-gradient(#fffdf6, #f8ecd4 80%, #e3c898);
-  --inc-box-lid-border: #c9984a;
-  --inc-box-well-grad:
-    linear-gradient(
-      90deg,
-      rgba(74, 40, 14, 0.6),
-      transparent 7% 93%,
-      rgba(74, 40, 14, 0.6)
-    ),
-    linear-gradient(#8a5a28, #a8743a 30%, #b98548 70%, #8f5f2c);
-  --inc-box-ghost-grad: linear-gradient(
-    90deg,
-    rgba(61, 31, 11, 0.45),
-    rgba(92, 52, 20, 0.36) 45%,
-    rgba(61, 31, 11, 0.35)
-  );
-  --inc-box-front-grad: linear-gradient(#fffaf0, #f7ead2);
-  --inc-box-front-border: #dcb877;
-  --inc-box-front-top: #c08a35;
-  --inc-box-tile-bg: #f6ecd8;
-  --inc-box-tile-on: #fff6df;
-  --inc-box-cta-off: #ead4ab;
-  --inc-box-cta-off-ink: #5b3a10;
-  --inc-box-sub-ink: #84500a;
-  --inc-box-slot-ink: #7a5a3c;
-  --inc-box-err: #8a1f11;
   --inc-handle-gold: #d9b878;
   --inc-hover-shadow: 0 30px 50px -28px rgba(43, 26, 21, 0.45);
   --inc-card-hover-shadow: 0 8px 26px rgba(43, 26, 21, 0.09);
@@ -251,17 +212,21 @@
 
   --admin-bg: var(--surface-parchment);
   --admin-surface: var(--surface-card);
+  --admin-surface-card: var(--surface-card);
   --admin-surface-soft: var(--surface-cream);
   --admin-surface-alt: var(--surface-tile);
   --admin-table-head: var(--surface-beige);
   --admin-ink: var(--ink-cream);
   --admin-ink-muted: var(--ink-cream-muted);
   --admin-border: var(--line-cream);
+  --admin-border-subtle: var(--line-cream);
   --admin-border-strong: var(--sgf-line);
   --admin-accent: var(--color-primary);
   --admin-accent-hover: var(--color-primary-hover);
   --admin-accent-soft: rgba(154, 98, 18, 0.12);
   --admin-accent-ring: rgba(201, 163, 90, 0.28);
+  --admin-focus-ring: 0 0 0 3px var(--admin-accent-ring);
+  --admin-shadow-lg: 0 18px 42px -12px rgba(43, 26, 18, 0.22);
   --admin-cta-bg: linear-gradient(135deg, #9a6212 0%, #754807 100%);
   --admin-cta-hover-bg: linear-gradient(135deg, #754807 0%, #593504 100%);
   --admin-cta-shadow: 0 4px 12px rgba(43, 26, 18, 0.18);

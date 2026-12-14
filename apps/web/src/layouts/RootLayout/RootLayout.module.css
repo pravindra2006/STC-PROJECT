@@ -7,7 +7,7 @@
 
 .shellLight {
   background: var(--surface-card);
-  color: var(--collections-ink-muted);
+  color: var(--color-text-muted);
 }
 
 .shellParchment {

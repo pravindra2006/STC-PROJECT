@@ -1,93 +1,74 @@
-import type { StorefrontSeeWhyConfig } from "@repo/shared";
+import { formatInr, type StorefrontTrustFact } from "@repo/shared";
 import { ModalDialog, ModalDialogClose } from "@/components/ui/ModalDialog";
-import { StoreLink } from "@/features/storefront";
 import styles from "./PdpSeeWhyModal.module.css";
 
-type PdpSeeWhyModalProps = {
+interface PdpSeeWhyModalProps {
   open: boolean;
+  productName: string;
+  variantTitle: string;
+  price: number;
+  policies: StorefrontTrustFact[];
   onClose: () => void;
-  config: StorefrontSeeWhyConfig | null;
-  onUpsellAction?: () => void;
-};
+  onAddSelected: () => void;
+}
 
 export function PdpSeeWhyModal({
   open,
+  productName,
+  variantTitle,
+  price,
+  policies,
   onClose,
-  config,
-  onUpsellAction,
+  onAddSelected,
 }: PdpSeeWhyModalProps) {
-  if (!open || !config) return null;
+  if (!open) return null;
 
   return (
     <ModalDialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) onClose();
+      open
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose();
       }}
-      title={config.heading}
+      title="Why STC Bamboo-Less Incense"
       variant="custom"
       overlayClassName={styles.shade}
       contentClassName={styles.sheet}
     >
-      <h3 id="pdp-see-why-title">
-        <span>{config.heading}</span>
-        <ModalDialogClose asChild>
+      <ModalDialogClose asChild>
+        <button type="button" className={styles.closeX} aria-label="Close">
+          ×
+        </button>
+      </ModalDialogClose>
+
+      <div className={styles.wc}>
+        <p className={styles.wch}>
+          {productName} · {variantTitle} ({formatInr(price)})
+        </p>
+        <p className={styles.wcl}>
+          Hand-rolled in small batches using sacred woods, temple blossoms, and jiggat bark gum.
+        </p>
+
+        <ul className={styles.whyl}>
+          {policies.map((policy) => (
+            <li key={policy.id}>
+              <strong>{policy.title}:</strong> {policy.subtitle}
+            </li>
+          ))}
+        </ul>
+
+        <div className={styles.gold}>
           <button
             type="button"
-            className={styles.closeX}
-            aria-label="Close modal"
+            className={styles.cta}
+            onClick={() => {
+              onAddSelected();
+              onClose();
+            }}
           >
-            ×
+            Add {variantTitle} to Bag · {formatInr(price)}
           </button>
-        </ModalDialogClose>
-      </h3>
-
-        <div className={styles.wc}>
-          <p className={styles.wch}>{config.title}</p>
-          {config.subline && <p className={styles.wcl}>{config.subline}</p>}
-          {config.checks.length > 0 && (
-            <ul>
-              {config.checks.map((chk) => (
-                <li key={chk}>{chk}</li>
-              ))}
-            </ul>
-          )}
         </div>
-
-        {config.bullets.length > 0 && (
-          <ul className={styles.whyl}>
-            {config.bullets.map((b) => (
-              <li key={b}>{b}</li>
-            ))}
-          </ul>
-        )}
-
-        {(config.upsellNote || config.upsellCtaLabel) && (
-          <div className={styles.gold}>
-            {config.upsellNote && <p>{config.upsellNote}</p>}
-            {config.upsellCtaLabel &&
-              (onUpsellAction ? (
-                <button
-                  type="button"
-                  className={styles.cta}
-                  onClick={() => {
-                    onUpsellAction();
-                    onClose();
-                  }}
-                >
-                  {config.upsellCtaLabel}
-                </button>
-              ) : config.upsellHref ? (
-                <StoreLink
-                  href={config.upsellHref}
-                  className={styles.cta}
-                  onClick={onClose}
-                >
-                  {config.upsellCtaLabel}
-                </StoreLink>
-              ) : null)}
-          </div>
-        )}
+      </div>
     </ModalDialog>
   );
 }
