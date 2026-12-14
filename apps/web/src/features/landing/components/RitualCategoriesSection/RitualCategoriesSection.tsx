@@ -1,89 +1,70 @@
+import type {
+  StorefrontCategoryFilter,
+  StorefrontHomeSectionConfig,
+} from "@repo/shared";
 import clsx from "clsx";
-import type { StorefrontCategorySummary, StorefrontPageSection } from "@repo/shared";
 import { StoreLink } from "@/features/storefront";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import base from "../../styles/landingPrimitives.module.css";
 import styles from "./RitualCategoriesSection.module.css";
 
-type RitualCategoriesSectionProps = {
-  section?: StorefrontPageSection | null;
-  categories?: readonly StorefrontCategorySummary[];
-};
-
 export function RitualCategoriesSection({
-  section,
-  categories = [],
-}: RitualCategoriesSectionProps = {}) {
-  const items =
-    section && section.items.length > 0
-      ? section.items.map((item) => ({
-          id: item.id,
-          title: item.titleOverride ?? item.category?.name ?? "",
-          meta: item.subtitleOverride ?? item.category?.metaLabel ?? "",
-          href: item.hrefOverride ?? item.category?.href ?? "/collections",
-          image: resolveDisplayMediaUrl(
-            item.imageOverrideUrl ?? item.category?.imageUrl ?? "",
-            "categories",
-            item.category?.id ?? item.id,
-          ),
-          alt: item.imageAlt ?? item.titleOverride ?? item.category?.name ?? "",
-        }))
-      : categories.map((cat) => ({
-          id: cat.id,
-          title: cat.name,
-          meta: cat.metaLabel ?? "",
-          href: cat.href,
-          image: resolveDisplayMediaUrl(cat.imageUrl, "categories", cat.id),
-          alt: cat.imageAlt ?? cat.name,
-        }));
-
-  if (items.length === 0) return null;
+  sectionConfig,
+  categories,
+}: {
+  sectionConfig?: StorefrontHomeSectionConfig;
+  categories: StorefrontCategoryFilter[];
+}) {
+  if (sectionConfig?.isVisible === false || categories.length === 0) return null;
 
   return (
-    <section className={clsx(base.sdl, base.belowFold)}>
+    <section className={base.sdl}>
       <div className={base["sdl-w"]}>
-        <div className={base["sdl-head"]}>
+        <header className={base["sdl-head"]}>
           <div className={base["sdl-head__t"]}>
-            {section?.eyebrow ? (
-              <p className={base["sdl-eb"]}>{section.eyebrow}</p>
+            {sectionConfig?.eyebrow ? (
+              <p className={base["sdl-eb"]}>{sectionConfig.eyebrow}</p>
             ) : null}
-            {section?.title ? (
-              <h2 className={base["sdl-h"]}>{section.title}</h2>
+            <h2 className={base["sdl-h"]}>
+              {sectionConfig?.heading ?? "Every incense stick, sorted by how you burn"}
+            </h2>
+            {sectionConfig?.subtitle ? (
+              <p className={base["sdl-p"]}>{sectionConfig.subtitle}</p>
             ) : null}
           </div>
-          <StoreLink className={base["sdl-link"]} href="/collections">
-            Shop all
-          </StoreLink>
-        </div>
+          {sectionConfig?.ctaLabel && sectionConfig?.ctaHref ? (
+            <StoreLink href={sectionConfig.ctaHref} className={base["sdl-link"]}>
+              {sectionConfig.ctaLabel} →
+            </StoreLink>
+          ) : null}
+        </header>
 
         <div className={styles.cats}>
-          {items.map((category) => (
+          {categories.map((cat) => (
             <StoreLink
-              key={category.id}
+              key={cat.id}
+              href={`/products?category=${encodeURIComponent(cat.slug)}`}
               className={clsx(styles.cat, base["sdl-card"])}
-              href={category.href}
             >
               <span className={styles.frame}>
                 <span>
-                  {category.image ? (
+                  {cat.imageUrl ? (
                     <img
-                      src={category.image}
-                      alt={category.alt}
-                      width={480}
-                      height={600}
+                      src={resolveDisplayMediaUrl(cat.imageUrl)}
+                      alt={cat.name}
                       loading="lazy"
                       decoding="async"
                       className={base["sdl-zoom"]}
-                      sizes="(min-width: 990px) 190px, 33vw"
                     />
                   ) : null}
                 </span>
               </span>
-              <span>
-                <span className={styles.name}>{category.title}</span>
-                {category.meta ? (
-                  <span className={styles.meta}>{category.meta}</span>
-                ) : null}
+              <span className={styles.name}>
+                {cat.name}
+                {cat.hindiName ? ` · ${cat.hindiName}` : ""}
+              </span>
+              <span className={styles.meta}>
+                {cat.productCount} {cat.productCount === 1 ? "scent" : "scents"}
               </span>
             </StoreLink>
           ))}

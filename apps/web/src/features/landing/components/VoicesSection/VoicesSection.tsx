@@ -1,123 +1,95 @@
+import type { StorefrontHomeSectionConfig, StorefrontReview } from "@repo/shared";
 import clsx from "clsx";
 import { StarIcon } from "@/features/storefront";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import base from "../../styles/landingPrimitives.module.css";
 import styles from "./VoicesSection.module.css";
 
-export interface TestimonialCardProps {
-  id?: string;
-  quote: string;
-  author: string;
-  role: string;
-  initial?: string | null;
-  rating?: number;
-}
-
-export function TestimonialQuoteCard({
-  quote,
-  author,
-  role,
-  initial,
-  rating = 5,
-}: TestimonialCardProps) {
-  const starCount = Math.max(1, Math.min(5, Math.round(rating)));
-  return (
-    <figure className={styles.quote}>
-      <div className={styles.stars} role="img" aria-label={`${starCount} out of 5 stars`}>
-        {Array.from({ length: starCount }).map((_, starIdx) => (
-          <StarIcon key={starIdx} className={base["sdl-star"]} />
-        ))}
-      </div>
-      <blockquote>{quote}</blockquote>
-      <figcaption>
-        <span className={styles.initial} aria-hidden="true">
-          {initial ?? (author.trim().slice(0, 1).toUpperCase() || "S")}
-        </span>
-        <div>
-          <b>{author}</b>
-          <span>{role}</span>
-        </div>
-      </figcaption>
-    </figure>
-  );
-}
-
 export function VoicesSection({
-  testimonials = [],
-  eyebrow,
-  featuredQuote,
-  featuredQuoteAuthor,
-  backgroundImageUrl,
+  sectionConfig,
+  reviews,
   happyCustomersLabel,
   repeatCustomersLabel,
 }: {
-  testimonials?: readonly TestimonialCardProps[];
-  eyebrow?: string;
-  featuredQuote?: string;
-  featuredQuoteAuthor?: string;
-  backgroundImageUrl?: string;
+  sectionConfig?: StorefrontHomeSectionConfig;
+  reviews: StorefrontReview[];
   happyCustomersLabel?: string | null;
   repeatCustomersLabel?: string | null;
-} = {}) {
-  const bgUrl = backgroundImageUrl
-    ? resolveDisplayMediaUrl(backgroundImageUrl, "pages", "home")
-    : "";
+}) {
+  if (sectionConfig?.isVisible === false || reviews.length === 0) return null;
 
   return (
     <section className={clsx(base.sdl, styles.voices, base.belowFold)}>
       <div className={styles.bg} aria-hidden="true">
-        {bgUrl ? (
-          <img
-            src={bgUrl}
-            alt=""
-            width={2000}
-            height={1131}
-            loading="lazy"
-            decoding="async"
-            sizes="100vw"
-          />
-        ) : null}
+        <img
+          src={resolveDisplayMediaUrl("/assets/landing/sd-home-mandir.png")}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
       </div>
-      <div className={styles.scrim} aria-hidden="true" />
 
       <div className={clsx(base["sdl-w"], styles.wrap)}>
-        <div className={base["sdl-head"]}>
+        <header className={base["sdl-head"]}>
           <div className={base["sdl-head__t"]}>
-            {eyebrow ? <p className={base["sdl-eb"]}>{eyebrow}</p> : null}
-            {featuredQuote ? <h2 className={base["sdl-h"]}>{featuredQuote}</h2> : null}
-            {featuredQuoteAuthor ? (
-              <span className={base["sdl-note"]}>{featuredQuoteAuthor}</span>
+            {sectionConfig?.eyebrow ? (
+              <p className={base["sdl-eb"]}>{sectionConfig.eyebrow}</p>
+            ) : null}
+            <h2 className={base["sdl-h"]}>
+              {sectionConfig?.heading ?? "Homes that switched to bamboo-less"}
+            </h2>
+          </div>
+
+          <div className={styles.stats}>
+            {happyCustomersLabel ? (
+              <div>
+                <span className={clsx(base["sdl-d"], styles.statNum)}>
+                  {happyCustomersLabel}
+                </span>
+                <span>happy customers</span>
+              </div>
+            ) : null}
+            {repeatCustomersLabel ? (
+              <div>
+                <span className={clsx(base["sdl-d"], styles.statNum)}>
+                  {repeatCustomersLabel}
+                </span>
+                <span>repeat families</span>
+              </div>
             ) : null}
           </div>
-          {(happyCustomersLabel || repeatCustomersLabel) ? (
-            <div className={styles.stats}>
-              {happyCustomersLabel ? (
-                <div>
-                  <span className={clsx(base["sdl-d"], styles.statNum)}>
-                    {happyCustomersLabel}
-                  </span>
-                  <span className={styles.statLbl}>happy customers</span>
-                </div>
-              ) : null}
-              {repeatCustomersLabel ? (
-                <div>
-                  <span className={clsx(base["sdl-d"], styles.statNum)}>
-                    {repeatCustomersLabel}
-                  </span>
-                  <span className={styles.statLbl}>bought more than once</span>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
+        </header>
 
         <div className={styles.quotes}>
-          {testimonials.map((item, idx) => (
-            <TestimonialQuoteCard
-              key={item.id ?? `${item.author}-${idx}`}
-              {...item}
-            />
-          ))}
+          {reviews.slice(0, 4).map((review) => {
+            const initial = review.authorName.trim().charAt(0).toUpperCase() || "S";
+            return (
+              <figure key={review.id} className={styles.quote}>
+                <div
+                  className={styles.stars}
+                  role="img"
+                  aria-label={`${review.rating} out of 5 stars`}
+                >
+                  {Array.from({ length: review.rating }).map((_, idx) => (
+                    <StarIcon key={idx} className={base["sdl-star"]} />
+                  ))}
+                </div>
+                <blockquote>“{review.title ? `${review.title}. ` : ""}{review.body}”</blockquote>
+                <figcaption>
+                  <span className={styles.initial} aria-hidden="true">
+                    {initial}
+                  </span>
+                  <div>
+                    <b>{review.authorName}</b>
+                    <span>
+                      {review.authorCity ?? "India"}
+                      {review.productName ? ` · ${review.productName}` : ""}
+                    </span>
+                  </div>
+                </figcaption>
+              </figure>
+            );
+          })}
         </div>
       </div>
     </section>

@@ -1,327 +1,214 @@
-import clsx from "clsx";
-import skStyles from "@/components/ui/StateFeedback/StoreSkeletons.module.css";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
+import type { StorefrontFooterLink, StorefrontTrustFact } from "@repo/shared";
+import { StoreSectionBandSkeleton } from "@/components/ui/StateFeedback";
 import { useStorefrontShell } from "../../api";
 import {
   BoxIcon,
   CardIcon,
   FooterWhatsAppIcon,
-  GiftIcon,
   MailIcon,
-  MobileTruckIcon,
   ShieldWarnIcon,
   SocialIcon,
   SwapIcon,
+  TruckIcon,
 } from "../Icons";
 import { StoreLink } from "../StoreLink";
 import styles from "./StorefrontFooter.module.css";
 
-function FactIcon({ icon }: { icon: string | null | undefined }) {
-  switch (icon) {
-    case "box":
-      return <BoxIcon />;
+function FactIcon({ iconName }: { iconName: string | null }) {
+  switch (iconName) {
     case "card":
       return <CardIcon />;
     case "swap":
-    default:
       return <SwapIcon />;
+    case "shipping":
+      return <TruckIcon />;
+    default:
+      return <BoxIcon />;
   }
 }
 
+function mapSocialIcon(platform: string): "instagram" | "facebook" | "youtube" | "linkedin" | "pinterest" {
+  switch (platform) {
+    case "INSTAGRAM":
+      return "instagram";
+    case "FACEBOOK":
+      return "facebook";
+    case "YOUTUBE":
+      return "youtube";
+    case "PINTEREST":
+      return "pinterest";
+    default:
+      return "instagram";
+  }
+}
+
+function groupFooterLinks(
+  links: readonly StorefrontFooterLink[],
+): Array<{ title: string; items: StorefrontFooterLink[] }> {
+  const map = new Map<string, StorefrontFooterLink[]>();
+  for (const link of links) {
+    const arr = map.get(link.columnTitle);
+    if (arr) arr.push(link);
+    else map.set(link.columnTitle, [link]);
+  }
+  return Array.from(map.entries()).map(([title, items]) => ({ title, items }));
+}
+
 export function StorefrontFooter() {
-  const isWide = useMediaQuery("(min-width: 750px)", true);
-  const { data: shell, isPending } = useStorefrontShell();
-  const settings = shell?.settings;
-  const footerFacts = (shell?.trustFacts ?? []).filter(
-    (tf) => tf.placement === "FOOTER",
-  );
-  const footerLinkGroups = (shell?.navGroups ?? [])
-    .filter((g) => g.location === "FOOTER_STOREFRONT")
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-  const socialLinks = shell?.socialLinks ?? [];
-  const signupUrl = settings?.newsletterSignupUrl ?? "";
-  const whatsappUrl = settings?.whatsappUrl ?? "";
-  const whatsappTrackUrl = settings?.whatsappTrackUrl ?? "";
-  const supportEmailRaw = settings?.supportEmail ?? "";
-  const supportEmailHref = supportEmailRaw
-    ? supportEmailRaw.startsWith("mailto:")
-      ? supportEmailRaw
-      : `mailto:${supportEmailRaw}`
-    : "";
-  const supportEmailLabel = supportEmailRaw.replace(/^mailto:/, "");
+  const shellQuery = useStorefrontShell();
 
-  if (isPending && !shell) {
+  if (shellQuery.isLoading || !shellQuery.data) {
     return (
-      <footer
-        className={styles.footer}
-        role="contentinfo"
-        aria-busy="true"
-        aria-label="Loading footer"
-      >
-        <div className={styles.inner}>
-          <section className={styles.help}>
-            <div
-              className={styles.hi}
-              style={{
-                display: "grid",
-                gap: 8,
-                justifyItems: isWide ? "start" : "center",
-              }}
-            >
-              <span
-                className={skStyles.shimmer}
-                style={{ display: "block", width: 120, height: 18 }}
-              />
-              <span
-                className={skStyles.shimmer}
-                style={{ display: "block", width: 220, height: 26 }}
-              />
-            </div>
-            <span
-              className={skStyles.shimmer}
-              style={{
-                display: "block",
-                width: isWide ? 240 : "100%",
-                height: 54,
-                borderRadius: 12,
-              }}
-            />
-            <span
-              className={skStyles.shimmer}
-              style={{
-                display: "block",
-                width: 180,
-                height: 15,
-                marginTop: 10,
-                marginInline: isWide ? 0 : "auto",
-              }}
-            />
-          </section>
-
-          <div className={clsx(styles.grp, styles.facts)}>
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} style={{ paddingBlock: 14, display: "grid", gap: 6 }}>
-                <span
-                  className={skStyles.shimmer}
-                  style={{ display: "block", width: "68%", height: 16 }}
-                />
-                <span
-                  className={skStyles.shimmer}
-                  style={{ display: "block", width: "86%", height: 13 }}
-                />
-              </div>
-            ))}
-          </div>
-
-          <nav className={clsx(styles.grp, styles.links)} aria-label="Footer loading">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} style={{ paddingBlock: 14, display: "grid", gap: 10 }}>
-                <span
-                  className={skStyles.shimmer}
-                  style={{ display: "block", width: "58%", height: 14 }}
-                />
-                {isWide
-                  ? Array.from({ length: 4 }).map((__, j) => (
-                      <span
-                        key={j}
-                        className={skStyles.shimmer}
-                        style={{
-                          display: "block",
-                          width: `${62 + ((j * 9) % 24)}%`,
-                          height: 13,
-                        }}
-                      />
-                    ))
-                  : null}
-              </div>
-            ))}
-          </nav>
-        </div>
-
-        <div className={styles.bandSpacer} aria-hidden="true" />
-        <div className={styles.band}>
-          <span
-            className={skStyles.shimmer}
-            style={{
-              display: "block",
-              width: 140,
-              height: 18,
-              margin: isWide ? 0 : "0 auto 8px",
-            }}
-          />
-          <span
-            className={skStyles.shimmer}
-            style={{
-              display: "block",
-              width: 160,
-              height: 22,
-              margin: isWide ? 0 : "0 auto 8px",
-            }}
-          />
-          <span
-            className={skStyles.shimmer}
-            style={{
-              display: "block",
-              width: "min(280px, 80%)",
-              height: 14,
-              margin: isWide ? 0 : "0 auto",
-            }}
-          />
-        </div>
+      <footer className={styles.footer}>
+        <StoreSectionBandSkeleton />
       </footer>
     );
   }
 
+  const { settings, footerLinks, socialLinks, footerTrustFacts } = shellQuery.data;
+  const groups = groupFooterLinks(footerLinks);
+
   return (
-    <footer className={styles.footer} role="contentinfo">
+    <footer className={styles.footer}>
       <div className={styles.inner}>
         <section className={styles.help}>
           <div className={styles.hi}>
-            {settings?.footerContactEyebrow ? (
-              <em>{settings.footerContactEyebrow}</em>
-            ) : null}
-            {settings?.footerContactHeading ? (
-              <h2>{settings.footerContactHeading}</h2>
-            ) : null}
+            <em>{settings.footerContactEyebrow ?? "Namaste ji"}</em>
+            <h2>We are here to help</h2>
           </div>
-          {whatsappUrl ? (
-            <div className={styles.btns}>
+
+          <div className={styles.btns}>
+            {settings.whatsappUrl ? (
               <a
-                className={styles.waBtn}
-                href={whatsappUrl}
+                href={settings.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                className={styles.waBtn}
               >
                 <FooterWhatsAppIcon />
                 <span>
-                  Chat on WhatsApp
-                  {settings?.supportPhone ? <small>{settings.supportPhone}</small> : null}
+                  Message us on WhatsApp
+                  <small>{settings.supportPhone ?? "Fast reply"}</small>
                 </span>
               </a>
-            </div>
-          ) : null}
-          {settings?.supportHours ? (
-            <p className={styles.hrs}>{settings.supportHours}</p>
-          ) : null}
+            ) : null}
+
+            {settings.whatsappTrackUrl ? (
+              <a
+                href={settings.whatsappTrackUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.trackBtn}
+              >
+                <TruckIcon />
+                <span>
+                  Track my order
+                  <small>{settings.deliveryWindowLabel}</small>
+                </span>
+              </a>
+            ) : null}
+          </div>
+
+          {settings.supportHours ? <p className={styles.hrs}>{settings.supportHours}</p> : null}
+
           <div className={styles.mini}>
-            {whatsappTrackUrl ? (
-              <a href={whatsappTrackUrl} target="_blank" rel="noopener noreferrer">
-                <MobileTruckIcon />
-                Track my order
-              </a>
-            ) : null}
-            {supportEmailHref ? (
-              <a href={supportEmailHref}>
+            {settings.supportEmail ? (
+              <a href={`mailto:${settings.supportEmail}`}>
                 <MailIcon />
-                {supportEmailLabel}
-              </a>
-            ) : null}
-            {signupUrl ? (
-              <a href={signupUrl} target="_blank" rel="noopener noreferrer">
-                <GiftIcon />
-                Sign up for updates
+                <span>{settings.supportEmail}</span>
               </a>
             ) : null}
           </div>
         </section>
 
-        <div className={clsx(styles.grp, styles.facts)}>
-          {footerFacts.map((fact) => (
-            <details key={fact.id} open={isWide ? true : undefined}>
-              <summary>
-                <FactIcon icon={fact.iconKey} />
-                <span>
-                  {fact.title}
-                  {fact.subtitle && <small>{fact.subtitle}</small>}
-                </span>
-              </summary>
-              {fact.description && <p>{fact.description}</p>}
-            </details>
-          ))}
-        </div>
-
-        <nav className={clsx(styles.grp, styles.links)} aria-label="Footer">
-          {footerLinkGroups.map((group) => {
-            const links = group.columns.flatMap((c) => c.links);
-            return (
-              <details key={group.id} open={isWide ? true : undefined}>
+        {footerTrustFacts.length > 0 ? (
+          <div className={`${styles.grp} ${styles.facts}`}>
+            {footerTrustFacts.map((fact: StorefrontTrustFact, idx) => (
+              <details key={fact.id} open={idx === 0}>
                 <summary>
-                  <span>{group.label}</span>
+                  <FactIcon iconName={fact.iconName} />
+                  <span>
+                    {fact.title}
+                    {fact.subtitle ? <small>{fact.subtitle}</small> : null}
+                  </span>
+                </summary>
+                {fact.subtitle ? <p>{fact.subtitle}</p> : null}
+              </details>
+            ))}
+          </div>
+        ) : null}
+
+        {groups.length > 0 ? (
+          <div className={`${styles.grp} ${styles.links}`}>
+            {groups.map((grp, idx) => (
+              <details key={grp.title} open={idx === 0}>
+                <summary>
+                  <span>{grp.title}</span>
                 </summary>
                 <ul>
-                  {links.map((link) => (
-                    <li
-                      key={link.id}
-                      className={
-                        link.desktopHidden ? styles.desktopHidden : undefined
-                      }
-                    >
-                      <StoreLink href={link.href}>{link.label}</StoreLink>
+                  {grp.items.map((link) => (
+                    <li key={link.id}>
+                      {link.isExternal ? (
+                        <a href={link.href} target="_blank" rel="noopener noreferrer">
+                          {link.label}
+                        </a>
+                      ) : (
+                        <StoreLink href={link.href}>{link.label}</StoreLink>
+                      )}
                     </li>
                   ))}
                 </ul>
               </details>
-            );
-          })}
-        </nav>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <div className={styles.bandSpacer} aria-hidden="true" />
 
       <div className={styles.band}>
-        {settings?.footerBandHeading ? <h2>{settings.footerBandHeading}</h2> : null}
-        <ul className={styles.soc}>
-          {socialLinks.map((soc) => {
-            const platformKey = soc.platform.toLowerCase() as
-              | "instagram"
-              | "facebook"
-              | "youtube"
-              | "linkedin"
-              | "pinterest";
-            return (
+        <h2>{settings.footerAboutHeading ?? settings.brandName}</h2>
+
+        {socialLinks.length > 0 ? (
+          <ul className={styles.soc}>
+            {socialLinks.map((soc) => (
               <li key={soc.id}>
                 <a
                   href={soc.href}
-                  aria-label={soc.label}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={soc.label}
                 >
-                  <SocialIcon name={platformKey} />
+                  {soc.platform === "WHATSAPP" ? (
+                    <FooterWhatsAppIcon style={{ stroke: "var(--sgf-gd)" }} />
+                  ) : (
+                    <SocialIcon name={mapSocialIcon(soc.platform)} />
+                  )}
                 </a>
               </li>
-            );
-          })}
-        </ul>
-
-        {(settings?.antiCounterfeitHeading || settings?.antiCounterfeitBody) ? (
-          <p className={styles.warn}>
-            <ShieldWarnIcon />
-            <span>
-              {settings.antiCounterfeitHeading ?? ""}
-              {settings.antiCounterfeitHeading && settings.antiCounterfeitBody ? <br /> : null}
-              {settings.antiCounterfeitBody ?? ""}
-            </span>
-          </p>
+            ))}
+          </ul>
         ) : null}
 
-        {settings?.mantraText ? (
-          <p className={styles.mantra} lang="hi">
+        {settings.antiCounterfeitHeading ? (
+          <div className={styles.warn}>
+            <ShieldWarnIcon />
+            <span>
+              <strong>{settings.antiCounterfeitHeading}</strong>{" "}
+              {settings.antiCounterfeitBody}
+            </span>
+          </div>
+        ) : null}
+
+        {settings.mantraText ? (
+          <p className={styles.mantra}>
             <span>{settings.mantraText}</span>
           </p>
         ) : null}
 
-        {(settings?.copyrightText || settings?.registeredAddress) ? (
-          <p className={styles.legal}>
-            {settings.copyrightText ?? ""}
-            {settings.copyrightText && settings.registeredAddress ? <br /> : null}
-            {settings.registeredAddress ?? ""}
-          </p>
-        ) : null}
-
-        <p className={clsx(styles.legal, styles.legalLinks)}>
-          <a href="https://stc.store/policies/terms-of-service">Terms</a> ·{" "}
-          <a href="https://stc.store/policies/privacy-policy">Privacy</a> ·{" "}
-          <a href="https://stc.store/pages/grievance-redressal">Grievance redressal</a>
+        <p className={styles.legal}>
+          {settings.copyrightText} · {settings.registeredAddress}
+          {settings.gstin ? ` · GSTIN ${settings.gstin}` : ""}
         </p>
       </div>
     </footer>

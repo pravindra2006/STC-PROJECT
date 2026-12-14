@@ -140,9 +140,13 @@
   display: block;
 }
 
-.logoImg {
-  height: 30px;
-  width: auto;
+.logoMark {
+  display: block;
+  width: 118px;
+  height: 36px;
+  background: linear-gradient(110deg, #c9a35a 0%, #ecd49b 50%, #c9a35a 100%);
+  -webkit-mask: url("/assets/brand/stc-lockup.svg") left center / contain no-repeat;
+  mask: url("/assets/brand/stc-lockup.svg") left center / contain no-repeat;
 }
 
 .closeBtn {

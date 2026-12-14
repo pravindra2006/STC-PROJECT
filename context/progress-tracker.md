@@ -2,9 +2,26 @@
 
 ## Current phase
 
-**Phase 7 — Architecture Modularization, STC Rebrand, SEO, Resilient Redis Caching & Progressive Loading (`dev` branch)** ✅ (2026-12-11)
+**Phase 8 — Incense-Sticks-Only Focus, Unified `/products`, Dynamic Categories, Cart-Only Offers & Simplified 7-Tab Admin (`dev` branch)** ✅ (2026-12-14)
 
 ## Done
+
+- **Phase 8 — Domain Focus & Architecture Alignment (`context/project-overview.md`, `architecture.md`, `code-standards.md`, `ui-context.md`)**:
+  - Narrowed catalog strictly to **Incense Sticks + pure incense multi-packs** (12 core incense scents + 4 pure incense multi-packs = 16 products); removed Havan cups, Dhoop cones, Attar sprays, Body perfumes, mixed Pooja kits, `/collections*`, dedicated category pages, and dedicated offers landing pages.
+  - Replaced legacy `Offer` / `Collection` / `OptionGroup` / `PageConfig` architecture with dynamic filter categories (`ProductCategory` M2M), unified `/products` filtering (`?category=<slug>`), and cart-only automatic offer rules triggered inside `CartDrawer`.
+- **Phase 8 — Prisma Schema, Migration, Media Prune & Seed (`packages/db`, `apps/web/public/assets`)**:
+  - Simplified `packages/db/prisma/schema.prisma` (migration `20261214120000_simplify_incense_storefront`), dropping 20+ legacy CMS/collection/option/box tables and adding `ProductCategory`, `HeroSlide`, `HomeSectionConfig`, `ScentPlace`, `TrustFact`, and `FooterLink` while keeping `User`, `Session`, `Account`, and `Verification`.
+  - Replaced legacy seed scripts with `packages/db/prisma/seed-catalog.ts` and `packages/db/prisma/seed.ts` (6 categories, 16 incense products, 3 cart offers, hero slide, header/footer chrome, reviews, and FAQs).
+  - Removed obsolete media directories (`attar/`, `collections/`, `dhoop/`, `havan/`, `menu/`, `offers/`, `perfume/`) and non-incense imagery across `brand/`, `combos/`, `landing/`, and `pdp/`.
+- **Phase 8 — Shared Cart Offer Engine & Contracts (`packages/shared`)**:
+  - Added deterministic `evaluateCartOffers`, `calculateOfferDiscountAmount`, and `formatOfferRewardLabel` in `packages/shared/src/utils/offers.ts` supporting `PRODUCT_COUNT` (`>= N` packs) and `CART_TOTAL` (`>= ₹N`) triggers with `PERCENTAGE` (%) or `FIXED_AMOUNT` (₹) discounts, auto-applying the single highest rupee savings and generating progress suggestions for unmet tiers.
+  - Rewrote public storefront and 7-tab Admin Zod contracts (`packages/shared/src/schemas/storefront.ts`, `packages/shared/src/schemas/admin/{common,stats,catalog,offers,cms,community}.ts`).
+- **Phase 8 — Simplified Backend & Storefront + 7-Tab Admin (`apps/backend`, `apps/web`)**:
+  - Refactored `apps/backend/src/modules/storefront/*` and `apps/backend/src/modules/admin/*` (`/storefront/shell`, `/storefront/home`, `/storefront/home/sections`, `/storefront/products`, `/storefront/products/:slug`, `/storefront/search`, `/storefront/reviews`, and simplified Admin CRUD routes).
+  - Removed obsolete storefront routes, features, comparison/finder/offer/collection components, and unused CSS tokens/skeletons; restored `/profile` (and `/account`) storefront profile view + `<UserIcon />` header/drawer navigation triggers, fixed header dropdown hover layout transitions, updated desktop/mobile headers to `Home` + `Products` (with category quick-filter links), unified `/products` (`ProductsPage`) with dynamic category filter pills, and wired `evaluateCartOffers` + unmet tier progress bars inside `CartDrawer`.
+  - Rebuilt the Admin Panel around 7 intuitive, plain-English tabs without developer jargon (`slug`, `SKU`, `R2`, `eyebrow`, `priority` tucked/removed cleanly): **Incense Products** (`ProductsTab` with inline gallery uploader), **Categories** (`CategoriesTab`), **Cart Offers** (`OffersTab` with bag simulator), **Homepage & Banners** (`HomepageTab`), **Reviews & FAQs** (`ReviewsFaqsTab`), **Store Settings** (`SiteSettingsTab`), and **Team & Customers** (`UsersTab`).
+  - Hardened backend/frontend error handling (`errors/handler.ts`, `lib/http.ts`, `admin-utils.ts`, `middleware/admin.ts`, `lib/api/errors.ts`, `LoginPage`, `WriteReviewForm`, `RouteError`, `RequireAuth`) so internal Zod schema paths, HTTP/DB codes, auth enumeration hints, and infra errors are never exposed in user-facing UI or responses.
+  - Verified full workspace `bun run verify` (`@repo/shared`, `@repo/db`, `backend`, `web`: `check-types`, `lint --max-warnings 0`, `build` -> exit 0) and live local Worker + Postgres/Redis API checks across all storefront endpoints, 404/401 guards, and cart offer evaluation scenarios.
 
 - **Phase 7 — Codified Standards & Architecture (`AGENTS.md`, `CLAUDE.md`, `context/architecture.md`, `context/code-standards.md`, `context/ui-context.md`, `context/ai-workflow-rules.md`)**:
   - Codified **Library-First ("Build vs. Adopt for Future Scale")**, **Zero Duplication & Dead-Code Hygiene**, **DB Sole Source of Truth (zero hardcoded `DEFAULT_*` fallback data)**, **Strict Determinism (zero `Math.random()`, deterministic `orderBy` tie-breakers, FNV-1a hash TTL jitter)**, **STC Brand Identity**, and **Resilient Caching & Progressive Loading** rules across all agent context files.
@@ -113,15 +130,14 @@
 
 ## Next
 
-- [ ] Fill in `context/project-overview.md` (product definition) once domain scope is finalized.
-- [x] Expand `packages/db/prisma/seed.ts` to cover the full dataset of all remaining scents, dhoop cones, attar sprays, combos, and buyer reviews (`seed-storefront.ts`).
-- [x] Add public storefront read APIs (`apps/backend`) and TanStack Query hooks (`apps/web`) to replace remaining public storefront static data imports with live DB queries managed in `/admin`.
+- [x] Fill in `context/project-overview.md` (incense-only product definition completed in Phase 8).
+- [x] Expand `packages/db/prisma/seed.ts` for all incense scents, multi-packs, categories, offers, and reviews (`seed-catalog.ts`).
+- [x] Connect public storefront read APIs (`apps/backend`) and TanStack Query hooks (`apps/web`) with live DB queries managed in `/admin`.
 - [ ] Create Cloudflare resources: R2 buckets `stc-media-dev`/`stc-media`, queues `stc-tasks-dev`/`stc-tasks`.
 - [ ] Dynamic customer cart/order checkout integration.
-- [x] Expand remaining individual `/products/:slug` PDPs dynamically when catalog API routes are connected.
+- [x] Expand individual `/products/:slug` PDPs dynamically when catalog API routes are connected.
 
 ## Open questions
 
-- Product scope and domain entities for STC.
 - Production domain (replace `example.com` in `apps/backend/wrangler.jsonc`).
 - Google OAuth needed at launch?

@@ -1,6 +1,10 @@
-import clsx from "clsx";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { formatInr, getDeliveryEstimate } from "@repo/shared";
+import { useMemo } from "react";
+import {
+  evaluateCartOffers,
+  formatInr,
+  formatOfferRewardLabel,
+  getDeliveryEstimate,
+} from "@repo/shared";
 import { ModalDialog, ModalDialogClose } from "@/components/ui/ModalDialog";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import { useUiStore } from "@/stores/ui.store";
@@ -8,8 +12,8 @@ import { useStorefrontShell } from "../../api";
 import {
   ArrowRightIcon,
   BoxIcon,
+  CardIcon,
   HouseIcon,
-  IndiaFlagIcon,
   LockIcon,
   SwapIcon,
   TrashIcon,
@@ -24,408 +28,371 @@ export function CartDrawer() {
   const closeCart = useUiStore((s) => s.closeCart);
   const cartItems = useUiStore((s) => s.cartItems);
   const lastAddedId = useUiStore((s) => s.lastAddedId);
-  const clearLastAdded = useUiStore((s) => s.clearLastAdded);
+  const setCartQty = useUiStore((s) => s.setCartQty);
+  const removeFromCart = useUiStore((s) => s.removeFromCart);
   const addToCart = useUiStore((s) => s.addToCart);
-  const updateCartQuantity = useUiStore((s) => s.updateCartQuantity);
-  const removeCartItem = useUiStore((s) => s.removeCartItem);
-  const selectedBoxScents = useUiStore((s) => s.selectedBoxScents);
-  const toggleBoxScent = useUiStore((s) => s.toggleBoxScent);
 
-  const [checkoutNotice, setCheckoutNotice] = useState(false);
-  const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const { data: shell } = useStorefrontShell();
+  const shellQuery = useStorefrontShell();
+  const settings = shellQuery.data?.settings;
+  const offers = useMemo(() => shellQuery.data?.offers ?? [], [shellQuery.data?.offers]);
+  const emptyConfig = shellQuery.data?.sectionConfigs["cart_empty"];
+  const suggestions = useMemo(
+    () => shellQuery.data?.cartSuggestions ?? [],
+    [shellQuery.data?.cartSuggestions],
+  );
 
-  const settings = shell?.settings;
-  const deliveryDates = useMemo(
+  const offerEvaluation = useMemo(
+    () =>
+      evaluateCartOffers(
+        cartItems.map((item) => ({ price: item.price, quantity: item.qty })),
+        offers,
+      ),
+    [cartItems, offers],
+  );
+
+  const delivery = useMemo(
     () =>
       getDeliveryEstimate(
-        settings?.minDispatchDays ?? 3,
+        settings?.minDispatchDays ?? 2,
         settings?.maxDispatchDays ?? 4,
       ),
     [settings?.minDispatchDays, settings?.maxDispatchDays],
   );
 
-  const handleClose = () => {
-    setCheckoutNotice(false);
-    closeCart();
-  };
+  const crossSellItems = useMemo(() => {
+    const inCartIds = new Set(cartItems.map((c) => c.productId ?? c.id));
+    return suggestions.filter((p) => !inCartIds.has(p.id)).slice(0, 3);
+  }, [cartItems, suggestions]);
 
-  useEffect(() => {
-    if (!isCartOpen) return;
-    const t = window.setTimeout(() => closeBtnRef.current?.focus(), 30);
-    return () => window.clearTimeout(t);
-  }, [isCartOpen]);
-
-  useEffect(() => {
-    if (!lastAddedId) return;
-    const t = window.setTimeout(clearLastAdded, 2500);
-    return () => window.clearTimeout(t);
-  }, [lastAddedId, clearLastAdded]);
+  const whatsappUrl = settings?.whatsappUrl ?? "";
+  const whatsappCheckoutHref = useMemo(() => {
+    if (!whatsappUrl) return "#";
+    try {
+      const base = new URL(whatsappUrl);
+      const lines = cartItems.map(
+        (item) =>
+          `• ${item.title}${item.variantTitle ? ` (${item.variantTitle})` : ""} × ${item.qty} = ${formatInr(item.price * item.qty)}`,
+      );
+      if (offerEvaluation.appliedOffer) {
+        lines.push(
+          `Offer Applied: ${offerEvaluation.appliedOffer.offer.title} (-${formatInr(offerEvaluation.discountAmount)})`,
+        );
+      }
+      lines.push(`Total Payable: ${formatInr(offerEvaluation.finalTotal)}`);
+      base.searchParams.set(
+        "text",
+        `Namaste ji! I would like to order these STC incense sticks:\n${lines.join("\n")}`,
+      );
+      return base.toString();
+    } catch {
+      return whatsappUrl;
+    }
+  }, [whatsappUrl, cartItems, offerEvaluation]);
 
   if (!isCartOpen) return null;
 
-  const emptySection = shell?.cartEmptySection ?? null;
-  const emptyHeroUrl = emptySection?.desktopImageUrl
-    ? resolveDisplayMediaUrl(emptySection.desktopImageUrl, "sections", emptySection.id)
-    : "";
-  const emptyPrimaryCta = emptySection?.buttons[0] ?? null;
-  const emptySecondaryCta = emptySection?.buttons[1] ?? null;
-  const whatsappUrl = settings?.whatsappUrl ?? "";
-  const refillScentOptions = shell?.refillScents ?? [];
-
-  const totalCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const totalMrp = cartItems.reduce(
-    (sum, item) =>
-      sum + Math.max(item.compareAtPrice ?? item.price, item.price) * item.quantity,
-    0,
-  );
-  const totalPrice = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const totalSavings = Math.max(0, totalMrp - totalPrice);
-
-  // Any-3 refill nudge when 1–2 single refill packs are in cart
-  const refillLines = cartItems.filter((i) => Boolean(i.refillScent));
-  const refillQty = refillLines.reduce((s, i) => s + i.quantity, 0);
-  const haveScents = refillLines
-    .map((i) => i.refillScent)
-    .filter((s): s is string => Boolean(s));
-  const showAny3Nudge = haveScents.length > 0 && refillQty <= 2;
-  const neededForBox = Math.max(0, 3 - haveScents.length);
-  const availableScentOptions = refillScentOptions
-    .filter((opt) => !haveScents.includes(opt.name))
-    .slice(0, 6);
-  const activeBoxPicks = selectedBoxScents.slice(0, neededForBox);
-  const leftToPick = Math.max(0, neededForBox - activeBoxPicks.length);
-
-  const slotImages: string[] = [...refillLines.map((i) => i.image)];
-
-  const railItems = (shell?.cartCrossSells ?? [])
-    .map((p) => {
-      const defVar = p.variants.find((v) => v.isDefault) ?? p.variants[0];
-      return {
-        id: defVar?.id ?? p.id,
-        title: p.name,
-        subtitle: defVar?.label ?? p.shortDescription,
-        price: defVar?.price ?? p.price,
-        compareAtPrice: defVar?.compareAtPrice ?? p.compareAtPrice ?? undefined,
-        image: resolveDisplayMediaUrl(p.primaryImageUrl, "products", p.id),
-        rating: p.rating > 0 ? p.rating.toFixed(1) : undefined,
-        href: defVar?.href ?? p.href,
-      };
-    })
-    .filter((candidate) => !cartItems.some((item) => item.id === candidate.id));
+  const isFreeShipping =
+    offerEvaluation.finalTotal >= (settings?.freeShippingThreshold ?? 599);
 
   return (
     <ModalDialog
-      open={isCartOpen}
+      open
       onOpenChange={(open) => {
-        if (!open) handleClose();
+        if (!open) closeCart();
       }}
-      title="Your cart"
+      title="Your shopping bag"
       variant="custom"
       overlayClassName={styles.dim}
       contentClassName={styles.sheet}
     >
       <div className={styles.grab} aria-hidden="true" />
+
       <div className={styles.head}>
-        <h2>Your cart</h2>
+        <h2>
+          Your Bag{" "}
+          {offerEvaluation.totalCount > 0 ? `(${offerEvaluation.totalCount})` : ""}
+        </h2>
         <ModalDialogClose asChild>
-          <button
-            ref={closeBtnRef}
-            type="button"
-            className={styles.closeBtn}
-            aria-label="Close"
-          >
+          <button type="button" className={styles.closeBtn} aria-label="Close bag">
             ×
           </button>
         </ModalDialogClose>
       </div>
 
       <div className={styles.body}>
-        {totalCount === 0 ? (
+        {cartItems.length === 0 ? (
           <div className={styles.empty}>
-            {emptyHeroUrl ? (
-              <img
-                src={emptyHeroUrl}
-                alt={emptySection?.desktopImageAlt ?? emptySection?.title ?? ""}
-                loading="lazy"
-                width={320}
-                height={240}
-              />
-            ) : null}
-            {emptySection?.title ? <h4>{emptySection.title}</h4> : null}
-            {emptySection?.subtitle ? <p>{emptySection.subtitle}</p> : null}
-            {emptyPrimaryCta ? (
-              <StoreLink
-                className={styles.emptyCta}
-                href={emptyPrimaryCta.href}
-                onClick={handleClose}
-              >
-                {emptyPrimaryCta.label}
-              </StoreLink>
-            ) : null}
-            {emptySecondaryCta ? (
-              <StoreLink
-                className={styles.emptySecondary}
-                href={emptySecondaryCta.href}
-                onClick={handleClose}
-              >
-                {emptySecondaryCta.label}
-              </StoreLink>
+            <img
+              src={resolveDisplayMediaUrl("/assets/incense/sgc-z-sandalwood.webp")}
+              alt="STC Pure Bamboo-Less Incense"
+            />
+            <h4>{emptyConfig?.heading ?? "Your bag is empty"}</h4>
+            <p>
+              {emptyConfig?.subtitle ??
+                "Pick your favorite bamboo-less incense sticks—cart savings apply automatically."}
+            </p>
+            <StoreLink
+              href={emptyConfig?.ctaHref ?? "/products"}
+              className={styles.emptyCta}
+              onClick={closeCart}
+            >
+              {emptyConfig?.ctaLabel ?? "Browse Incense Sticks"}
+            </StoreLink>
+
+            {offers.length > 0 ? (
+              <div className={styles.emptyOffers}>
+                <span className={styles.emptyOffersTitle}>Active Cart Offers</span>
+                {offers.map((offer) => (
+                  <div key={offer.id} className={styles.emptyOfferItem}>
+                    <strong>
+                      {offer.title} ({formatOfferRewardLabel(offer)})
+                    </strong>
+                    {offer.subtitle ? <span>{offer.subtitle}</span> : null}
+                  </div>
+                ))}
+              </div>
             ) : null}
           </div>
         ) : (
-            <>
-              <section className={styles.delivery} aria-label="Delivery dates">
-                <ol>
-                  <li>
-                    <span className={styles.deliveryIcon}>
-                      <BoxIcon />
-                    </span>
-                    <b>Order today</b>
-                    <em>{deliveryDates.today}</em>
-                  </li>
-                  <li>
-                    <span className={styles.deliveryIcon}>
-                      <TruckIcon />
-                    </span>
-                    <b>Ships</b>
-                    <em>in 24 hours</em>
-                  </li>
-                  <li>
-                    <span className={styles.deliveryIcon}>
-                      <HouseIcon />
-                    </span>
-                    <b>Arrives</b>
-                    <em>{deliveryDates.window}</em>
-                  </li>
-                </ol>
-              </section>
+          <>
+            <div className={styles.delivery} aria-label="Estimated delivery">
+              <ol>
+                <li>
+                  <span className={styles.deliveryIcon}>
+                    <BoxIcon />
+                  </span>
+                  <b>Ordered</b>
+                  <em>{delivery.today}</em>
+                </li>
+                <li>
+                  <span className={styles.deliveryIcon}>
+                    <TruckIcon />
+                  </span>
+                  <b>Dispatched</b>
+                  <em>{settings?.shipsInLabel ?? "Within 24h"}</em>
+                </li>
+                <li>
+                  <span className={styles.deliveryIcon}>
+                    <HouseIcon />
+                  </span>
+                  <b>Delivered</b>
+                  <em>{delivery.window}</em>
+                </li>
+              </ol>
+            </div>
 
-              {cartItems.map((item) => (
-                <div key={item.id} className={styles.line}>
-                  <div className={styles.photo}>
-                    <img src={item.image} alt="" loading="lazy" width={80} height={80} />
-                    {item.rating ? (
-                      <span className={styles.rating}>{item.rating}</span>
-                    ) : null}
-                  </div>
-                  <div>
-                    {lastAddedId === item.id ? (
-                      <span className={styles.addedTag}>✓ Added</span>
-                    ) : null}
-                    <b className={styles.lineTitle}>{item.title}</b>
-                    <span className={styles.lineSub}>{item.subtitle}</span>
-                    <div className={styles.controls}>
-                      <span className={styles.stepper}>
-                        <button
-                          type="button"
-                          aria-label="One less"
-                          onClick={() => updateCartQuantity(item.id, item.quantity - 1)}
-                        >
-                          −
-                        </button>
-                        <span>{item.quantity}</span>
-                        <button
-                          type="button"
-                          aria-label="One more"
-                          onClick={() => updateCartQuantity(item.id, item.quantity + 1)}
-                        >
-                          +
-                        </button>
+            {(offerEvaluation.appliedOffer || offerEvaluation.suggestions.length > 0) ? (
+              <div className={styles.offerStack} aria-live="polite">
+                {offerEvaluation.appliedOffer ? (
+                  <div className={styles.offerApplied}>
+                    <div className={styles.offerAppliedTop}>
+                      <span>✓ {offerEvaluation.appliedOffer.offer.title}</span>
+                      <span className={styles.offerSavedPill}>
+                        Saving {formatInr(offerEvaluation.appliedOffer.discountAmount)}
                       </span>
-                      <button
-                        type="button"
-                        className={styles.removeBtn}
-                        aria-label={`Remove ${item.title}`}
-                        onClick={() => removeCartItem(item.id)}
-                      >
-                        <TrashIcon />
-                      </button>
                     </div>
-                  </div>
-                  <div className={styles.linePrice}>
-                    {item.compareAtPrice && item.compareAtPrice > item.price ? (
-                      <s>{formatInr(item.compareAtPrice * item.quantity)}</s>
+                    {offerEvaluation.appliedOffer.offer.subtitle ? (
+                      <p className={styles.offerSub}>
+                        {offerEvaluation.appliedOffer.offer.subtitle}
+                      </p>
                     ) : null}
-                    {formatInr(item.price * item.quantity)}
                   </div>
-                </div>
-              ))}
+                ) : null}
 
-              {showAny3Nudge ? (
-                <details className={styles.any3}>
-                  <summary>
-                    <span className={styles.slots} aria-hidden="true">
-                      {[0, 1, 2].map((slotIdx) => {
-                        const img = slotImages[slotIdx];
-                        return (
-                          <i key={slotIdx} className={img ? styles.filled : undefined}>
-                            {img ? <img src={img} alt="" /> : null}
-                          </i>
-                        );
-                      })}
-                    </span>
-                    <span className={styles.nudgeText}>
-                      <b>
-                        {leftToPick > 0
-                          ? `Add ${leftToPick} more → all 3 for ₹1,099`
-                          : "Your 3 are ready: ₹1,099"}
-                      </b>
-                      <span>Free attar spray + 2 stands</span>
-                    </span>
-                    <i className={styles.caret} aria-hidden="true" />
-                  </summary>
-                  <div className={styles.any3Body}>
-                    <p>
-                      {leftToPick > 0
-                        ? `Pick ${leftToPick} ${leftToPick > 1 ? "scents" : "scent"}`
-                        : "Tap a scent to change it"}
-                    </p>
-                    <div className={styles.scentPicker}>
-                      {availableScentOptions.map((opt) => {
-                        const pressed = activeBoxPicks.includes(opt.name);
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            className={styles.scentBtn}
-                            aria-pressed={pressed}
-                            onClick={() => toggleBoxScent(opt.name, neededForBox)}
-                          >
-                            {opt.name}
-                          </button>
-                        );
-                      })}
+                {offerEvaluation.suggestions.slice(0, 2).map((suggestion) => (
+                  <div key={suggestion.offer.id} className={styles.offerSuggest}>
+                    <div className={styles.offerSuggestHead}>
+                      <span>{suggestion.headline}</span>
+                      <span className={styles.offerBadgeChip}>
+                        {suggestion.rewardLabel}
+                      </span>
                     </div>
-                    <StoreLink
-                      className={styles.makeBoxBtn}
-                      href={`/collections/incense-sticks#add=${encodeURIComponent(
-                        [...haveScents, ...activeBoxPicks].join(","),
-                      )}`}
-                      onClick={handleClose}
-                    >
-                      Make my box of 3
-                      <ArrowRightIcon />
-                    </StoreLink>
+                    {suggestion.offer.subtitle ? (
+                      <p className={styles.offerSub}>{suggestion.offer.subtitle}</p>
+                    ) : null}
+                    <div className={styles.offerBarTrack} aria-hidden="true">
+                      <div
+                        className={styles.offerBarFill}
+                        style={{ width: `${Math.round(suggestion.progress * 100)}%` }}
+                      />
+                    </div>
                   </div>
-                </details>
-              ) : null}
+                ))}
+              </div>
+            ) : null}
 
-              {!showAny3Nudge && cartItems.length === 1 && railItems.length > 0 ? (
-                <section className={styles.goesWell}>
-                  <h4>Goes well with</h4>
-                  {railItems.map((candidate) => (
-                    <article key={candidate.id} className={styles.crossRow}>
+            <div>
+              {cartItems.map((item) => {
+                const isJustAdded = lastAddedId === item.id;
+                return (
+                  <div key={item.id} className={styles.line}>
+                    <StoreLink
+                      href={item.slug ? `/products/${item.slug}` : "/products"}
+                      className={styles.photo}
+                      onClick={closeCart}
+                    >
+                      <img src={resolveDisplayMediaUrl(item.image)} alt={item.title} />
+                    </StoreLink>
+
+                    <div>
                       <StoreLink
-                        href={candidate.href}
-                        onClick={handleClose}
-                        style={{ display: "contents", color: "inherit", textDecoration: "none" }}
+                        href={item.slug ? `/products/${item.slug}` : "/products"}
+                        className={styles.lineTitle}
+                        onClick={closeCart}
                       >
-                        <img src={candidate.image} alt="" loading="lazy" />
-                        <h5>
-                          {candidate.title}
-                          <small>
-                            {candidate.subtitle} · {formatInr(candidate.price)}
-                          </small>
-                        </h5>
+                        {item.title}
                       </StoreLink>
+                      {item.variantTitle ? (
+                        <span className={styles.lineSub}>{item.variantTitle}</span>
+                      ) : null}
+                      {isJustAdded ? (
+                        <span className={styles.addedTag}>Added to bag</span>
+                      ) : null}
+
+                      <div className={styles.controls}>
+                        <div className={styles.stepper}>
+                          <button
+                            type="button"
+                            aria-label={`Decrease quantity of ${item.title}`}
+                            onClick={() => setCartQty(item.id, -1)}
+                          >
+                            −
+                          </button>
+                          <span>{item.qty}</span>
+                          <button
+                            type="button"
+                            aria-label={`Increase quantity of ${item.title}`}
+                            onClick={() => setCartQty(item.id, 1)}
+                          >
+                            +
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          className={styles.removeBtn}
+                          aria-label={`Remove ${item.title}`}
+                          onClick={() => removeFromCart(item.id)}
+                        >
+                          <TrashIcon />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className={styles.linePrice}>
+                      {formatInr(item.price * item.qty)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {crossSellItems.length > 0 ? (
+              <div className={styles.goesWell}>
+                <h4>Complete your ritual</h4>
+                {crossSellItems.map((prod) => {
+                  const v = prod.variants.find((x) => x.isDefault) ?? prod.variants[0];
+                  if (!v) return null;
+                  return (
+                    <div key={prod.id} className={styles.crossRow}>
+                      <img src={resolveDisplayMediaUrl(prod.primaryImage)} alt={prod.name} />
+                      <h5>
+                        {prod.shortTitle ?? prod.name}
+                        <small>
+                          {v.title} · {formatInr(v.price)}
+                        </small>
+                      </h5>
                       <button
                         type="button"
                         className={styles.crossAddBtn}
-                        onClick={() => addToCart(candidate)}
+                        onClick={() =>
+                          addToCart({
+                            id: v.id,
+                            productId: prod.id,
+                            slug: prod.slug,
+                            title: prod.name,
+                            variantTitle: v.title,
+                            price: v.price,
+                            image: prod.primaryImage,
+                          })
+                        }
                       >
                         + Add
                       </button>
-                    </article>
-                  ))}
-                </section>
-              ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
 
+            {settings?.whatsappUrl ? (
               <div className={styles.helpLink}>
-              {whatsappUrl ? (
-                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                <a href={settings.whatsappUrl} target="_blank" rel="noopener noreferrer">
                   <WhatsAppIcon />
-                  Questions? WhatsApp us
+                  <span>Questions before ordering? Message us on WhatsApp</span>
                 </a>
-              ) : null}
               </div>
-            </>
-          )}
-        </div>
+            ) : null}
+          </>
+        )}
+      </div>
 
+      {cartItems.length > 0 ? (
         <div className={styles.footer}>
-          {totalCount === 0 ? (
-            <div className={styles.trustBadges}>
-              {(settings?.shipsInLabel || settings?.deliveryWindowLabel) ? (
-                <span>
-                  <TruckIcon />
-                  {[settings.shipsInLabel, settings.deliveryWindowLabel]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              ) : null}
-              {whatsappUrl ? (
-                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                  <WhatsAppIcon />
-                  WhatsApp help
-                </a>
-              ) : null}
+          {offerEvaluation.appliedOffer ? (
+            <div className={styles.discountBreakdown}>
+              <span>{offerEvaluation.appliedOffer.offer.title}</span>
+              <span>−{formatInr(offerEvaluation.discountAmount)}</span>
             </div>
-          ) : (
-            <>
-              <div className={styles.totalRow}>
-                <p>
-                  Total
-                  {totalSavings > 0 ? <em>You save {formatInr(totalSavings)}</em> : null}
-                </p>
-                <p>
-                  {totalSavings > 0 ? <s>{formatInr(totalMrp)}</s> : null}
-                  <b>{formatInr(totalPrice)}</b>
-                </p>
-              </div>
-              <button
-                type="button"
-                className={styles.checkoutBtn}
-                onClick={() => setCheckoutNotice(true)}
-              >
-                <LockIcon />
-                Checkout
-                <ArrowRightIcon />
-              </button>
-              {checkoutNotice ? (
-                <p className={styles.checkoutNote} role="status">
-                  Order bag ready ({totalCount} items · {formatInr(totalPrice)}). Online
-                  checkout coming soon.
-                </p>
+          ) : null}
+
+          <div className={styles.totalRow}>
+            <p>
+              Total
+              <em>
+                {isFreeShipping
+                  ? settings?.prepaidShippingLabel ?? "Free prepaid delivery unlocked"
+                  : settings?.deliveryWindowLabel ?? "Delivered in 2–4 days"}
+              </em>
+            </p>
+            <p>
+              {offerEvaluation.discountAmount > 0 ? (
+                <s>{formatInr(offerEvaluation.subtotal)}</s>
               ) : null}
-              {(settings?.prepaidShippingLabel || settings?.codShippingLabel) ? (
-                <p className={styles.trustLine}>
-                  {[settings.prepaidShippingLabel, settings.codShippingLabel]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              ) : null}
-              <div className={clsx(styles.trustBadges, styles.trustBadgesThree)}>
-                {settings?.exchangeWindowHours ? (
-                  <span>
-                    <SwapIcon />
-                    Exchange in {settings.exchangeWindowHours} hrs
-                  </span>
-                ) : null}
-                {whatsappUrl ? (
-                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-                    <WhatsAppIcon />
-                    WhatsApp help
-                  </a>
-                ) : null}
-                <span>
-                  <IndiaFlagIcon />
-                  Made in India
-                </span>
-              </div>
-            </>
-          )}
+              <b>{formatInr(offerEvaluation.finalTotal)}</b>
+            </p>
+          </div>
+
+          <a
+            href={whatsappCheckoutHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.checkoutBtn}
+            style={{ textDecoration: "none" }}
+          >
+            <LockIcon />
+            <span>Order on WhatsApp</span>
+            <ArrowRightIcon />
+          </a>
+
+          <p className={styles.checkoutNote}>
+            {settings?.codShippingLabel ?? "Cash on delivery: ₹50 extra"} ·{" "}
+            {settings?.prepaidShippingLabel ?? "Pay online: free delivery"}
+          </p>
+
+          <div className={`${styles.trustBadges} ${styles.trustBadgesThree}`}>
+            <span>
+              <TruckIcon /> Shipping in 24h
+            </span>
+            <span>
+              <CardIcon /> UPI / COD
+            </span>
+            <span>
+              <SwapIcon /> 24h Exchange
+            </span>
+          </div>
         </div>
+      ) : null}
     </ModalDialog>
   );
 }

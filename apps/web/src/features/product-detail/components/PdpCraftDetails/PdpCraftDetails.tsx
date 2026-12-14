@@ -1,334 +1,281 @@
-import { useState } from "react";
-import type {
-  StorefrontProductDetail,
-  StorefrontProductSummary,
+import {
+  formatInr,
+  type StorefrontFaq,
+  type StorefrontProductCard,
+  type StorefrontProductFull,
+  type StorefrontSiteSettings,
+  type StorefrontTrustFact,
 } from "@repo/shared";
-import { StoreIcon } from "@/components/icons/StoreIcon";
+import { StoreIcon } from "@/components/icons";
 import { StoreLink } from "@/features/storefront";
 import { resolveDisplayMediaUrl } from "@/lib/media";
+import { useUiStore } from "@/stores/ui.store";
 import styles from "./PdpCraftDetails.module.css";
 
-type ProductDetailEntity = StorefrontProductDetail["product"];
-
-type PdpCraftDetailsProps = {
-  product: ProductDetailEntity;
-  onAddCompanion: (companion: StorefrontProductSummary) => void;
-};
+interface PdpCraftDetailsProps {
+  product: StorefrontProductFull;
+  faqs: StorefrontFaq[];
+  relatedProducts: StorefrontProductCard[];
+  policies: StorefrontTrustFact[];
+  settings?: StorefrontSiteSettings;
+}
 
 export function PdpCraftDetails({
   product,
-  onAddCompanion,
+  faqs,
+  relatedProducts,
+  policies,
+  settings,
 }: PdpCraftDetailsProps) {
-  const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
+  const addToCart = useUiStore((s) => s.addToCart);
 
-  const detailSpecs = product.specs.filter((s) => s.kind === "DETAIL_ROW");
-  const traitSpecs = product.specs.filter((s) => s.kind === "TRAIT_METER");
-
-  const hasSmellSection =
-    Boolean(product.smellNoteTitle) ||
-    product.notes.length > 0 ||
-    product.smellStrengthPercent !== null ||
-    Boolean(product.feelsLike);
-
-  const hasInsideSection =
-    product.ingredients.length > 0 ||
-    product.craftNotes.length > 0 ||
-    Boolean(product.notInsideText);
-
-  const handleCompanionAdd = (item: StorefrontProductSummary) => {
-    onAddCompanion(item);
-    setAddedIds((prev) => ({ ...prev, [item.id]: true }));
-    window.setTimeout(() => {
-      setAddedIds((prev) => ({ ...prev, [item.id]: false }));
-    }, 1500);
-  };
+  const traitMeters = product.specs.filter((s) => s.kind === "TRAIT_METER");
+  const hasSmellSection = product.notes.length > 0 || traitMeters.length > 0;
+  const hasInsideSection = product.ingredients.length > 0 || product.craftNotes.length > 0;
 
   return (
     <>
       <div className={styles.pad}>
-        {(hasSmellSection || hasInsideSection) && (
+        {(hasSmellSection || hasInsideSection) ? (
           <div className={hasSmellSection && hasInsideSection ? styles.two : undefined}>
-            {hasSmellSection && (
+            {hasSmellSection ? (
               <section className={styles.sec}>
                 <h2 className={styles.h2}>How it smells</h2>
-
                 {product.notes.length > 0 ? (
                   <div style={{ display: "grid", gap: 10 }}>
                     {product.notes.map((n) => (
                       <p key={n.id} className={styles.topn}>
-                        {n.cutoutImageUrl && (
-                          <img
-                            src={resolveDisplayMediaUrl(
-                              n.cutoutImageUrl,
-                              "products",
-                              product.id,
-                            )}
-                            alt={n.value}
-                            style={{
-                              width: 52,
-                              height: 52,
-                              objectFit: "contain",
-                              marginBottom: 4,
-                            }}
-                            loading="lazy"
-                          />
-                        )}
-                        <span>{n.label}</span>
-                        <b>{n.value}</b>
+                        <span>{n.stage}</span>
+                        <b>{n.title}</b>
+                        {n.description ? (
+                          <small style={{ color: "var(--mu)", fontSize: 13 }}>
+                            {n.description}
+                          </small>
+                        ) : null}
                       </p>
                     ))}
                   </div>
-                ) : product.smellNoteTitle ? (
-                  <p className={styles.topn}>
-                    <span>{product.smellNoteLabel ?? "Top note"}</span>
-                    <b>{product.smellNoteTitle}</b>
-                  </p>
                 ) : null}
 
-                {product.smellStrengthPercent !== null && (
-                  <div
-                    className={styles.str}
-                    role="img"
-                    aria-label={
-                      product.smellStrengthLabel ??
-                      `Strength ${product.smellStrengthPercent}%`
-                    }
-                  >
-                    <div className={styles.tr}>
-                      <i style={{ width: `${product.smellStrengthPercent}%` }} />
-                    </div>
-                    <div className={styles.lb}>
-                      <span>Light</span>
-                      <span>Medium</span>
-                      <span>Strong</span>
-                    </div>
+                {traitMeters.length > 0 ? (
+                  <div className={styles.str}>
+                    {traitMeters.map((m) => (
+                      <div key={m.id} className={styles.tr}>
+                        <div className={styles.lb}>
+                          <span>{m.label}</span>
+                          <b>{m.value ?? ""}</b>
+                        </div>
+                        <div
+                          style={{
+                            height: 7,
+                            borderRadius: 999,
+                            background: "var(--band)",
+                            overflow: "hidden",
+                            marginTop: 4,
+                          }}
+                        >
+                          <div
+                            style={{
+                              height: "100%",
+                              width: `${Math.min(5, Math.max(1, m.score ?? 4)) * 20}%`,
+                              background: "var(--br)",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                )}
+                ) : null}
 
-                {product.feelsLike && (
-                  <p className={styles.feel}>
-                    <b>Feels like:</b> {product.feelsLike}
-                  </p>
-                )}
+                {product.quote ? <p className={styles.feel}>“{product.quote}”</p> : null}
               </section>
-            )}
+            ) : null}
 
-            {hasInsideSection && (
+            {hasInsideSection ? (
               <section className={styles.sec}>
                 <h2 className={styles.h2}>What&apos;s inside</h2>
-
-                {product.ingredients.length > 0 && (
+                {product.ingredients.length > 0 ? (
                   <ul className={styles.ins}>
                     {product.ingredients.map((ing) => (
                       <li key={ing.id}>
                         <StoreIcon name="leaf" className={styles.icon} />
-                        {ing.name}
+                        <div>
+                          <b>
+                            {ing.name} · {ing.role}
+                          </b>
+                          {ing.description ? <p>{ing.description}</p> : null}
+                        </div>
                       </li>
                     ))}
                   </ul>
-                )}
+                ) : null}
 
-                {product.craftNotes.length > 0 && (
+                {product.craftNotes.length > 0 ? (
                   <dl className={styles.why2}>
                     {product.craftNotes.map((cn) => (
                       <div key={cn.id}>
-                        <dt>{cn.term}</dt>
-                        <dd>{cn.detail}</dd>
+                        <dt>{cn.title}</dt>
+                        <dd>{cn.body}</dd>
                       </div>
                     ))}
                   </dl>
-                )}
+                ) : null}
 
-                {product.notInsideText && (
-                  <ul className={styles.not}>
-                    <li>
-                      <StoreIcon name="no-coal" className={styles.icon} />
-                      {product.notInsideText}
-                    </li>
-                  </ul>
-                )}
+                <ul className={styles.not}>
+                  <li>
+                    <StoreIcon name="no-coal" className={styles.icon} />
+                    <span>Zero charcoal dust · Zero bamboo stick inside</span>
+                  </li>
+                </ul>
               </section>
-            )}
+            ) : null}
           </div>
-        )}
+        ) : null}
 
-        {product.usageSteps.length > 0 && (
+        {product.usageSteps.length > 0 ? (
           <section className={styles.sec}>
             <h2 className={styles.h2}>How to use</h2>
             <ol className={styles.use}>
               {product.usageSteps.map((step) => (
                 <li key={step.id}>
-                  <i>
-                    <StoreIcon name={step.iconKey} className={styles.icon} />
-                  </i>
-                  {step.label}
+                  <StoreIcon name="flame" className={styles.icon} />
+                  <div>
+                    <b>
+                      {step.stepNumber}. {step.title}
+                    </b>
+                    <p>{step.instruction}</p>
+                  </div>
                 </li>
               ))}
             </ol>
           </section>
-        )}
+        ) : null}
       </div>
 
       <div className={styles.pad}>
-        {(product.trustBadgesImageUrl || product.trustFacts.length > 0) && (
-          <section className={`${styles.sec} ${styles.trust}`}>
-            {product.trustBadgesImageUrl && (
-              <>
-                <div className={styles.bdg}>
-                  <img
-                    src={resolveDisplayMediaUrl(
-                      product.trustBadgesImageUrl,
-                      "products",
-                      product.id,
-                    )}
-                    alt={product.trustBadgesAlt ?? "IFRA, MSME and Made in India badges"}
-                    width={900}
-                    height={179}
-                    loading="lazy"
-                  />
-                </div>
-                {product.trustBadgeLabels.length > 0 && (
-                  <ul className={styles.blab}>
-                    {product.trustBadgeLabels.slice(0, 3).map((lbl) => (
-                      <li key={lbl}>{lbl}</li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            )}
-
-            <ul className={styles.chips}>
-              <li>
-                <span>
-                  <StoreIcon name="swap" className={styles.icon} />
-                  Exchange in {product.exchangeWindowHours} hrs
-                </span>
-              </li>
-              {product.whatsappUrl && (
-                <li>
-                  <a
-                    href={product.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <StoreIcon name="whatsapp" className={styles.icon} />
-                    WhatsApp help
-                  </a>
-                </li>
-              )}
-              <li>
-                <span>
-                  <StoreIcon name="truck" className={styles.icon} />
-                  {product.shipsInLabel} · {product.deliveryWindowLabel}
-                </span>
-              </li>
-            </ul>
-          </section>
-        )}
-
-        {(product.faqs.length > 0 ||
-          detailSpecs.length > 0 ||
-          traitSpecs.length > 0) && (
-          <div
-            className={
-              product.faqs.length > 0 &&
-              (detailSpecs.length > 0 || traitSpecs.length > 0)
-                ? styles.two
-                : undefined
-            }
-          >
-            {product.faqs.length > 0 && (
-              <section className={styles.sec}>
-                <h2 className={styles.h2}>Questions</h2>
-                <div className={styles.faq}>
-                  {product.faqs.map((faq) => (
-                    <details key={faq.id} open={faq.defaultOpen}>
-                      <summary>
-                        <span>
-                          {faq.question}
-                          {faq.hindiQuestion && (
-                            <small lang="hi">{faq.hindiQuestion}</small>
-                          )}
-                        </span>
-                      </summary>
-                      <p>{faq.answer}</p>
-                    </details>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {(detailSpecs.length > 0 || traitSpecs.length > 0) && (
-              <section className={styles.sec}>
-                <h2 className={styles.h2}>Product details</h2>
-                <dl className={styles.spec}>
-                  {traitSpecs.map((ts) => (
-                    <div key={ts.id}>
-                      <dt>{ts.label}</dt>
-                      <dd>{ts.value}</dd>
-                    </div>
-                  ))}
-                  {detailSpecs.map((ds) => (
-                    <div key={ds.id}>
-                      <dt>{ds.label}</dt>
-                      <dd>{ds.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
+        <section className={`${styles.sec} ${styles.trust}`}>
+          <div className={styles.bdg}>
+            <b>Pure Craft Promise</b>
+            <p>{product.description}</p>
           </div>
-        )}
 
-        {product.goesWellWith.length > 0 && (
+          {policies.length > 0 ? (
+            <ul className={styles.blab}>
+              {policies.map((p) => (
+                <li key={p.id}>
+                  <strong>{p.title}:</strong> {p.subtitle}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          <ul className={styles.chips}>
+            <li>
+              <StoreIcon name="swap" className={styles.icon} />
+              <span>{settings?.exchangeWindowHours ?? 24}h Damage Swap</span>
+            </li>
+            {settings?.whatsappUrl ? (
+              <li>
+                <a href={settings.whatsappUrl} target="_blank" rel="noopener noreferrer">
+                  <StoreIcon name="whatsapp" className={styles.icon} />
+                  <span>WhatsApp Support</span>
+                </a>
+              </li>
+            ) : null}
+            <li>
+              <StoreIcon name="truck" className={styles.icon} />
+              <span>{settings?.deliveryWindowLabel ?? "Delivered in 2–4 days"}</span>
+            </li>
+          </ul>
+        </section>
+
+        <div className={faqs.length > 0 ? styles.two : undefined}>
+          {faqs.length > 0 ? (
+            <section className={styles.sec}>
+              <h2 className={styles.h2}>Questions</h2>
+              <div className={styles.faq}>
+                {faqs.map((faq, idx) => (
+                  <details key={faq.id} open={idx === 0}>
+                    <summary>{faq.question}</summary>
+                    <p>{faq.answer}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          <section className={styles.sec}>
+            <h2 className={styles.h2}>Product details</h2>
+            <dl className={styles.spec}>
+              {product.burnTime ? (
+                <div>
+                  <dt>Burn Time</dt>
+                  <dd>{product.burnTime}</dd>
+                </div>
+              ) : null}
+              {product.stickLength ? (
+                <div>
+                  <dt>Stick Size</dt>
+                  <dd>{product.stickLength}</dd>
+                </div>
+              ) : null}
+              {product.netWeight ? (
+                <div>
+                  <dt>Net Quantity</dt>
+                  <dd>{product.netWeight}</dd>
+                </div>
+              ) : null}
+              {product.scentGroup ? (
+                <div>
+                  <dt>Scent Profile</dt>
+                  <dd>{product.scentGroup}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </section>
+        </div>
+
+        {relatedProducts.length > 0 ? (
           <section className={styles.sec}>
             <h2 className={styles.h2}>Goes well with</h2>
             <div className={styles.xs}>
-              {product.goesWellWith.map((item) => {
-                const isAdded = Boolean(addedIds[item.id]);
+              {relatedProducts.map((item) => {
+                const defaultVar =
+                  item.variants.find((v) => v.isDefault) ?? item.variants[0];
+                if (!defaultVar) return null;
                 return (
                   <article key={item.id} className={styles.xc}>
-                    <StoreLink href={item.href} className={styles.xa}>
+                    <StoreLink href={`/products/${item.slug}`} className={styles.xa}>
                       <img
-                        src={resolveDisplayMediaUrl(
-                          item.primaryImageUrl,
-                          "products",
-                          item.id,
-                        )}
-                        alt={item.primaryImageAlt ?? item.fullName}
-                        width={400}
-                        height={500}
+                        src={resolveDisplayMediaUrl(item.primaryImage)}
+                        alt={item.name}
                         loading="lazy"
                       />
-                      <h3>
-                        {item.relationHeading ?? item.name}
-                        {!item.relationHeading && item.category?.name && (
-                          <small>{item.category.name}</small>
-                        )}
-                      </h3>
                     </StoreLink>
                     <div className={styles.xcBody}>
+                      <h3>
+                        <StoreLink href={`/products/${item.slug}`}>
+                          {item.shortTitle ?? item.name}
+                        </StoreLink>
+                      </h3>
                       <p>
-                        ₹{item.price.toLocaleString("en-IN")}
-                        {item.compareAtPrice && item.compareAtPrice > item.price && (
-                          <s
-                            style={{
-                              marginLeft: 6,
-                              fontSize: 13,
-                              color: "var(--mu)",
-                              fontWeight: 500,
-                            }}
-                          >
-                            ₹{item.compareAtPrice.toLocaleString("en-IN")}
-                          </s>
-                        )}
+                        {defaultVar.title} · {formatInr(defaultVar.price)}
                       </p>
                       <button
                         type="button"
-                        className={isAdded ? styles.addedBtn : undefined}
-                        onClick={() => handleCompanionAdd(item)}
+                        onClick={() =>
+                          addToCart({
+                            id: defaultVar.id,
+                            productId: item.id,
+                            slug: item.slug,
+                            title: item.name,
+                            variantTitle: defaultVar.title,
+                            price: defaultVar.price,
+                            image: item.primaryImage,
+                          })
+                        }
                       >
-                        {isAdded ? "Added ✓" : item.relationCtaLabel ?? "Add"}
+                        + Add to Bag
                       </button>
                     </div>
                   </article>
@@ -336,7 +283,7 @@ export function PdpCraftDetails({
               })}
             </div>
           </section>
-        )}
+        ) : null}
       </div>
     </>
   );

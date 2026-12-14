@@ -2,41 +2,47 @@
  * Seed script (runs under Bun on your machine, NOT in the Worker).
  * Usage: bun run db:seed   (reads DATABASE_URL from packages/db/.env)
  *
- * Keep seeds idempotent (upsert by unique key or delete+recreate child rows)
- * so they can be re-run safely.
- *
  * INVARIANT: Neon HTTP mode has no `$transaction` or `include:` on writes.
  */
 import "dotenv/config";
 import { randomBytes, randomUUID, scrypt } from "node:crypto";
 import {
-  ButtonActionType,
-  ButtonVariant,
-  CategoryLayoutType,
   createDb,
   FaqScope,
   MarqueePlacement,
-  NavColumnKind,
-  NavLocation,
-  OfferType,
-  OptionDisplayKind,
-  OptionGroupPlacement,
-  PageSectionType,
+  OfferConditionType,
+  OfferDiscountType,
   ProductMediaRole,
-  ProductRelationType,
   ProductSpecKind,
-  ProductStatus,
-  ReviewPlacement,
-  SectionItemType,
+  Role,
   SocialPlatform,
   TrustFactPlacement,
 } from "../src/index.ts";
-import { seedStorefrontComplete } from "./seed-storefront.ts";
+import { SEED_CATEGORIES, SEED_PRODUCTS, SEED_UGC_PHOTOS } from "./seed-catalog.ts";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required to seed");
 
 const db = createDb({ databaseUrl: url });
+
+function hashScryptPassword(password: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const salt = randomBytes(16).toString("hex");
+    scrypt(
+      password.normalize("NFKC"),
+      salt,
+      64,
+      { N: 16384, r: 16, p: 1, maxmem: 128 * 16384 * 16 * 2 },
+      (err, derivedKey) => {
+        if (err) {
+          reject(err);
+          return;
+        }
+        resolve(`${salt}:${derivedKey.toString("hex")}`);
+      },
+    );
+  });
+}
 
 async function seedSiteSettings() {
   await db.siteSettings.upsert({
@@ -56,2166 +62,876 @@ async function seedSiteSettings() {
       mottoTranslation: "Śuddhaṁ Samarpayāmi · “I offer that which is pure.”",
       mantraText: "ॐ भूर् भुवः स्वः। तत् सवितुर्वरेण्यं। भर्गो देवस्य धीमहि। धियो यो नः प्रचोदयात् ॥",
       antiCounterfeitHeading: "Watch out for fake websites.",
-      antiCounterfeitBody: "Our only website is stc.store",
+      antiCounterfeitBody: "Our only official store is stc.store",
       supportPhone: "+91 92058 09634",
       supportEmail: "support@stc.store",
-      supportHours: "Open 10:00 am to 6:00 pm",
+      supportHours: "Open 10:00 am to 6:00 pm · Mon–Sat",
       whatsappUrl: "https://api.whatsapp.com/send?phone=+919205809634&text=Namaste%20ji",
       whatsappTrackUrl:
         "https://api.whatsapp.com/send?phone=+919205809634&text=Namaste%20ji%2C%20please%20track%20my%20order.%20Order%20number%3A%20",
-      bulkGiftingWhatsappUrl:
-        "https://api.whatsapp.com/send?phone=919205809634&text=Namaste%20ji%2C%20I%20want%20to%20plan%20bulk%20gifting",
-      newsletterSignupUrl: "https://app.powerfulform.com/share/f1xegw-fe/92300?locale=en",
       wholesaleInquiryUrl:
-        "https://app.powerfulform.com/share/f1xegw-fe/101344?locale=en",
-      accountUrl: "/account",
-      primaryOfferUrl: "/pages/999-combo-free-chandan-attar-spray",
-      megaMenuOfferLabel: "Any 3 packs + free attar spray: ₹1,099",
-      megaMenuOfferHref: "/pages/999-combo-free-chandan-attar-spray",
+        "https://api.whatsapp.com/send?phone=+919205809634&text=Namaste%20ji%2C%20I%20want%20to%20enquire%20about%20bulk%20incense%20orders",
       shipsInLabel: "Ships in 24 hours",
-      deliveryWindowLabel: "Delivered in 3–4 days",
-      minDispatchDays: 3,
+      deliveryWindowLabel: "Delivered in 2–4 days",
+      minDispatchDays: 2,
       maxDispatchDays: 4,
       codFee: 50,
+      freeShippingThreshold: 599,
       prepaidShippingLabel: "Pay online: free delivery",
       codShippingLabel: "Cash on delivery: ₹50 extra",
       exchangeWindowHours: 24,
       happyCustomersLabel: "5 lakh+",
       repeatCustomersLabel: "55,000+",
-      popularSearchTerms: ["Chandan", "Havan cups", "Gulaab", "Perfume", "Gift sets"],
-      searchPlaceholder: "Search Chandan, havan cups, gifts…",
+      popularSearchTerms: ["Chandan", "Mogra", "Nagchampa", "Kesar Chandan", "Trial Pack"],
+      searchPlaceholder: "Search Chandan, Mogra, Nagchampa incense sticks…",
+      footerAboutHeading: "Pure Bamboo-Less Incense",
+      footerAboutBody:
+        "Hand-rolled in small batches using sacred woods, temple blossoms, and natural resins—zero bamboo core, zero synthetic charcoal.",
       footerContactEyebrow: "Namaste ji",
-      footerContactHeading: "We are here to help",
-      footerBandHeading: "Pooja samagri & vidhi",
-      collectionsFooterHeading: "Stay Connected to Daily Pooja Essentials",
     },
     update: {
       brandName: "STC",
-      legalEntityName: "Ashtaveda Wellness LLP (STC)",
-      copyrightText: "© 2026 Ashtaveda Wellness LLP (STC)",
       headerLogoUrl: "/assets/brand/stc-lockup.svg",
       footerLogoUrl: "/assets/brand/stc-footer-logo.svg",
-      antiCounterfeitBody: "Our only website is stc.store",
-      supportEmail: "support@stc.store",
-      popularSearchTerms: ["Chandan", "Havan cups", "Gulaab", "Perfume", "Gift sets"],
+      popularSearchTerms: ["Chandan", "Mogra", "Nagchampa", "Kesar Chandan", "Trial Pack"],
+      searchPlaceholder: "Search Chandan, Mogra, Nagchampa incense sticks…",
     },
   });
 }
 
-async function seedAnnouncementsAndTrust() {
+async function seedHeroAndChrome() {
   await db.announcement.deleteMany({});
-  const announcements = [
-    "शुद्धं समर्पयामि — I offer only what is pure.",
-    "Not your regular incense. Made the way it was made for centuries.",
-    "Light it, and invite prosperity home.",
+  await db.announcement.createMany({
+    data: [
+      {
+        badgeText: "PURE CRAFT",
+        text: "शुद्धं समर्पयामि — Bamboo-less temple incense sticks, zero charcoal.",
+        href: "/products",
+        sortOrder: 0,
+        isActive: true,
+      },
+      {
+        badgeText: "CART SAVINGS",
+        text: "Buy 3+ incense packs for 15% off · Orders above ₹1,000 save ₹200",
+        href: "/products",
+        sortOrder: 1,
+        isActive: true,
+      },
+      {
+        badgeText: "EXPRESS",
+        text: "Ships in 24 hours · Free prepaid shipping across India",
+        href: "/products",
+        sortOrder: 2,
+        isActive: true,
+      },
+    ],
+  });
+
+  await db.heroSlide.deleteMany({});
+  await db.heroSlide.create({
+    data: {
+      eyebrow: "STC Hand-Rolled Agarbatti",
+      title: "Pure incense, rolled without a bamboo stick.",
+      hindiSubtitle: "शुद्धं समर्पयामि",
+      subtitle:
+        "Twelve heritage single scents and pure incense multi-packs rolled from temple flowers, sandalwood, and natural resins.",
+      imageUrl: "/assets/landing/sd-home-hero-desktop.png",
+      ctaLabel: "Shop All Products",
+      ctaHref: "/products",
+      secondaryCtaLabel: "Explore Bestsellers",
+      secondaryCtaHref: "/products?category=bestsellers",
+      badgeText: "Zero Charcoal · Bamboo-Less",
+      sortOrder: 0,
+      isActive: true,
+    },
+  });
+
+  await db.homeSectionConfig.deleteMany({});
+  await db.homeSectionConfig.createMany({
+    data: [
+      {
+        key: "categories",
+        eyebrow: "Browse By Ritual & Mood",
+        heading: "Every incense stick, sorted by how you burn",
+        hindiHeading: "सुगंध श्रेणियाँ",
+        subtitle: "Pick a category below to filter our entire bamboo-less incense collection.",
+        ctaLabel: "View All Products",
+        ctaHref: "/products",
+        isVisible: true,
+      },
+      {
+        key: "bestsellers",
+        eyebrow: "Most Loved At Home",
+        heading: "Reordered incense favourites",
+        hindiHeading: "सबसे लोकप्रिय धूप व अगरबत्ती",
+        subtitle: "Our signature hand-rolled scents trusted for morning aarti and peaceful evenings.",
+        ctaLabel: "See All Scents",
+        ctaHref: "/products",
+        isVisible: true,
+      },
+      {
+        key: "places",
+        eyebrow: "Atmosphere Guide",
+        heading: "Where STC belongs",
+        hindiHeading: "घर के हर कोने के लिए",
+        subtitle: "Match the scent profile cleanly to your morning altar, study, or dusk unwind.",
+        ctaLabel: "Explore Products",
+        ctaHref: "/products",
+        isVisible: true,
+      },
+      {
+        key: "craft",
+        eyebrow: "Inside Every Stick",
+        heading: "Why ours smells like nature, never soot",
+        hindiHeading: "हमारी शुद्धता",
+        subtitle: "No bamboo stick core and no black charcoal filler—only botanical woods, roots, and gums.",
+        ctaLabel: "Explore All Ingredients",
+        ctaHref: "/products",
+        isVisible: true,
+      },
+      {
+        key: "voices",
+        eyebrow: "Trusted Across India",
+        heading: "Homes that switched to bamboo-less",
+        hindiHeading: "ग्राहकों के अनुभव",
+        subtitle: "Verified notes from families who burn STC incense every day.",
+        ctaLabel: "Read Reviews",
+        ctaHref: "/products#reviews",
+        isVisible: true,
+      },
+      {
+        key: "products_catalog",
+        eyebrow: "Pure Bamboo-Less Incense",
+        heading: "All Incense Sticks & Multi-Packs",
+        hindiHeading: "संपूर्ण संग्रह",
+        subtitle:
+          "Switch categories below to filter scents—cart discounts apply automatically when your bag qualifies.",
+        ctaLabel: null,
+        ctaHref: null,
+        isVisible: true,
+      },
+      {
+        key: "cart_empty",
+        eyebrow: "Your Bag Is Empty",
+        heading: "Pick your first incense scent",
+        hindiHeading: null,
+        subtitle:
+          "Add 3+ packs for 15% off or build a ₹1,000+ cart to save ₹200 instantly.",
+        ctaLabel: "Browse Incense Sticks",
+        ctaHref: "/products",
+        isVisible: true,
+      },
+    ],
+  });
+
+  await db.scentPlace.deleteMany({});
+  await db.scentPlace.createMany({
+    data: [
+      {
+        title: "Morning Home Mandir",
+        hindiTitle: "प्रातः पूजा",
+        scentLabel: "Chandan · Kesar Chandan · Tulsi",
+        description: "Clean, sacred heartwood scents that calm the morning prayer corner without smoke sting.",
+        imageUrl: "/assets/landing/sd-home-place-chandan.png",
+        linkHref: "/products?category=daily-pooja",
+        sortOrder: 0,
+        isActive: true,
+      },
+      {
+        title: "Twilight Living Room",
+        hindiTitle: "संध्या विश्राम",
+        scentLabel: "Mogra · Gulaab",
+        description: "Fresh evening jasmine gajra and soft rose notes while the home winds down.",
+        imageUrl: "/assets/landing/sd-home-place-mogra.png",
+        linkHref: "/products?category=floral",
+        sortOrder: 1,
+        isActive: true,
+      },
+      {
+        title: "Meditation & Study",
+        hindiTitle: "ध्यान व एकाग्रता",
+        scentLabel: "Nagchampa · Bhimseni Camphor",
+        description: "Pure resin stillness and crisp pine camphor to anchor breathing and focus.",
+        imageUrl: "/assets/landing/sd-home-place-nagchampa.png",
+        linkHref: "/products?category=meditation-calm",
+        sortOrder: 2,
+        isActive: true,
+      },
+      {
+        title: "Festive Evenings & Hosting",
+        hindiTitle: "उत्सव व स्वागत",
+        scentLabel: "Oudh · Ananta Box · Kasturi",
+        description: "Warm agarwood and heirloom multi-scent packs designed to welcome guests.",
+        imageUrl: "/assets/landing/sd-home-place-gulaab.png",
+        linkHref: "/products?category=woody-resin",
+        sortOrder: 3,
+        isActive: true,
+      },
+    ],
+  });
+
+  await db.marqueeItem.deleteMany({});
+  const ribbonItems = [
+    { text: "Chandan", hindiText: "चन्दन" },
+    { text: "Mogra", hindiText: "मोगरा" },
+    { text: "Nagchampa", hindiText: "नागचम्पा" },
+    { text: "Kesar Chandan", hindiText: "केसर चन्दन" },
+    { text: "Gulaab", hindiText: "गुलाब" },
+    { text: "Oudh", hindiText: "ऊद" },
+    { text: "Bhimseni Camphor", hindiText: "भीमसेनी कपूर" },
+    { text: "Havan", hindiText: "हवन" },
+    { text: "Devi", hindiText: "देवी" },
+    { text: "Bhairav", hindiText: "भैरव" },
+    { text: "Kasturi", hindiText: "कस्तूरी" },
+    { text: "Tulsi", hindiText: "तुलसी" },
   ];
-  for (let i = 0; i < announcements.length; i++) {
-    const text = announcements[i];
-    if (!text) continue;
-    await db.announcement.create({
-      data: { text, sortOrder: i, isActive: true },
-    });
-  }
+  const catalogMarquee = [
+    "Bamboo-Less Pure Herbs",
+    "Zero Synthetic Charcoal",
+    "40–45 Min Clean Burn",
+    "Hand-Rolled Small Batches",
+    "Cart Discounts Unlock Automatically",
+    "Ships Within 24 Hours",
+  ];
+  await db.marqueeItem.createMany({
+    data: [
+      ...ribbonItems.map((item, sortOrder) => ({
+        placement: MarqueePlacement.LANDING_RIBBON,
+        text: item.text,
+        hindiText: item.hindiText,
+        sortOrder,
+        isActive: true,
+      })),
+      ...catalogMarquee.map((text, sortOrder) => ({
+        placement: MarqueePlacement.PRODUCTS_MARQUEE,
+        text,
+        hindiText: null,
+        sortOrder,
+        isActive: true,
+      })),
+    ],
+  });
+
+  await db.trustFact.deleteMany({});
+  await db.trustFact.createMany({
+    data: [
+      {
+        placement: TrustFactPlacement.CRAFT_PILLAR,
+        iconName: "bambooless",
+        title: "Bamboo-Less Core",
+        subtitle: "No bamboo stick burning inside—so there's no harsh wood smoke or eye irritation.",
+        sortOrder: 0,
+        isActive: true,
+      },
+      {
+        placement: TrustFactPlacement.CRAFT_PILLAR,
+        iconName: "charcoal",
+        title: "Zero Charcoal",
+        subtitle: "Bound with natural jiggat bark gum instead of black charcoal dust.",
+        sortOrder: 1,
+        isActive: true,
+      },
+      {
+        placement: TrustFactPlacement.CRAFT_PILLAR,
+        iconName: "floral",
+        title: "Temple Flowers & Woods",
+        subtitle: "Sun-dried rose, mogra, heartwood sandalwood, and halmaddi resins.",
+        sortOrder: 2,
+        isActive: true,
+      },
+      {
+        placement: TrustFactPlacement.CRAFT_PILLAR,
+        iconName: "ifra",
+        title: "IFRA-Safe Botanicals",
+        subtitle: "Clean natural aroma extracts balanced for indoor daily burning.",
+        sortOrder: 3,
+        isActive: true,
+      },
+      {
+        placement: TrustFactPlacement.CRAFT_PILLAR,
+        iconName: "flame",
+        title: "40–45 Min Slow Burn",
+        subtitle: "Dense hand-rolled masala dough releases fragrance gently from tip to base.",
+        sortOrder: 4,
+        isActive: true,
+      },
+      {
+        placement: TrustFactPlacement.CRAFT_PILLAR,
+        iconName: "shipping",
+        title: "Ships in 24 Hours",
+        subtitle: "Freshly packed pouches delivered across India in 2–4 working days.",
+        sortOrder: 5,
+        isActive: true,
+      },
+      {
+        placement: TrustFactPlacement.FOOTER,
+        iconName: "box",
+        title: "Delivery",
+        subtitle: "Ships in 24 hours · Delivered in 2–4 days",
+        sortOrder: 6,
+        isActive: true,
+      },
+      {
+        placement: TrustFactPlacement.FOOTER,
+        iconName: "card",
+        title: "Payments & COD",
+        subtitle: "Free prepaid delivery · Cash on delivery ₹50 extra",
+        sortOrder: 7,
+        isActive: true,
+      },
+      {
+        placement: TrustFactPlacement.FOOTER,
+        iconName: "swap",
+        title: "24h Damage Replacement",
+        subtitle: "Broken or wrong pack? Send a photo within 24 hours for an instant swap.",
+        sortOrder: 8,
+        isActive: true,
+      },
+      { placement: TrustFactPlacement.PDP_CHIP, iconName: "bambooless", title: "100% Bamboo-Less", sortOrder: 9, isActive: true },
+      { placement: TrustFactPlacement.PDP_CHIP, iconName: "charcoal", title: "Zero Charcoal", sortOrder: 10, isActive: true },
+      { placement: TrustFactPlacement.PDP_CHIP, iconName: "clock", title: "40–45 Min Burn", sortOrder: 11, isActive: true },
+      { placement: TrustFactPlacement.PDP_CHIP, iconName: "shipping", title: "Ships in 24 Hours", sortOrder: 12, isActive: true },
+      {
+        placement: TrustFactPlacement.SEE_WHY_POLICY,
+        title: "Why zero bamboo matters",
+        subtitle:
+          "Burning bamboo emits heavy smoke and acrid wood tars. Our bamboo-less dough uses only aromatic herbs, woods, and jiggat gum.",
+        sortOrder: 13,
+        isActive: true,
+      },
+      {
+        placement: TrustFactPlacement.SEE_WHY_POLICY,
+        title: "How our cart discounts work",
+        subtitle:
+          "Offers apply automatically in your cart bag whenever your pack count or cart total reaches a threshold—no coupon codes needed.",
+        sortOrder: 14,
+        isActive: true,
+      },
+      {
+        placement: TrustFactPlacement.SEE_WHY_POLICY,
+        title: "Shipping & easy replacement",
+        subtitle:
+          "Prepaid orders ship free within 24 hours. Report any transit damage with a quick photo within 24 hours for free replacement.",
+        sortOrder: 15,
+        isActive: true,
+      },
+    ],
+  });
 
   await db.socialLink.deleteMany({});
-  const socials: Array<{ platform: SocialPlatform; label: string; href: string }> = [
-    {
-      platform: SocialPlatform.INSTAGRAM,
-      label: "Instagram",
-      href: "https://www.instagram.com/stc.store/",
-    },
-    {
-      platform: SocialPlatform.FACEBOOK,
-      label: "Facebook",
-      href: "https://www.facebook.com/stc.store/",
-    },
-    {
-      platform: SocialPlatform.YOUTUBE,
-      label: "YouTube",
-      href: "https://www.youtube.com/@stc_store",
-    },
-    {
-      platform: SocialPlatform.LINKEDIN,
-      label: "LinkedIn",
-      href: "https://in.linkedin.com/company/stc-store",
-    },
-    {
-      platform: SocialPlatform.PINTEREST,
-      label: "Pinterest",
-      href: "https://www.pinterest.com/ashtavedawellnesss/",
-    },
-  ];
-  for (let i = 0; i < socials.length; i++) {
-    const soc = socials[i];
-    if (!soc) continue;
-    await db.socialLink.create({ data: { ...soc, sortOrder: i, isActive: true } });
-  }
-
-  await db.storeTrustFact.deleteMany({});
-  const facts: Array<{
-    placement: TrustFactPlacement;
-    iconKey?: string;
-    title: string;
-    subtitle?: string;
-    description?: string;
-  }> = [
-    {
-      placement: TrustFactPlacement.FOOTER,
-      iconKey: "box",
-      title: "Delivery",
-      subtitle: "Ships in 24 hours · Delivered in 3–4 days",
-      description: "Ships in 24 hours. Delivered in 3–4 days.",
-    },
-    {
-      placement: TrustFactPlacement.FOOTER,
-      iconKey: "card",
-      title: "Payment",
-      subtitle: "UPI, card or cash on delivery",
-      description:
-        "UPI, card or cash on delivery. Pay online and delivery is free. Cash on delivery is ₹50 extra.",
-    },
-    {
-      placement: TrustFactPlacement.FOOTER,
-      iconKey: "swap",
-      title: "Exchange",
-      subtitle: "Tell us within 24 hours",
-      description:
-        "Tell us within 24 hours of delivery. Send a photo or video. We exchange damaged, wrong or missing items. Opened or used items cannot be exchanged.",
-    },
-    {
-      placement: TrustFactPlacement.CRAFT_PILLAR,
-      iconKey: "bambooless",
-      title: "Bambooless",
-      description: "No bamboo stick inside",
-    },
-    {
-      placement: TrustFactPlacement.CRAFT_PILLAR,
-      iconKey: "charcoal",
-      title: "Charcoal-free dhoop",
-      description: "Six scents, no charcoal",
-    },
-    {
-      placement: TrustFactPlacement.CRAFT_PILLAR,
-      iconKey: "ifra",
-      title: "IFRA-compliant",
-      description: "Fragrance oils to global standard",
-    },
-    {
-      placement: TrustFactPlacement.CRAFT_PILLAR,
-      iconKey: "sundried",
-      title: "Sun-dried by hand",
-      description: "Havan cups of desi cow dung and herbs",
-    },
-    {
-      placement: TrustFactPlacement.CRAFT_PILLAR,
-      iconKey: "alcohol",
-      title: "Alcohol-free",
-      description: "Every attar spray and perfume",
-    },
-    {
-      placement: TrustFactPlacement.CRAFT_PILLAR,
-      iconKey: "shipping",
-      title: "Ships in 24 hours",
-      description: "Delivered in 3 to 4 days",
-    },
-    {
-      placement: TrustFactPlacement.PERFUME_FACT,
-      iconKey: "bottle",
-      title: "30 ml",
-      subtitle: "In each bottle",
-    },
-    {
-      placement: TrustFactPlacement.PERFUME_FACT,
-      iconKey: "drop",
-      title: "Alcohol-free",
-      subtitle: "Body perfume",
-    },
-    {
-      placement: TrustFactPlacement.PERFUME_FACT,
-      iconKey: "card",
-      title: "₹969",
-      subtitle: "For one bottle when you pay by UPI or card",
-    },
-    {
-      placement: TrustFactPlacement.PERFUME_FACT,
-      iconKey: "gift",
-      title: "Gift box",
-      subtitle: "Every bottle arrives boxed",
-    },
-    {
-      placement: TrustFactPlacement.SEE_WHY_POLICY,
-      title: "Cash on delivery",
-      description: "Yes. Cash on delivery is ₹50 extra. Pay online: free delivery.",
-    },
-    {
-      placement: TrustFactPlacement.SEE_WHY_POLICY,
-      title: "Delivery",
-      description: "Ships in 24 hours. Delivered in 3–4 days.",
-    },
-    {
-      placement: TrustFactPlacement.SEE_WHY_POLICY,
-      title: "If it comes broken",
-      description:
-        "Send us a photo or video within 24 hours. We will change a broken, wrong or missing item.",
-    },
-    {
-      placement: TrustFactPlacement.SEE_WHY_POLICY,
-      title: "Our only website",
-      description: "stc.store",
-    },
-  ];
-  for (let i = 0; i < facts.length; i++) {
-    const f = facts[i];
-    if (!f) continue;
-    await db.storeTrustFact.create({ data: { ...f, sortOrder: i, isActive: true } });
-  }
-}
-
-async function seedCollectionsAndCategories() {
-  const collectionRows = [
-    {
-      slug: "all",
-      title: "All Products",
-      href: "/collections",
-      imageUrl: "/assets/collections/sthir-body-perfume-30-ml-4021083.jpg",
-      imageAlt: "Sthir Body Perfume | 30 ml - STC™",
-      imageWidth: 960,
-      imageHeight: 1200,
-      isFeatured: true,
-    },
-    {
-      slug: "bestseller",
-      title: "Bestseller",
-      href: "/collections/bestseller",
-      imageUrl: "/assets/collections/samriddh-body-perfume-30-ml-8752556.jpg",
-      imageAlt: "Samriddh Body Perfume | 30 ml - STC™",
-      imageWidth: 960,
-      imageHeight: 1200,
-      isFeatured: true,
-    },
-    {
-      slug: "incense-sticks",
-      title: "Bambooless Incense Sticks",
-      href: "/collections/incense-sticks",
-      imageUrl: "/assets/collections/bestseller-combo-refill-pack-5041082.png",
-      imageAlt: "Bestseller Combo (Refill Pack) - STC™",
-      imageWidth: 1080,
-      imageHeight: 1350,
-      isFeatured: true,
-    },
-    {
-      slug: "organic-havan-cups",
-      title: "Organic Havan Cups",
-      href: "/collections/organic-havan-cups",
-      imageUrl: "/assets/collections/sandalwood-havan-cup-1077202.png",
-      imageAlt: "Sandalwood Havan Cup - STC™",
-      imageWidth: 960,
-      imageHeight: 1200,
-      isFeatured: true,
-    },
-    {
-      slug: "charcoal-free-dhoop-cones",
-      title: "Charcoal Free Dhoop Cones",
-      href: "/collections/charcoal-free-dhoop-cones",
-      imageUrl: "/assets/collections/sandalwood-cathana-9608613.png",
-      imageAlt: "Sandalwood (चंदन) - STC™",
-      imageWidth: 960,
-      imageHeight: 1200,
-      isFeatured: true,
-    },
-    {
-      slug: "attar-spray",
-      title: "Attar Spray",
-      href: "/collections/attar-spray",
-      imageUrl: "/assets/collections/chandan-cathana-7612101.png",
-      imageAlt: "Chandan (चंदन) - STC™",
-      imageWidth: 960,
-      imageHeight: 1200,
-      isFeatured: true,
-    },
-    {
-      slug: "body-perfume",
-      title: "Body Perfume",
-      href: "/collections/body-perfume",
-      imageUrl: "/assets/collections/samriddh-body-perfume-30-ml-8752556.jpg",
-      imageAlt: "Samriddh Body Perfume | 30 ml - STC™",
-      imageWidth: 960,
-      imageHeight: 1200,
-      isFeatured: true,
-    },
-    {
-      slug: "combos",
-      title: "Combos",
-      href: "/collections/combos",
-      imageUrl:
-        "/assets/collections/3-in-1-havan-cup-combo-nagchampa-trial-pack-free-5757374.jpg",
-      imageAlt: "3-in-1 Havan Cup Combo + Nagchampa Trial Pack Free - STC™",
-      imageWidth: 967,
-      imageHeight: 1200,
-      isFeatured: true,
-    },
-    {
-      slug: "gift-boxes",
-      title: "Gift Boxes",
-      href: "/collections/gift-boxes",
-      imageUrl:
-        "/assets/collections/shri-ram-uphaar-ram-gift-collection-luxury-pooja-gift-box-4389234.jpg",
-      imageAlt: "Shri Ram Uphaar - Luxury Pooja Gift Box - STC™",
-      imageWidth: 967,
-      imageHeight: 1200,
-      isFeatured: false,
-    },
-    {
-      slug: "daily-ritual-kits",
-      title: "Daily Ritual Kits",
-      href: "/collections/daily-ritual-kits",
-      imageUrl: null,
-      imageAlt: null,
-      isFeatured: false,
-    },
-  ];
-
-  const collections = new Map<string, string>();
-  for (let i = 0; i < collectionRows.length; i++) {
-    const row = collectionRows[i];
-    if (!row) continue;
-    const saved = await db.collection.upsert({
-      where: { slug: row.slug },
-      create: {
-        slug: row.slug,
-        title: row.title,
-        href: row.href,
-        imageUrl: row.imageUrl,
-        imageAlt: row.imageAlt,
-        imageWidth: row.imageWidth,
-        imageHeight: row.imageHeight,
-        showInDirectory: true,
-        isFeatured: row.isFeatured,
-        sortOrder: i,
-        isActive: true,
-      },
-      update: {
-        title: row.title,
-        href: row.href,
-        imageUrl: row.imageUrl,
-        imageAlt: row.imageAlt,
-        sortOrder: i,
-      },
-    });
-    collections.set(row.slug, saved.id);
-  }
-
-  const categoryRows = [
-    {
-      slug: "incense-sticks",
-      name: "Incense",
-      hindiName: "अगरबत्ती",
-      metaLabel: "12 scents",
-      priceHint: "from ₹349",
-      imageUrl: "/assets/landing/sandalwood-refill-pack-480.png",
-      imageAlt: "Incense",
-      collectionSlug: "incense-sticks",
-      layoutType: CategoryLayoutType.INCENSE_BOX,
-      seoTitle: "Bambooless Incense Sticks – Low Smoke & Eco-Friendly – STC™",
-      seoDescription:
-        "Handcrafted bambooless incense sticks with zero bamboo core, low smoke, and 40+ minutes burn time across 12 traditional Indian scents from STC.",
-      heroEyebrow: "Bambooless Incense Sticks",
-      heroTitleMain: "Even my neighbour",
-      heroTitleEm: "loves the smell",
-      bannerTitle: "Pick any 3 scents.",
-      bannerDescription: "100 ml Chandan attar spray · 300 sticks and 2 free stands",
-      bannerPriceText: "₹1,099",
-      bannerCtaLabel: "Choose my 3",
-      bannerHref: "/pages/999-combo-free-chandan-attar-spray",
-      finderHeading: "Need help choosing?",
-      galleryHeading: "55,000+ ordered again",
-      comparisonHeading: "One stick for daily pooja",
-      comparisonLeftPrice: "₹5.99",
-      comparisonLeftLines: ["100 sticks", "100 days"],
-      comparisonRightPrice: "₹3.66",
-      comparisonRightLines: ["Box of 300", "300 days"],
-      reviewsHeading: "What buyers say",
-      faqsHeading: "Good to know first",
-      stickyIdleTitle: "Any 3 packs ₹1,099",
-      stickyIdleSubtitle: "+ a free attar spray + 2 free stands",
-      stickyIdleCtaLabel: "Choose my 3",
-      marqueeAfterIndex: 1,
-      bannerAfterIndex: 3,
-    },
-    {
-      slug: "organic-havan-cups",
-      name: "Havan cups",
-      hindiName: "हवन कप",
-      metaLabel: "3 scents",
-      priceHint: "from ₹599",
-      imageUrl: "/assets/landing/sandalwood-havan-cup-480.png",
-      imageAlt: "Havan cups",
-      collectionSlug: "organic-havan-cups",
-      layoutType: CategoryLayoutType.STANDARD_GRID,
-      seoTitle: "Organic Havan Cups - Pure Ingredients, Low Smoke – STC™",
-      seoDescription:
-        "Handcrafted desi cow dung and resin havan cups in Chandan, Guggal, and Loban. Each box includes a free ceramic holder.",
-      heroEyebrow: "Havan Cups",
-      heroTitleMain: "Quick little havan",
-      heroTitleEm: "for your home",
-      bannerTitle: "7 things for ₹1,299",
-      bannerDescription:
-        "20 Chandan + 20 Guggal + 20 Loban cups. 3 stands. A free Nagchampa pack.",
-      bannerCompareAtText: "₹1,499",
-      bannerPriceText: "₹1,299",
-      bannerUnitPriceText: "₹21.65 a cup",
-      bannerCtaLabel: "Add all 3 boxes",
-      finderHeading: "Need help choosing?",
-      galleryHeading: "In homes like yours",
-      comparisonHeading: "One havan a day",
-      comparisonLeftPrice: "₹29.95",
-      comparisonLeftLines: ["1 box of 20", "20 days"],
-      comparisonRightPrice: "₹21.65",
-      comparisonRightLines: ["3 boxes, 60 cups", "60 days"],
-      reviewsHeading: "What buyers say",
-      faqsHeading: "Good to know first",
-      stickyIdleTitle: "All 3 havan boxes ₹1,299",
-      stickyIdleSubtitle: "+ 3 ceramic stands + free Nagchampa pack",
-      stickyIdleCtaLabel: "Add all 3 boxes",
-      upsellCtaLabel: "Add all 3 boxes for ₹1,299",
-      marqueeAfterIndex: 1,
-      bannerAfterIndex: 3,
-    },
-    {
-      slug: "charcoal-free-dhoop-cones",
-      name: "Dhoop cones",
-      hindiName: "धूप",
-      metaLabel: "6 scents",
-      priceHint: "from ₹399",
-      imageUrl: "/assets/landing/dhoop-cone-combo-480.png",
-      imageAlt: "Dhoop cones",
-      collectionSlug: "charcoal-free-dhoop-cones",
-      layoutType: CategoryLayoutType.STANDARD_GRID,
-      wideLayoutOnDesktop: true,
-      seoTitle:
-        "Dhoop Cones for Pooja – 100% Natural & Fragrant | Low Smoke – STC™",
-      seoDescription:
-        "Charcoal-free Indian dhoop cones made with herbs, ghee, and cow dung in 6 natural scents. Free ceramic stand inside every pack.",
-      heroEyebrow: "Charcoal-Free Dhoop Cones",
-      heroTitleMain: "Traditional Indian dhoopam",
-      heroTitleEm: "made with herbs and ghee",
-      marqueeAfterIndex: 1,
-      bannerAfterIndex: 3,
-      finderAfterIndex: 5,
-    },
-    {
-      slug: "attar-spray",
-      name: "Attar spray",
-      hindiName: "इत्र स्प्रे",
-      metaLabel: "6 scents",
-      priceHint: "from ₹499",
-      imageUrl: "/assets/landing/chandan-attar-480.png",
-      imageAlt: "Attar spray",
-      collectionSlug: "attar-spray",
-      layoutType: CategoryLayoutType.STANDARD_GRID,
-      seoTitle: "Chandan Attar Spray for Pooja – Alcohol-Free Fragrance – STC™",
-      seoDescription:
-        "Alcohol-free sacred pooja attar sprays crafted with Ganga Jal and rose water in 6 traditional scents.",
-      heroEyebrow: "Attar Spray",
-      heroTitleMain: "2 sprays to turn",
-      heroTitleEm: "your home into a temple",
-    },
-    {
-      slug: "body-perfume",
-      name: "Body perfume",
-      hindiName: "परफ्यूम",
-      metaLabel: "6 scents",
-      priceHint: "₹999",
-      badgeText: "NEW",
-      imageUrl: "/assets/landing/kavach-perfume-480.jpg",
-      imageAlt: "Body perfume",
-      collectionSlug: "body-perfume",
-      layoutType: CategoryLayoutType.PERFUME_DISCOVERY,
-      seoTitle: "Body Perfume — STC™",
-      seoDescription:
-        "Alcohol-free 30 ml body perfumes — Samriddh, Sthir, Abhay, Yash, Kavach & Yoddha. Buy 2, get 1 free (any three for ₹1,999).",
-      heroEyebrow: "STC Body Perfumes",
-      heroTitleMain: "Find the fragrance",
-      heroTitleEm: "that feels like you.",
-      heroBannerImageUrl: "/assets/perfume/pv5-banner.webp",
-      heroBannerImageAlt: "STC alcohol-free body perfumes",
-    },
-    {
-      slug: "combos",
-      name: "Gifts & sets",
-      hindiName: "उपहार",
-      metaLabel: "Pooja sets & gift boxes",
-      priceHint: "from ₹749",
-      imageUrl: "/assets/landing/ganesha-pujan-combo-480.png",
-      imageAlt: "Gifts & sets",
-      collectionSlug: "combos",
-      layoutType: CategoryLayoutType.STANDARD_GRID,
-      preserveGridFlow: true,
-      seoTitle: "Pooja Combos — STC™",
-      seoDescription:
-        "Curated pooja and fragrance combo sets — sticks, dhoop cones, havan cups, and attar sprays bundled to save.",
-      heroEyebrow: "Pooja Combos",
-      heroTitleMain: "Perfect combo",
-      heroTitleEm: "for pooja",
-    },
-  ];
-
-  const categories = new Map<string, string>();
-  for (let i = 0; i < categoryRows.length; i++) {
-    const row = categoryRows[i];
-    if (!row) continue;
-    const saved = await db.category.upsert({
-      where: { slug: row.slug },
-      create: {
-        slug: row.slug,
-        name: row.name,
-        hindiName: row.hindiName,
-        metaLabel: row.metaLabel,
-        priceHint: row.priceHint,
-        badgeText: row.badgeText,
-        imageUrl: row.imageUrl,
-        imageAlt: row.imageAlt,
-        collectionId: collections.get(row.collectionSlug) ?? null,
-        layoutType: row.layoutType,
-        wideLayoutOnDesktop: row.wideLayoutOnDesktop ?? false,
-        preserveGridFlow: row.preserveGridFlow ?? false,
-        seoTitle: row.seoTitle,
-        seoDescription: row.seoDescription,
-        heroEyebrow: row.heroEyebrow,
-        heroTitleMain: row.heroTitleMain,
-        heroTitleEm: row.heroTitleEm,
-        heroBannerImageUrl: row.heroBannerImageUrl,
-        heroBannerImageAlt: row.heroBannerImageAlt,
-        bannerTitle: row.bannerTitle,
-        bannerDescription: row.bannerDescription,
-        bannerCompareAtText: row.bannerCompareAtText,
-        bannerPriceText: row.bannerPriceText,
-        bannerUnitPriceText: row.bannerUnitPriceText,
-        bannerCtaLabel: row.bannerCtaLabel,
-        bannerHref: row.bannerHref,
-        finderHeading: row.finderHeading,
-        galleryHeading: row.galleryHeading,
-        comparisonHeading: row.comparisonHeading,
-        comparisonLeftPrice: row.comparisonLeftPrice,
-        comparisonLeftLines: row.comparisonLeftLines ?? [],
-        comparisonRightPrice: row.comparisonRightPrice,
-        comparisonRightLines: row.comparisonRightLines ?? [],
-        reviewsHeading: row.reviewsHeading,
-        faqsHeading: row.faqsHeading,
-        stickyIdleTitle: row.stickyIdleTitle,
-        stickyIdleSubtitle: row.stickyIdleSubtitle,
-        stickyIdleCtaLabel: row.stickyIdleCtaLabel,
-        upsellCtaLabel: row.upsellCtaLabel,
-        marqueeAfterIndex: row.marqueeAfterIndex,
-        bannerAfterIndex: row.bannerAfterIndex,
-        finderAfterIndex: row.finderAfterIndex,
-        showInHeader: true,
-        showInRituals: true,
-        showInSearch: true,
-        sortOrder: i,
-        isActive: true,
-      },
-      update: {
-        name: row.name,
-        collectionId: collections.get(row.collectionSlug) ?? null,
-        seoTitle: row.seoTitle,
-        seoDescription: row.seoDescription,
-        heroEyebrow: row.heroEyebrow,
-        heroBannerImageAlt: row.heroBannerImageAlt,
-        sortOrder: i,
-      },
-    });
-    categories.set(row.slug, saved.id);
-  }
-
-  return { collections, categories };
-}
-
-async function seedOptionGroups(categories: Map<string, string>) {
-  const groupsSpec = [
-    {
-      slug: "time-of-day",
-      name: "When?",
-      displayKind: OptionDisplayKind.PILL,
-      equalWidthOnDesktop: false,
-      values: [
-        { slug: "morning", code: "a", label: "Morning" },
-        { slug: "evening", code: "e", label: "Evening" },
-      ],
-    },
-    {
-      slug: "incense-purpose",
-      name: "What is it for?",
-      displayKind: OptionDisplayKind.PILL,
-      equalWidthOnDesktop: false,
-      values: [
-        { slug: "daily-pooja", code: "p", label: "Daily pooja" },
-        { slug: "calm-home", code: "c", label: "Calm home" },
-        { slug: "nice-smell", code: "g", label: "Nice smell" },
-        { slug: "meditation", code: "m", label: "Meditation" },
-        { slug: "festivals", code: "f", label: "Festivals" },
-      ],
-    },
-    {
-      slug: "incense-aroma",
-      name: "Which smell do you love?",
-      displayKind: OptionDisplayKind.TILE,
-      equalWidthOnDesktop: false,
-      values: [
-        {
-          slug: "woody",
-          code: "w",
-          label: "Woody",
-          imageUrl: "/assets/incense/sgc-z-sandalwood.webp",
-        },
-        {
-          slug: "flowery",
-          code: "l",
-          label: "Flowery",
-          imageUrl: "/assets/incense/sgc-z-rose.webp",
-        },
-        {
-          slug: "fresh",
-          code: "r",
-          label: "Fresh",
-          imageUrl: "/assets/incense/sgc-z-tulsi.webp",
-        },
-        {
-          slug: "havan",
-          code: "h",
-          label: "Havan",
-          imageUrl: "/assets/incense/sgc-z-havan.webp",
-        },
-      ],
-    },
-    {
-      slug: "incense-filter",
-      name: "Filter",
-      displayKind: OptionDisplayKind.FILTER_TAB,
-      equalWidthOnDesktop: false,
-      values: [
-        { slug: "daily-pooja", code: "p", label: "Daily pooja" },
-        { slug: "calm-home", code: "c", label: "Calm home" },
-        { slug: "most-bought", code: "b", label: "Most bought" },
-        { slug: "top-rated", code: "t", label: "Top rated" },
-      ],
-    },
-    {
-      slug: "perfume-scent",
-      name: "Choose by scent",
-      displayKind: OptionDisplayKind.CHIP,
-      equalWidthOnDesktop: false,
-      values: [
-        { slug: "fresh-citrusy", label: "Fresh & citrusy" },
-        { slug: "warm-spicy", label: "Warm & spicy" },
-        { slug: "earthy-woody", label: "Earthy & woody" },
-        { slug: "rosy-floral", label: "Rosy & floral" },
-        { slug: "soft-creamy", label: "Soft & creamy" },
-        { slug: "deep-leathery", label: "Deep & leathery" },
-      ],
-    },
-    {
-      slug: "perfume-persona",
-      name: "Which feels most like you?",
-      displayKind: OptionDisplayKind.TILE,
-      equalWidthOnDesktop: false,
-      values: [
-        {
-          slug: "warm-magnetic",
-          label: "Warm",
-          subtitle: "& magnetic",
-          accentColor: "#C96A14",
-        },
-        {
-          slug: "sharp-grounded",
-          label: "Sharp",
-          subtitle: "& grounded",
-          accentColor: "#4F6E3F",
-        },
-        {
-          slug: "calm-composed",
-          label: "Calm",
-          subtitle: "& composed",
-          accentColor: "#7A4A2B",
-        },
-      ],
-    },
-  ];
-
-  const groupIds = new Map<string, string>();
-  const valueIds = new Map<string, string>();
-
-  for (let gi = 0; gi < groupsSpec.length; gi++) {
-    const g = groupsSpec[gi];
-    if (!g) continue;
-    const savedGroup = await db.optionGroup.upsert({
-      where: { slug: g.slug },
-      create: {
-        slug: g.slug,
-        name: g.name,
-        displayKind: g.displayKind,
-        equalWidthOnDesktop: g.equalWidthOnDesktop,
-        sortOrder: gi,
-      },
-      update: { name: g.name, displayKind: g.displayKind, sortOrder: gi },
-    });
-    groupIds.set(g.slug, savedGroup.id);
-
-    for (let vi = 0; vi < g.values.length; vi++) {
-      const v = g.values[vi];
-      if (!v) continue;
-      const savedVal = await db.optionValue.upsert({
-        where: { groupId_slug: { groupId: savedGroup.id, slug: v.slug } },
-        create: {
-          groupId: savedGroup.id,
-          slug: v.slug,
-          code: "code" in v ? v.code : undefined,
-          label: v.label,
-          subtitle: "subtitle" in v ? v.subtitle : undefined,
-          imageUrl: "imageUrl" in v ? v.imageUrl : undefined,
-          accentColor: "accentColor" in v ? v.accentColor : undefined,
-          sortOrder: vi,
-        },
-        update: { label: v.label, sortOrder: vi },
-      });
-      valueIds.set(`${g.slug}:${v.slug}`, savedVal.id);
-    }
-  }
-
-  const incenseId = categories.get("incense-sticks");
-  if (incenseId) {
-    const bindings: Array<{
-      groupSlug: string;
-      placement: OptionGroupPlacement;
-      includeAllOption?: boolean;
-      allOptionLabel?: string;
-    }> = [
+  await db.socialLink.createMany({
+    data: [
+      { platform: SocialPlatform.INSTAGRAM, label: "Instagram", href: "https://www.instagram.com/stc.store/", sortOrder: 0, isActive: true },
+      { platform: SocialPlatform.FACEBOOK, label: "Facebook", href: "https://www.facebook.com/stc.store/", sortOrder: 1, isActive: true },
+      { platform: SocialPlatform.YOUTUBE, label: "YouTube", href: "https://www.youtube.com/@stc_store", sortOrder: 2, isActive: true },
+      { platform: SocialPlatform.PINTEREST, label: "Pinterest", href: "https://www.pinterest.com/ashtavedawellnesss/", sortOrder: 3, isActive: true },
       {
-        groupSlug: "incense-filter",
-        placement: OptionGroupPlacement.FILTER_BAR,
-        includeAllOption: true,
-        allOptionLabel: "All",
+        platform: SocialPlatform.WHATSAPP,
+        label: "WhatsApp",
+        href: "https://api.whatsapp.com/send?phone=+919205809634&text=Namaste%20ji",
+        sortOrder: 4,
+        isActive: true,
       },
-      { groupSlug: "incense-aroma", placement: OptionGroupPlacement.FINDER },
-      { groupSlug: "incense-purpose", placement: OptionGroupPlacement.FINDER },
-      { groupSlug: "time-of-day", placement: OptionGroupPlacement.FINDER },
-    ];
-    for (let i = 0; i < bindings.length; i++) {
-      const b = bindings[i];
-      const optionGroupId = b ? groupIds.get(b.groupSlug) : undefined;
-      if (!b || !optionGroupId) continue;
-      await db.categoryOptionGroup.upsert({
-        where: {
-          categoryId_optionGroupId_placement: {
-            categoryId: incenseId,
-            optionGroupId,
-            placement: b.placement,
-          },
-        },
-        create: {
-          categoryId: incenseId,
-          optionGroupId,
-          placement: b.placement,
-          includeAllOption: b.includeAllOption ?? false,
-          allOptionLabel: b.allOptionLabel,
-          sortOrder: i,
-        },
-        update: { sortOrder: i },
-      });
-    }
-  }
+    ],
+  });
 
-  const perfumeId = categories.get("body-perfume");
-  if (perfumeId) {
-    const scentGroupId = groupIds.get("perfume-scent");
-    const personaGroupId = groupIds.get("perfume-persona");
-    if (scentGroupId) {
-      await db.categoryOptionGroup.upsert({
-        where: {
-          categoryId_optionGroupId_placement: {
-            categoryId: perfumeId,
-            optionGroupId: scentGroupId,
-            placement: OptionGroupPlacement.EDITORIAL_TAB,
-          },
-        },
-        create: {
-          categoryId: perfumeId,
-          optionGroupId: scentGroupId,
-          placement: OptionGroupPlacement.EDITORIAL_TAB,
-          includeAllOption: true,
-          allOptionLabel: "All six",
-          sortOrder: 0,
-        },
-        update: { sortOrder: 0 },
-      });
-    }
-    if (personaGroupId) {
-      await db.categoryOptionGroup.upsert({
-        where: {
-          categoryId_optionGroupId_placement: {
-            categoryId: perfumeId,
-            optionGroupId: personaGroupId,
-            placement: OptionGroupPlacement.PERSONA_DISCOVERY,
-          },
-        },
-        create: {
-          categoryId: perfumeId,
-          optionGroupId: personaGroupId,
-          placement: OptionGroupPlacement.PERSONA_DISCOVERY,
-          sortOrder: 1,
-        },
-        update: { sortOrder: 1 },
-      });
-    }
-  }
-
-  return { groupIds, valueIds };
+  await db.footerLink.deleteMany({});
+  await db.footerLink.createMany({
+    data: [
+      { columnTitle: "Shop", label: "All Incense Sticks", href: "/products", isExternal: false, sortOrder: 0, isActive: true },
+      { columnTitle: "Shop", label: "Bestsellers", href: "/products?category=bestsellers", isExternal: false, sortOrder: 1, isActive: true },
+      { columnTitle: "Shop", label: "Daily Pooja", href: "/products?category=daily-pooja", isExternal: false, sortOrder: 2, isActive: true },
+      { columnTitle: "Shop", label: "Sacred Floral", href: "/products?category=floral", isExternal: false, sortOrder: 3, isActive: true },
+      { columnTitle: "Shop", label: "Woody & Resin", href: "/products?category=woody-resin", isExternal: false, sortOrder: 4, isActive: true },
+      { columnTitle: "Shop", label: "Multi-Packs & Trials", href: "/products?category=multi-packs", isExternal: false, sortOrder: 5, isActive: true },
+      {
+        columnTitle: "Support",
+        label: "Track Order on WhatsApp",
+        href: "https://api.whatsapp.com/send?phone=+919205809634&text=Namaste%20ji%2C%20please%20track%20my%20order",
+        isExternal: true,
+        sortOrder: 6,
+        isActive: true,
+      },
+      {
+        columnTitle: "Support",
+        label: "Bulk & Temple Enquires",
+        href: "https://api.whatsapp.com/send?phone=+919205809634&text=Namaste%20ji%2C%20bulk%20enquiry",
+        isExternal: true,
+        sortOrder: 7,
+        isActive: true,
+      },
+      { columnTitle: "Support", label: "Common Questions (FAQs)", href: "/products#faq", isExternal: false, sortOrder: 8, isActive: true },
+      { columnTitle: "Support", label: "Buyer Reviews", href: "/products#reviews", isExternal: false, sortOrder: 9, isActive: true },
+    ],
+  });
 }
 
-async function seedProductsAndDetails(
-  collections: Map<string, string>,
-  categories: Map<string, string>,
-  valueIds: Map<string, string>,
-) {
-  await db.productVariant.updateMany({
-    where: { externalVariantId: { not: null } },
-    data: { externalVariantId: null },
-  });
+async function seedCategoriesAndProducts(): Promise<Map<string, string>> {
+  await db.productCategory.deleteMany({});
+  await db.productMedia.deleteMany({});
+  await db.productNote.deleteMany({});
+  await db.productSpec.deleteMany({});
+  await db.productIngredient.deleteMany({});
+  await db.productCraftNote.deleteMany({});
+  await db.productUsageStep.deleteMany({});
+  await db.productVariant.deleteMany({});
+  await db.product.deleteMany({});
+  await db.category.deleteMany({});
 
-  const incenseCatId = categories.get("incense-sticks");
-  const havanCatId = categories.get("organic-havan-cups");
-  const perfumeCatId = categories.get("body-perfume");
-  const combosCatId = categories.get("combos");
-  if (!incenseCatId || !havanCatId || !perfumeCatId || !combosCatId) {
-    throw new Error("Core categories missing during seed");
+  const categoryIdBySlug = new Map<string, string>();
+  for (const cat of SEED_CATEGORIES) {
+    const created = await db.category.create({
+      data: {
+        slug: cat.slug,
+        name: cat.name,
+        hindiName: cat.hindiName,
+        description: cat.description,
+        imageUrl: cat.imageUrl,
+        showInHeader: cat.showInHeader,
+        showOnHome: cat.showOnHome,
+        sortOrder: cat.sortOrder,
+        isActive: true,
+      },
+    });
+    categoryIdBySlug.set(cat.slug, created.id);
   }
 
-  // 1) Chandan Incense
-  const chandan = await db.product.upsert({
-    where: { slug: "chandan-incense" },
-    create: {
-      slug: "chandan-incense",
-      name: "Chandan",
-      fullName: "Chandan Refill Pack",
-      shortDescription: "Soft sandalwood for daily pooja",
-      categoryId: incenseCatId,
-      status: ProductStatus.ACTIVE,
-      primaryImageUrl: "/assets/incense/sgc-z-sandalwood.webp",
-      primaryImageAlt: "Chandan incense pack",
-      notesImageUrl: "/assets/incense/sgc-d-chandan.webp",
-      notesTagline: "Not your regular sandalwood",
-      badgeTag: "#1 Bestseller",
-      isFeatured: true,
-      isBestseller: true,
-      rating: 4.7,
-      reviewCount: 1629,
-      reviewsLabel: "900+ reviews",
-      searchKeywords: [
-        "chandan",
-        "sandalwood",
-        "incense",
-        "agarbatti",
-        "refill",
-        "bambooless",
-      ],
+  const productIdBySlug = new Map<string, string>();
+  const allProductCategories: Array<{ productId: string; categoryId: string; sortOrder: number }> = [];
+  const allVariants: Array<{
+    productId: string;
+    sku: string;
+    title: string;
+    stickCount: number;
+    weightGrams: number;
+    price: number;
+    compareAtPrice: number;
+    stockCount: number;
+    isDefault: boolean;
+    sortOrder: number;
+    isActive: boolean;
+  }> = [];
+  const allMedia: Array<{
+    productId: string;
+    role: ProductMediaRole;
+    url: string;
+    altText: string;
+    sortOrder: number;
+  }> = [];
+  const allNotes: Array<{
+    productId: string;
+    stage: string;
+    title: string;
+    description: string;
+    sortOrder: number;
+  }> = [];
+  const allSpecs: Array<{
+    productId: string;
+    kind: ProductSpecKind;
+    label: string;
+    value: string | null;
+    score: number | null;
+    sortOrder: number;
+  }> = [];
+  const allIngredients: Array<{
+    productId: string;
+    name: string;
+    role: string;
+    origin: string;
+    description: string;
+    sortOrder: number;
+  }> = [];
+  const allCraftNotes: Array<{
+    productId: string;
+    title: string;
+    body: string;
+    sortOrder: number;
+  }> = [];
+  const allUsageSteps: Array<{
+    productId: string;
+    stepNumber: number;
+    title: string;
+    instruction: string;
+  }> = [];
+
+  for (const item of SEED_PRODUCTS) {
+    const product = await db.product.create({
+      data: {
+        slug: item.slug,
+        name: item.name,
+        shortTitle: item.shortTitle,
+        hindiName: item.hindiName,
+        subtitle: item.subtitle,
+        description: item.description,
+        quote: item.quote,
+        scentGroup: item.scentGroup,
+        badge: item.badge,
+        burnTime: item.burnTime,
+        stickLength: item.stickLength,
+        netWeight: item.netWeight,
+        cardBgColor: item.cardBgColor,
+        status: item.status,
+        isBestseller: item.isBestseller,
+        showOnHome: item.showOnHome,
+        ratingAvg: item.ratingAvg,
+        ratingCount: item.ratingCount,
+        sortOrder: item.sortOrder,
+      },
+    });
+    productIdBySlug.set(item.slug, product.id);
+
+    item.categorySlugs.forEach((catSlug, sortOrder) => {
+      const catId = categoryIdBySlug.get(catSlug);
+      if (catId) {
+        allProductCategories.push({ productId: product.id, categoryId: catId, sortOrder });
+      }
+    });
+
+    item.variants.forEach((variant, sortOrder) => {
+      allVariants.push({
+        productId: product.id,
+        sku: variant.sku,
+        title: variant.title,
+        stickCount: variant.stickCount,
+        weightGrams: variant.weightGrams,
+        price: variant.price,
+        compareAtPrice: variant.compareAtPrice,
+        stockCount: variant.stockCount,
+        isDefault: Boolean(variant.isDefault ?? sortOrder === 0),
+        sortOrder,
+        isActive: true,
+      });
+    });
+
+    allMedia.push(
+      {
+        productId: product.id,
+        role: ProductMediaRole.PRIMARY,
+        url: item.primaryImage,
+        altText: item.name,
+        sortOrder: 0,
+      },
+      {
+        productId: product.id,
+        role: ProductMediaRole.CARD,
+        url: item.cardImage,
+        altText: `${item.name} scent notes`,
+        sortOrder: 1,
+      },
+      ...item.galleryImages.map((img, i) => ({
+        productId: product.id,
+        role: ProductMediaRole.GALLERY,
+        url: img,
+        altText: `${item.name} view ${i + 1}`,
+        sortOrder: i + 2,
+      })),
+    );
+
+    item.notes.forEach((note, sortOrder) => {
+      allNotes.push({ productId: product.id, ...note, sortOrder });
+    });
+
+    item.highlightChips.forEach((chip, sortOrder) => {
+      allSpecs.push({
+        productId: product.id,
+        kind: ProductSpecKind.HIGHLIGHT_CHIP,
+        label: chip,
+        value: chip,
+        score: null,
+        sortOrder,
+      });
+    });
+
+    item.traitMeters.forEach((meter, sortOrder) => {
+      allSpecs.push({
+        productId: product.id,
+        kind: ProductSpecKind.TRAIT_METER,
+        label: meter.label,
+        value: meter.value,
+        score: meter.score,
+        sortOrder,
+      });
+    });
+
+    item.ingredients.forEach((ing, sortOrder) => {
+      allIngredients.push({ productId: product.id, ...ing, sortOrder });
+    });
+
+    item.craftNotes.forEach((craft, sortOrder) => {
+      allCraftNotes.push({ productId: product.id, ...craft, sortOrder });
+    });
+
+    item.usageSteps.forEach((step) => {
+      allUsageSteps.push({ productId: product.id, ...step });
+    });
+  }
+
+  await db.productCategory.createMany({ data: allProductCategories });
+  await db.productVariant.createMany({ data: allVariants });
+  await db.productMedia.createMany({ data: allMedia });
+  await db.productNote.createMany({ data: allNotes });
+  await db.productSpec.createMany({ data: allSpecs });
+  await db.productIngredient.createMany({ data: allIngredients });
+  await db.productCraftNote.createMany({ data: allCraftNotes });
+  await db.productUsageStep.createMany({ data: allUsageSteps });
+
+  return productIdBySlug;
+}
+
+async function seedCartOffers() {
+  await db.offer.deleteMany({});
+  await db.offer.createMany({
+    data: [
+      {
+        title: "Buy 3+ Packs, Get 15% Off",
+        subtitle: "Automatic cart savings whenever you pick 3 or more incense packs.",
+        badgeText: "15% OFF · 3+ PACKS",
+        conditionType: OfferConditionType.PRODUCT_COUNT,
+        minProductCount: 3,
+        minCartAmount: null,
+        discountType: OfferDiscountType.PERCENTAGE,
+        discountValue: 15,
+        maxDiscountAmount: 1000,
+        priority: 10,
+        isActive: true,
+      },
+      {
+        title: "Save ₹200 on Orders Above ₹1,000",
+        subtitle: "Reach ₹1,000 in your bag and unlock flat ₹200 instant discount.",
+        badgeText: "₹200 OFF · ₹1,000+",
+        conditionType: OfferConditionType.CART_TOTAL,
+        minProductCount: null,
+        minCartAmount: 1000,
+        discountType: OfferDiscountType.FIXED_AMOUNT,
+        discountValue: 200,
+        maxDiscountAmount: null,
+        priority: 20,
+        isActive: true,
+      },
+      {
+        title: "Buy 5+ Packs, Get 22% Off",
+        subtitle: "Best household restock tier—unlock 22% off automatically with 5+ packs.",
+        badgeText: "22% OFF · 5+ PACKS",
+        conditionType: OfferConditionType.PRODUCT_COUNT,
+        minProductCount: 5,
+        minCartAmount: null,
+        discountType: OfferDiscountType.PERCENTAGE,
+        discountValue: 22,
+        maxDiscountAmount: 1500,
+        priority: 30,
+        isActive: true,
+      },
+    ],
+  });
+}
+
+async function seedReviewsAndFaqs(productIdBySlug: Map<string, string>) {
+  await db.review.deleteMany({});
+  const reviewsData = [
+    {
+      productId: productIdBySlug.get("chandan-incense") ?? null,
+      authorName: "Madhuri Deshmukh",
+      authorCity: "Pune",
+      rating: 5,
+      title: "Zero headache, smells like real aged chandan",
+      body: "Earlier I would cough from black charcoal agarbattis in a closed room. These Chandan sticks burn softly for 45 minutes and leave pure temple wood fragrance behind.",
+      variantLabel: "100 Sticks",
+      mediaUrls: ["/assets/pdp/sgc-pdp-rv-madhuri.webp", SEED_UGC_PHOTOS[0] ?? ""].filter(Boolean),
+      isVerifiedPurchase: true,
+      isApproved: true,
+      showOnHome: true,
+      showInGallery: true,
       sortOrder: 0,
     },
-    update: { rating: 4.7, reviewCount: 1629 },
-  });
-
-  await db.productVariant.upsert({
-    where: { slug: "godly-sandalwood" },
-    create: {
-      productId: chandan.id,
-      slug: "godly-sandalwood",
-      externalVariantId: "49988015751453",
-      label: "40",
-      quantity: 40,
-      unitName: "stick",
-      price: 349,
-      compareAtPrice: 449,
-      pricePerUnitLabel: "₹8.73 a stick",
-      href: "/products/godly-sandalwood",
-      sortOrder: 0,
-    },
-    update: { price: 349, compareAtPrice: 449 },
-  });
-
-  const chandan100 = await db.productVariant.upsert({
-    where: { slug: "sandalwood-refill-pack" },
-    create: {
-      productId: chandan.id,
-      slug: "sandalwood-refill-pack",
-      externalVariantId: "49988015718685",
-      label: "100 sticks",
-      quantity: 100,
-      unitName: "stick",
-      price: 599,
-      compareAtPrice: 849,
-      pricePerUnitLabel: "₹5.99 a stick",
-      description: "100 bambooless sticks",
-      freeNote: "With a free ceramic stand",
-      imageUrl: "/assets/landing/sandalwood-refill-pack-800.png",
-      href: "/products/sandalwood-refill-pack",
-      isRefillPack: true,
-      refillScentName: "Chandan",
-      isDefault: true,
+    {
+      productId: productIdBySlug.get("nagchampa-incense") ?? null,
+      authorName: "Rajeev Kulkarni",
+      authorCity: "Bengaluru",
+      rating: 5,
+      title: "Our entire family refuses any other agarbatti now",
+      body: "Bought Nagchampa and Kesar Chandan together to hit the 3-pack cart offer. Even hours after morning aarti the foyer feels peaceful.",
+      variantLabel: "100 Sticks",
+      mediaUrls: ["/assets/pdp/sgc-pdp-rv-rajeev.webp", SEED_UGC_PHOTOS[1] ?? ""].filter(Boolean),
+      isVerifiedPurchase: true,
+      isApproved: true,
+      showOnHome: true,
+      showInGallery: true,
       sortOrder: 1,
     },
-    update: { price: 599, compareAtPrice: 849 },
-  });
-
-  // 2) Mogra & Gulaab Incense (to demonstrate Morning vs Evening option filtering!)
-  const mogra = await db.product.upsert({
-    where: { slug: "mogra-incense" },
-    create: {
-      slug: "mogra-incense",
-      name: "Mogra",
-      fullName: "Mogra Refill Pack",
-      shortDescription: "Fresh gajra for a warm evening",
-      categoryId: incenseCatId,
-      status: ProductStatus.ACTIVE,
-      primaryImageUrl: "/assets/incense/sgc-z-jasmine.webp",
-      primaryImageAlt: "Mogra incense pack",
-      notesImageUrl: "/assets/incense/sgc-d-mogra.webp",
-      notesTagline: "Not just sweet. Fresh too",
-      badgeTag: "Fan favourite",
-      isBestseller: true,
-      rating: 4.7,
-      reviewCount: 551,
-      reviewsLabel: "300+ reviews",
-      searchKeywords: ["mogra", "jasmine", "incense", "agarbatti", "refill"],
-      sortOrder: 1,
-    },
-    update: { rating: 4.7, reviewCount: 551 },
-  });
-
-  const mogra100 = await db.productVariant.upsert({
-    where: { slug: "jasmine-refill-pack" },
-    create: {
-      productId: mogra.id,
-      slug: "jasmine-refill-pack",
-      externalVariantId: "49988015259933",
-      label: "100 sticks",
-      quantity: 100,
-      unitName: "stick",
-      price: 599,
-      compareAtPrice: 849,
-      pricePerUnitLabel: "₹5.99 a stick",
-      description: "100 bambooless sticks",
-      freeNote: "With a free ceramic stand",
-      imageUrl: "/assets/landing/mogra-refill-pack-800.png",
-      href: "/products/jasmine-refill-pack",
-      isRefillPack: true,
-      refillScentName: "Mogra",
-      isDefault: true,
-      sortOrder: 0,
-    },
-    update: { price: 599 },
-  });
-
-  const gulaab = await db.product.upsert({
-    where: { slug: "gulaab-incense" },
-    create: {
-      slug: "gulaab-incense",
-      name: "Gulaab",
-      fullName: "Gulaab Refill Pack",
-      shortDescription: "Fresh roses on your pooja thali",
-      categoryId: incenseCatId,
-      status: ProductStatus.ACTIVE,
-      primaryImageUrl: "/assets/incense/sgc-z-rose.webp",
-      primaryImageAlt: "Gulaab incense pack",
-      notesImageUrl: "/assets/incense/sgc-d-gulaab.webp",
-      notesTagline: "Rose with a fresh green side",
-      badgeTag: "Top 3",
-      isBestseller: true,
-      rating: 4.7,
-      reviewCount: 533,
-      reviewsLabel: "350+ reviews",
-      searchKeywords: ["gulaab", "rose", "incense", "agarbatti", "refill"],
+    {
+      productId: productIdBySlug.get("mogra-incense") ?? null,
+      authorName: "Neeraj Sharma",
+      authorCity: "Jaipur",
+      rating: 5,
+      title: "Fresh evening gajra without artificial sweetness",
+      body: "Most jasmine incense smells syrupy. STC Mogra actually has that crisp green flower stem note.",
+      variantLabel: "100 Sticks",
+      mediaUrls: ["/assets/pdp/sgc-pdp-rv-neeraj.webp", SEED_UGC_PHOTOS[2] ?? ""].filter(Boolean),
+      isVerifiedPurchase: true,
+      isApproved: true,
+      showOnHome: true,
+      showInGallery: true,
       sortOrder: 2,
     },
-    update: { rating: 4.7, reviewCount: 533 },
-  });
-
-  const gulaab100 = await db.productVariant.upsert({
-    where: { slug: "rose-refill-pack" },
-    create: {
-      productId: gulaab.id,
-      slug: "rose-refill-pack",
-      externalVariantId: "49988015685917",
-      label: "100 sticks",
-      quantity: 100,
-      unitName: "stick",
-      price: 599,
-      compareAtPrice: 849,
-      pricePerUnitLabel: "₹5.99 a stick",
-      description: "100 bambooless sticks",
-      freeNote: "With a free ceramic stand",
-      imageUrl: "/assets/landing/rose-refill-pack-800.png",
-      href: "/products/rose-refill-pack",
-      isRefillPack: true,
-      refillScentName: "Gulaab",
-      isDefault: true,
-      sortOrder: 0,
-    },
-    update: { price: 599 },
-  });
-
-  // 3) Guggal Havan Cup (Full PDP record)
-  const guggal = await db.product.upsert({
-    where: { slug: "guggal-havan-cup" },
-    create: {
-      slug: "guggal-havan-cup",
-      name: "Guggal havan cups",
-      fullName: "Guggal Havan Cup",
-      hindiLine: "गुग्गल हवन कप · कोयले की ज़रूरत नहीं · 20 cups",
-      shortDescription: "Deep, earthy guggal\nfor pooja days",
-      categoryId: havanCatId,
-      status: ProductStatus.ACTIVE,
-      primaryImageUrl: "/assets/havan/sgc-x-hv-guggal-1.webp",
-      primaryImageAlt: "Guggal Havan Cup",
-      secondSlideImageUrl: "/assets/havan/sgc-hv-stand.webp",
-      secondSlideAlt: "Ceramic havan cup holder",
-      secondSlideLabel: "Stand",
-      badgeTag: "“Smell is so good”",
-      rating: 4.8,
-      reviewCount: 337,
-      reviewsLabel: "140+ reviews",
-      ratingAriaLabel: "★ 140+ reviews of Guggal",
-      packSummaryLabel: "20 cups",
-      packSummaryStrike: 799,
-      smellNoteLabel: "Top note",
-      smellNoteTitle: "Deep, earthy guggal",
-      smellStrengthPercent: 75,
-      smellStrengthLabel: "Strength: medium to strong",
-      feelsLike: "a big pooja day",
-      notInsideText: "No coal needed",
-      ugcSummaryLabel: "58 real buyers shared photos · ★4.8",
-      trustBadgesImageUrl: "/assets/pdp/sgc-pdp-badges.webp",
-      trustBadgesAlt: "IFRA, MSME and Made in India badges",
-      trustBadgeLabels: ["IFRA compliant", "MSME", "Made in India"],
-      whatsappUrl:
-        "https://api.whatsapp.com/send?phone=+919205809634&text=Namaste+ji%2C+I+have+a+question+about+Guggal+havan+cups",
-      seoTitle: "Guggal Havan Cup — STC™",
-      seoDescription:
-        "Low-smoke charcoal-free Guggal Havan Cups — 20 cups with free ceramic stand. Hand sun-dried with olibanum, benzoin, guggul, and desi cow dung.",
-      sortOrder: 0,
-    },
-    update: { rating: 4.8, reviewCount: 337, seoTitle: "Guggal Havan Cup — STC™" },
-  });
-
-  const guggalPack1 = await db.productVariant.upsert({
-    where: { slug: "guggal-havan-cup-1-box" },
-    create: {
-      productId: guggal.id,
-      slug: "guggal-havan-cup-1-box",
-      externalVariantId: "49988014047517",
-      label: "1 box",
-      quantity: 20,
-      unitName: "cup",
-      price: 599,
-      compareAtPrice: 799,
-      pricePerUnitLabel: "₹29.95",
-      unitWord: "a cup",
-      description: "Deep, earthy guggal\nfor pooja days",
-      freeNote: "With a free ceramic stand",
-      tooltipTitle: "20 cups",
-      whySummary: "20 cups and a free ceramic stand. One cup is one small havan.",
-      imageUrl: "/assets/pdp/guggal-havan-cup-19944383.png",
-      href: "/products/guggal-havan-cup",
-      isDefault: true,
-      sortOrder: 0,
-    },
-    update: { price: 599 },
-  });
-
-  const havanCombo = await db.product.upsert({
-    where: { slug: "havan-cup-combo-pack" },
-    create: {
-      slug: "havan-cup-combo-pack",
-      name: "All 3 boxes",
-      fullName: "Havan Cups, All 3",
-      shortDescription: "60 cups · Chandan, Guggal, Lobaan",
-      categoryId: havanCatId,
-      status: ProductStatus.ACTIVE,
-      primaryImageUrl: "/assets/havan/sgc-x-cup-combo-1.webp",
-      primaryImageAlt: "All 3 havan cup boxes",
-      secondSlideImageUrl: "/assets/havan/sgc-hv-stand.webp",
-      secondSlideAlt: "Ceramic havan cup holder",
-      secondSlideLabel: "Stand",
-      badgeTag: "Best value",
-      isBestseller: true,
-      showInCartCrossSell: true,
-      rating: 4.8,
-      reviewCount: 467,
-      reviewsLabel: "160+ reviews",
-      searchKeywords: ["havan", "cups", "chandan", "guggal", "lobaan", "combo"],
-      sortOrder: 1,
-    },
-    update: { rating: 4.8, reviewCount: 467 },
-  });
-
-  const havanCombo60 = await db.productVariant.upsert({
-    where: { slug: "havan-cup-combo-60" },
-    create: {
-      productId: havanCombo.id,
-      slug: "havan-cup-combo-60",
-      externalVariantId: "49988015456541",
-      label: "60 cups",
-      quantity: 60,
-      unitName: "cup",
-      price: 1299,
-      compareAtPrice: 1499,
-      pricePerUnitLabel: "₹21.65 a cup",
-      unitWord: "a havan",
-      description: "20 Chandan, 20 Guggal,\n20 Loban",
-      freeNote: "3 stands + free pack",
-      badge: "Best price",
-      imageUrl:
-        "/assets/pdp/3-in-1-havan-cup-combo-nagchampa-trial-pack-free-5757374.jpg",
-      href: "/products/havan-cup-combo-pack",
-      isDefault: true,
-      sortOrder: 0,
-    },
-    update: { price: 1299 },
-  });
-
-  // 4) Perfumes (Samriddh & Kavach)
-  const samriddh = await db.product.upsert({
-    where: { slug: "samriddh-body-perfume-30-ml" },
-    create: {
-      slug: "samriddh-body-perfume-30-ml",
-      name: "Samriddh",
-      fullName: "Samriddh Body Perfume",
-      hindiName: "समृद्ध",
-      meaning: "abundant",
-      tagline: "Bright mandarin over creamy sandalwood",
-      shortDescription: "30 ml · alcohol-free",
-      wearPrompt: "the house is full and the table is laid",
-      categoryId: perfumeCatId,
-      status: ProductStatus.ACTIVE,
-      primaryImageUrl: "/assets/perfume/pv5-card-samriddh.webp",
-      primaryImageAlt: "Samriddh body perfume, 30 ml",
-      accentColor: "#C96A14",
-      mistColor: "#FFE9BF",
-      badgeTag: "#1 Best seller",
-      badgeIsTop: true,
-      rating: 4.75,
-      reviewCount: 52,
-      searchKeywords: ["samriddh", "perfume", "body perfume"],
-      sortOrder: 0,
-    },
-    update: { rating: 4.75, reviewCount: 52 },
-  });
-
-  await db.productVariant.upsert({
-    where: { slug: "samriddh-30ml" },
-    create: {
-      productId: samriddh.id,
-      slug: "samriddh-30ml",
-      externalVariantId: "67745564918045",
-      label: "30 ml",
-      quantity: 30,
-      unitName: "ml",
-      price: 999,
-      compareAtPrice: 1499,
-      prepaidPrice: 969,
-      isPerfume: true,
-      isDefault: true,
-      sortOrder: 0,
-    },
-    update: { price: 999 },
-  });
-
-  const kavach = await db.product.upsert({
-    where: { slug: "kavach-body-perfume-30-ml" },
-    create: {
-      slug: "kavach-body-perfume-30-ml",
-      name: "Kavach",
-      fullName: "Kavach Body Perfume",
-      hindiName: "कवच",
-      meaning: "armour",
-      tagline: "Fresh citrus with a peppery, woody edge",
-      shortDescription: "30 ml · alcohol-free",
-      wearPrompt: "the room is new and the day is full",
-      categoryId: perfumeCatId,
-      status: ProductStatus.ACTIVE,
-      primaryImageUrl: "/assets/perfume/pv5-card-kavach.webp",
-      primaryImageAlt: "Kavach body perfume, 30 ml",
-      accentColor: "#4F6E3F",
-      mistColor: "#F2FFE9",
-      badgeTag: "The fresh one",
-      isBestseller: true,
-      isNew: true,
-      rating: 4.85,
-      reviewCount: 40,
-      searchKeywords: ["kavach", "perfume", "body perfume", "alcohol-free"],
-      sortOrder: 1,
-    },
-    update: { rating: 4.85, reviewCount: 40 },
-  });
-
-  await db.productVariant.upsert({
-    where: { slug: "kavach-30ml" },
-    create: {
-      productId: kavach.id,
-      slug: "kavach-30ml",
-      externalVariantId: "67741500801309",
-      label: "30 ml",
-      quantity: 30,
-      unitName: "ml",
-      price: 999,
-      compareAtPrice: 1499,
-      prepaidPrice: 969,
-      isPerfume: true,
-      isDefault: true,
-      sortOrder: 0,
-    },
-    update: { price: 999 },
-  });
-
-  // 5) Gift box & Combo (Shri Ram Uphaar & Ananta)
-  const shriRam = await db.product.upsert({
-    where: { slug: "shri-ram-uphaar-gift-box" },
-    create: {
-      slug: "shri-ram-uphaar-gift-box",
-      name: "Shri Ram Uphaar",
-      fullName: "Shri Ram Uphaar Gift Box",
-      shortDescription: "A luxury pooja gift box for the people who matter.",
-      categoryId: combosCatId,
-      status: ProductStatus.ACTIVE,
-      primaryImageUrl: "/assets/landing/shri-ram-uphaar.jpg",
-      primaryImageAlt: "Shri Ram Uphaar luxury pooja gift box",
-      badgeTag: "GIFT BOX",
-      isFeatured: true,
-      rating: 4.9,
-      reviewCount: 87,
-      searchKeywords: ["shri ram", "uphaar", "gift", "gift sets", "box"],
-      sortOrder: 0,
-    },
-    update: { rating: 4.9, reviewCount: 87 },
-  });
-
-  await db.productVariant.upsert({
-    where: { slug: "shri-ram-uphaar-box" },
-    create: {
-      productId: shriRam.id,
-      slug: "shri-ram-uphaar-box",
-      label: "Gift box",
-      quantity: 1,
-      price: 1999,
-      isDefault: true,
-      sortOrder: 0,
-    },
-    update: { price: 1999 },
-  });
-
-  const ananta = await db.product.upsert({
-    where: { slug: "ananta-an-incense-experience" },
-    create: {
-      slug: "ananta-an-incense-experience",
-      name: "Ananta",
-      fullName: "Ananta — Our Rarest Stick",
-      shortDescription: "Sandalwood oil and oudh oil",
-      categoryId: combosCatId,
-      status: ProductStatus.ACTIVE,
-      primaryImageUrl: "/assets/combos/sgc-x-co-ananta-1.webp",
-      primaryImageAlt: "Ananta incense box",
-      badgeTag: "Premium",
-      isBestseller: true,
-      showInCartCrossSell: true,
-      rating: 4.8,
-      reviewCount: 292,
-      reviewsLabel: "70+ reviews",
-      searchKeywords: ["ananta", "premium", "incense", "rarest"],
-      sortOrder: 1,
-    },
-    update: { rating: 4.8, reviewCount: 292 },
-  });
-
-  await db.productVariant.upsert({
-    where: { slug: "ananta-60" },
-    create: {
-      productId: ananta.id,
-      slug: "ananta-60",
-      externalVariantId: "50401177174301",
-      label: "60 sticks",
-      quantity: 60,
-      unitName: "stick",
-      price: 999,
-      compareAtPrice: 1899,
-      pricePerUnitLabel: "₹16.65 a stick",
-      isDefault: true,
-      sortOrder: 0,
-    },
-    update: { price: 999 },
-  });
-
-  // Link Products -> Collections
-  const colBindings: Array<[string, string]> = [
-    ["all", chandan.id],
-    ["all", mogra.id],
-    ["all", gulaab.id],
-    ["all", guggal.id],
-    ["all", havanCombo.id],
-    ["all", samriddh.id],
-    ["all", kavach.id],
-    ["all", shriRam.id],
-    ["all", ananta.id],
-    ["incense-sticks", chandan.id],
-    ["incense-sticks", mogra.id],
-    ["incense-sticks", gulaab.id],
-    ["organic-havan-cups", guggal.id],
-    ["organic-havan-cups", havanCombo.id],
-    ["body-perfume", samriddh.id],
-    ["body-perfume", kavach.id],
-    ["combos", shriRam.id],
-    ["combos", ananta.id],
-    ["bestseller", chandan.id],
-    ["bestseller", havanCombo.id],
-    ["bestseller", kavach.id],
-  ];
-  for (let i = 0; i < colBindings.length; i++) {
-    const pair = colBindings[i];
-    if (!pair) continue;
-    const collectionId = collections.get(pair[0]);
-    if (!collectionId) continue;
-    await db.collectionProduct.upsert({
-      where: { collectionId_productId: { collectionId, productId: pair[1] } },
-      create: { collectionId, productId: pair[1], sortOrder: i },
-      update: { sortOrder: i },
-    });
-  }
-
-  // Assign Product Options (Morning / Evening / Purpose / Aroma / Filter / Persona)
-  const productOptionPairs: Array<[string, string]> = [
-    [chandan.id, "time-of-day:morning"],
-    [chandan.id, "incense-purpose:daily-pooja"],
-    [chandan.id, "incense-purpose:calm-home"],
-    [chandan.id, "incense-purpose:meditation"],
-    [chandan.id, "incense-aroma:woody"],
-    [chandan.id, "incense-filter:daily-pooja"],
-    [chandan.id, "incense-filter:most-bought"],
-    [mogra.id, "time-of-day:evening"],
-    [mogra.id, "incense-purpose:daily-pooja"],
-    [mogra.id, "incense-purpose:calm-home"],
-    [mogra.id, "incense-aroma:flowery"],
-    [mogra.id, "incense-aroma:fresh"],
-    [mogra.id, "incense-filter:top-rated"],
-    [gulaab.id, "time-of-day:morning"],
-    [gulaab.id, "incense-purpose:daily-pooja"],
-    [gulaab.id, "incense-aroma:flowery"],
-    [gulaab.id, "incense-filter:most-bought"],
-    [samriddh.id, "perfume-scent:fresh-citrusy"],
-    [samriddh.id, "perfume-scent:soft-creamy"],
-    [samriddh.id, "perfume-persona:warm-magnetic"],
-    [kavach.id, "perfume-scent:fresh-citrusy"],
-    [kavach.id, "perfume-scent:earthy-woody"],
-    [kavach.id, "perfume-persona:sharp-grounded"],
-  ];
-  for (let i = 0; i < productOptionPairs.length; i++) {
-    const pair = productOptionPairs[i];
-    if (!pair) continue;
-    const optionValueId = valueIds.get(pair[1]);
-    if (!optionValueId) continue;
-    await db.productOption.upsert({
-      where: { productId_optionValueId: { productId: pair[0], optionValueId } },
-      create: { productId: pair[0], optionValueId, sortOrder: i },
-      update: { sortOrder: i },
-    });
-  }
-
-  // Child details for Guggal PDP (Media, Specs, Ingredients, Craft Notes, Usage Steps, SeeWhy, Relations)
-  await db.productMedia.deleteMany({ where: { productId: guggal.id } });
-  const guggalGallery = [
     {
-      role: ProductMediaRole.GALLERY,
-      url: "/assets/pdp/guggal-havan-cup-19944381.png",
-      thumbUrl: "/assets/pdp/guggal-havan-cup-19944382.png",
-      alt: "Guggal Havan Cup",
-      width: 960,
-      height: 1200,
+      productId: productIdBySlug.get("kesar-chandan-incense") ?? null,
+      authorName: "Rahul Iyer",
+      authorCity: "Chennai",
+      rating: 5,
+      title: "Friday evenings feel genuinely festive",
+      body: "Subtle saffron warmth over sandalwood. Ash drops cleanly in one piece because there is no bamboo stick.",
+      variantLabel: "100 Sticks",
+      mediaUrls: ["/assets/pdp/sgc-pdp-rv-rahul.webp", SEED_UGC_PHOTOS[3] ?? ""].filter(Boolean),
+      isVerifiedPurchase: true,
+      isApproved: true,
+      showOnHome: true,
+      showInGallery: true,
+      sortOrder: 3,
     },
     {
-      role: ProductMediaRole.GALLERY,
-      url: "/assets/pdp/guggal-havan-cup-9003479.png",
-      thumbUrl: "/assets/pdp/guggal-havan-cup-90034791.png",
-      alt: "Guggal Havan Cup box contents",
-      width: 960,
-      height: 1200,
-    },
-    {
-      role: ProductMediaRole.GALLERY,
-      url: "/assets/pdp/guggal-havan-cup-6145262.png",
-      thumbUrl: "/assets/pdp/guggal-havan-cup-61452621.png",
-      alt: "Guggal Havan Cup ceramic holder and smoke",
-      width: 960,
-      height: 1200,
-    },
-  ];
-  for (let i = 0; i < guggalGallery.length; i++) {
-    const m = guggalGallery[i];
-    if (!m) continue;
-    await db.productMedia.create({ data: { productId: guggal.id, ...m, sortOrder: i } });
-  }
-
-  await db.productSpec.deleteMany({ where: { productId: guggal.id } });
-  const guggalSpecs = [
-    {
-      kind: ProductSpecKind.HIGHLIGHT_ICON,
-      iconKey: "cup",
-      label: "20 cups",
-      value: "20 cups",
-    },
-    {
-      kind: ProductSpecKind.HIGHLIGHT_ICON,
-      iconKey: "clock",
-      label: "Burns about 20 min",
-      value: "20 min",
-    },
-    {
-      kind: ProductSpecKind.HIGHLIGHT_ICON,
-      iconKey: "noCoal",
-      label: "No coal needed",
-      value: "No coal",
-    },
-    {
-      kind: ProductSpecKind.HIGHLIGHT_ICON,
-      iconKey: "stand",
-      label: "Free ceramic stand",
-      value: "Included",
-    },
-    {
-      kind: ProductSpecKind.DETAIL_ROW,
-      label: "Country of origin",
-      value: "Made In India",
-    },
-    { kind: ProductSpecKind.DETAIL_ROW, label: "Item form", value: "Havan Cups" },
-    {
-      kind: ProductSpecKind.DETAIL_ROW,
-      label: "Best before",
-      value: "24 Months of Manufacturing",
-    },
-  ];
-  for (let i = 0; i < guggalSpecs.length; i++) {
-    const s = guggalSpecs[i];
-    if (!s) continue;
-    await db.productSpec.create({ data: { productId: guggal.id, ...s, sortOrder: i } });
-  }
-
-  await db.productIngredient.deleteMany({ where: { productId: guggal.id } });
-  for (const [i, name] of [
-    "Olibanum",
-    "Benzoin",
-    "Guggul",
-    "Desi cow dung",
-    "STC secret herbs",
-  ].entries()) {
-    await db.productIngredient.create({
-      data: { productId: guggal.id, name, sortOrder: i },
-    });
-  }
-
-  await db.productUsageStep.deleteMany({ where: { productId: guggal.id } });
-  const steps = [
-    { iconKey: "plate", label: "Place on a plate" },
-    { iconKey: "flame", label: "Light 60 sec" },
-    { iconKey: "sit", label: "Sit about 20 min" },
-  ];
-  for (let i = 0; i < steps.length; i++) {
-    const step = steps[i];
-    if (!step) continue;
-    await db.productUsageStep.create({
-      data: { productId: guggal.id, ...step, sortOrder: i },
-    });
-  }
-
-  await db.seeWhyConfig.upsert({
-    where: { productId: guggal.id },
-    create: {
-      productId: guggal.id,
-      title: "Why ₹599 is worth it",
-      heading: "Why it costs more",
-      subline: "You pay for what goes into each cup.",
-      checks: [
-        "Olibanum, benzoin, guggul, desi cow dung and STC secret herbs",
-        "Real resins. Sun-dried by hand.",
-        "No coal needed",
-      ],
-      bullets: [
-        "1 cup a day = ₹30 a day",
-        "20 cups last 20 days",
-        "1 cup = 1 small havan",
-        "Free stand in the box",
-        "★4.8 from 337 reviews",
-      ],
-      upsellNote:
-        "Want it for less? All 3 boxes = ₹21.65 a cup. 60 cups, 3 free stands and a free Nagchampa pack.",
-      upsellCtaLabel: "Get all 3 · ₹1,299",
-      upsellTargetProductId: havanCombo.id,
-      upsellTargetVariantId: havanCombo60.id,
-    },
-    update: { title: "Why ₹599 is worth it" },
-  });
-
-  await db.productRelation.upsert({
-    where: {
-      sourceProductId_targetProductId_relationType: {
-        sourceProductId: guggal.id,
-        targetProductId: havanCombo.id,
-        relationType: ProductRelationType.UPSELL_BUNDLE,
-      },
-    },
-    create: {
-      sourceProductId: guggal.id,
-      targetProductId: havanCombo.id,
-      targetVariantId: havanCombo60.id,
-      relationType: ProductRelationType.UPSELL_BUNDLE,
-      customHeading: "All 3 havan boxes · ₹1,299",
-      customDescription:
-        "20 Chandan + 20 Guggal + 20 Loban cups. 3 free stands. Free Nagchampa pack. You save ₹498.",
-      customPrice: 1299,
-      customCompareAtPrice: 1797,
-      customCtaLabel: "Get all 3 · ₹1,299",
-      customImageUrl:
-        "/assets/pdp/3-in-1-havan-cup-combo-nagchampa-trial-pack-free-57573741.jpg",
-      sortOrder: 0,
-    },
-    update: { customPrice: 1299 },
-  });
-
-  await db.productRelation.upsert({
-    where: {
-      sourceProductId_targetProductId_relationType: {
-        sourceProductId: guggal.id,
-        targetProductId: chandan.id,
-        relationType: ProductRelationType.CROSS_SELL,
-      },
-    },
-    create: {
-      sourceProductId: guggal.id,
-      targetProductId: chandan.id,
-      targetVariantId: chandan100.id,
-      relationType: ProductRelationType.CROSS_SELL,
-      sortOrder: 0,
-    },
-    update: { sortOrder: 0 },
-  });
-
-  // Perfume notes with cutouts
-  await db.productNote.deleteMany({ where: { productId: samriddh.id } });
-  for (const [i, n] of [
-    {
-      label: "Top",
-      value: "Mandarin",
-      cutoutImageUrl: "/assets/perfume/pv5-cut-mandarin.webp",
-    },
-    {
-      label: "Heart",
-      value: "Sandalwood",
-      cutoutImageUrl: "/assets/perfume/pv5-cut-sandalwood.webp",
-    },
-    {
-      label: "Base",
-      value: "Vanilla",
-      cutoutImageUrl: "/assets/perfume/pv5-cut-vanilla.webp",
-    },
-  ].entries()) {
-    await db.productNote.create({ data: { productId: samriddh.id, ...n, sortOrder: i } });
-  }
-
-  return {
-    products: {
-      chandan,
-      mogra,
-      gulaab,
-      guggal,
-      havanCombo,
-      samriddh,
-      kavach,
-      shriRam,
-      ananta,
-    },
-    variants: { chandan100, mogra100, gulaab100, guggalPack1, havanCombo60 },
-  };
-}
-
-async function seedOffers(
-  products: {
-    chandan: { id: string };
-    mogra: { id: string };
-    gulaab: { id: string };
-    samriddh: { id: string };
-    kavach: { id: string };
-  },
-  variants: {
-    chandan100: { id: string };
-    mogra100: { id: string };
-    gulaab100: { id: string };
-  },
-  groupIds: Map<string, string>,
-) {
-  const any3 = await db.offer.upsert({
-    where: { slug: "999-combo-free-chandan-attar-spray" },
-    create: {
-      slug: "999-combo-free-chandan-attar-spray",
-      name: "Any 3 Packs + Free Chandan Attar Spray",
-      offerType: OfferType.BUILD_A_BOX,
-      headlineEmpty: "Pick any\n3 scents",
-      headlineComplete: "Your 3 scents\nare ready",
-      emblemTag: "The attar is free",
-      hangingTagTitle: "Free attar",
-      hangingTagSubtitle: "100 ml",
-      desktopGiftHighlight: "100 ml Chandan attar spray and 2 ceramic stands",
-      heroImageUrl: "/assets/offers/sgc-gp-attar.webp",
-      heroImageAlt: "3 STC packs with free attar and 2 stands",
-      backLinkLabel: "‹ All incense",
-      backLinkHref: "/collections/incense-sticks",
-      requiredSlots: 3,
-      allowDuplicatePicks: true,
-      offerPrice: 1099,
-      compareAtPrice: 1797,
-      unitPriceText: "₹3.66",
-      unitSummaryText: "300 sticks and 2 free stands",
-      valueSummaryHeading: "What you get",
-      valueSummaryFootnote: "The 3 packs alone are ₹1,797.",
-      ctaLabel: "Add box, ₹1,099",
-      seoTitle: "999 Combo + Free Chandan Attar Spray — STC™",
-      seoDescription:
-        "Pick any 3 incense refill packs (300 sticks) for ₹1,099 — includes a free 100 ml Chandan attar spray and 2 ceramic stands.",
-      isActive: true,
-      sortOrder: 0,
-    },
-    update: {
-      offerPrice: 1099,
-      compareAtPrice: 1797,
-      heroImageAlt: "3 STC packs with free attar and 2 stands",
-      seoTitle: "999 Combo + Free Chandan Attar Spray — STC™",
-    },
-  });
-
-  // Eligible incense refill products on Offers page (carrying Morning/Evening/Purpose options!)
-  const eligible = [
-    { productId: products.chandan.id, variantId: variants.chandan100.id },
-    { productId: products.mogra.id, variantId: variants.mogra100.id },
-    { productId: products.gulaab.id, variantId: variants.gulaab100.id },
-  ];
-  for (let i = 0; i < eligible.length; i++) {
-    const item = eligible[i];
-    if (!item) continue;
-    await db.offerProduct.upsert({
-      where: { offerId_productId: { offerId: any3.id, productId: item.productId } },
-      create: {
-        offerId: any3.id,
-        productId: item.productId,
-        variantId: item.variantId,
-        sortOrder: i,
-      },
-      update: { variantId: item.variantId, sortOrder: i },
-    });
-  }
-
-  // Bind OptionGroups (including Morning / Evening!) to Offers Page
-  const offerGroups: Array<{
-    slug: string;
-    placement: OptionGroupPlacement;
-    all?: string;
-  }> = [
-    { slug: "incense-filter", placement: OptionGroupPlacement.FILTER_BAR, all: "All" },
-    { slug: "incense-aroma", placement: OptionGroupPlacement.FINDER },
-    { slug: "incense-purpose", placement: OptionGroupPlacement.FINDER },
-    { slug: "time-of-day", placement: OptionGroupPlacement.FINDER },
-  ];
-  for (let i = 0; i < offerGroups.length; i++) {
-    const og = offerGroups[i];
-    const optionGroupId = og ? groupIds.get(og.slug) : undefined;
-    if (!og || !optionGroupId) continue;
-    await db.offerOptionGroup.upsert({
-      where: {
-        offerId_optionGroupId_placement: {
-          offerId: any3.id,
-          optionGroupId,
-          placement: og.placement,
-        },
-      },
-      create: {
-        offerId: any3.id,
-        optionGroupId,
-        placement: og.placement,
-        includeAllOption: Boolean(og.all),
-        allOptionLabel: og.all,
-        sortOrder: i,
-      },
-      update: { sortOrder: i },
-    });
-  }
-
-  await db.offerFreeGift.deleteMany({ where: { offerId: any3.id } });
-  await db.offerFreeGift.create({
-    data: {
-      offerId: any3.id,
-      title: "Chandan attar spray, 100 ml",
-      badgeText: "Free",
-      quantity: 1,
-      imageUrl: "/assets/attar/sgc-x-at-chandan-1.webp",
-      imageAlt: "Free attar spray",
-      sortOrder: 0,
-    },
-  });
-  await db.offerFreeGift.create({
-    data: {
-      offerId: any3.id,
-      title: "2 ceramic stands",
-      badgeText: "Free",
-      quantity: 2,
-      imageUrl: "/assets/offers/sgc-x-stand-free.webp",
-      imageAlt: "Free 2 ceramic stands",
-      sortOrder: 1,
-    },
-  });
-
-  await db.offerValueRow.deleteMany({ where: { offerId: any3.id } });
-  const rows = [
-    { label: "3 packs of 100 sticks", value: "₹1,797", isEmphasis: false },
-    { label: "Chandan attar spray, 100 ml", value: "Free", isEmphasis: false },
-    { label: "2 ceramic stands", value: "Free", isEmphasis: false },
-    { label: "You pay", value: "₹1,099", isEmphasis: true },
-  ];
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    if (!row) continue;
-    await db.offerValueRow.create({ data: { offerId: any3.id, ...row, sortOrder: i } });
-  }
-
-  return any3;
-}
-
-async function seedLandingPagesAndMenus(
-  categories: Map<string, string>,
-  products: {
-    chandan: { id: string };
-    mogra: { id: string };
-    gulaab: { id: string };
-    havanCombo: { id: string };
-    kavach: { id: string };
-    samriddh: { id: string };
-    shriRam: { id: string };
-    ananta: { id: string };
-  },
-) {
-  const homePage = await db.pageConfig.upsert({
-    where: { pageKey: "home" },
-    create: {
-      pageKey: "home",
-      title: "Home",
-      seoTitle: "STC – STC™",
-      seoDescription:
-        "Offer only what is pure. Bambooless incense, charcoal-free dhoop cones, handmade havan cups, and alcohol-free attar & body perfume from STC.",
-      exactTitle: true,
-    },
-    update: {
-      seoTitle: "STC – STC™",
-      seoDescription:
-        "Offer only what is pure. Bambooless incense, charcoal-free dhoop cones, handmade havan cups, and alcohol-free attar & body perfume from STC.",
-    },
-  });
-
-  // Hero Carousel Section + Slide + Buttons + Stats
-  const heroSection = await db.pageSection.upsert({
-    where: { pageId_sectionKey: { pageId: homePage.id, sectionKey: "hero" } },
-    create: {
-      pageId: homePage.id,
-      sectionKey: "hero",
-      sectionType: PageSectionType.HERO_CAROUSEL,
-      sortOrder: 0,
-    },
-    update: { sortOrder: 0 },
-  });
-
-  await db.carouselSlide.deleteMany({ where: { sectionId: heroSection.id } });
-  const slide1 = await db.carouselSlide.create({
-    data: {
-      sectionId: heroSection.id,
-      eyebrow: "Bambooless · Charcoal-free · Handmade havan",
-      title: "Offer only",
-      titleHighlight: "what is pure.",
-      description:
-        "Incense, dhoop and havan cups made the way they were made for centuries, for the pooja room in a modern home.",
-      desktopImageUrl: "/assets/landing/sd-home-hero-desktop.png",
-      desktopImageAlt:
-        "STC Chandan refill pack on a carved stone plinth beside a burning bambooless stick and a brass diya",
-      desktopImageWidth: 2400,
-      desktopImageHeight: 1357,
-      mobileImageUrl: "/assets/landing/sd-home-hero-mobile.png",
-      mobileImageAlt:
-        "STC Chandan refill pack on a carved stone plinth with incense smoke rising",
-      mobileImageWidth: 1080,
-      mobileImageHeight: 1350,
-      linkedProductId: products.chandan.id,
-      sortOrder: 0,
-      isActive: true,
-    },
-  });
-
-  await db.actionButton.deleteMany({ where: { slideId: slide1.id } });
-  await db.actionButton.create({
-    data: {
-      slideId: slide1.id,
-      label: "Shop incense",
-      href: "/collections/incense-sticks",
-      variant: ButtonVariant.PRIMARY,
-      actionType: ButtonActionType.NAVIGATE,
-      sortOrder: 0,
-    },
-  });
-  await db.actionButton.create({
-    data: {
-      slideId: slide1.id,
-      label: "Any 3 for ₹1,099",
-      href: "/pages/999-combo-free-chandan-attar-spray",
-      variant: ButtonVariant.OUTLINE,
-      actionType: ButtonActionType.NAVIGATE,
-      sortOrder: 1,
-    },
-  });
-
-  await db.sectionStat.deleteMany({ where: { sectionId: heroSection.id } });
-  await db.sectionStat.create({
-    data: {
-      sectionId: heroSection.id,
-      value: "4.7",
-      label: "Chandan, 1629 reviews",
-      iconKey: "star",
-      sortOrder: 0,
-    },
-  });
-  await db.sectionStat.create({
-    data: {
-      sectionId: heroSection.id,
-      value: "5 lakh+",
-      label: "happy customers",
-      sortOrder: 1,
-    },
-  });
-
-  // Bestsellers section on Home
-  const bestsellersSection = await db.pageSection.upsert({
-    where: { pageId_sectionKey: { pageId: homePage.id, sectionKey: "bestsellers" } },
-    create: {
-      pageId: homePage.id,
-      sectionKey: "bestsellers",
-      sectionType: PageSectionType.PRODUCT_GRID,
-      eyebrow: "Most loved",
-      title: "Chosen again and again",
+      productId: productIdBySlug.get("ananta-incense-box") ?? null,
+      authorName: "Kavita Menon",
+      authorCity: "Kochi",
+      rating: 5,
+      title: "Best introduction to all STC signature scents",
+      body: "Ordered Ananta for housewarming and ended up keeping it. Having Oudh, Nagchampa, and Mogra in one keepsake box made choosing our 100-stick refill effortless.",
+      variantLabel: "60 Sticks (6 Scents)",
+      mediaUrls: [SEED_UGC_PHOTOS[4] ?? ""].filter(Boolean),
+      isVerifiedPurchase: true,
+      isApproved: true,
+      showOnHome: true,
+      showInGallery: true,
       sortOrder: 4,
     },
-    update: { eyebrow: "Most loved", title: "Chosen again and again" },
-  });
-
-  await db.actionButton.deleteMany({ where: { sectionId: bestsellersSection.id } });
-  await db.actionButton.create({
-    data: {
-      sectionId: bestsellersSection.id,
-      label: "View all bestsellers",
-      href: "/collections/bestseller",
-      variant: ButtonVariant.LINK,
-      actionType: ButtonActionType.NAVIGATE,
-      sortOrder: 0,
-    },
-  });
-
-  await db.sectionItem.deleteMany({ where: { sectionId: bestsellersSection.id } });
-  for (const [i, prod] of [
-    products.chandan,
-    products.havanCombo,
-    products.kavach,
-    products.mogra,
-    products.gulaab,
-    products.ananta,
-  ].entries()) {
-    await db.sectionItem.create({
-      data: {
-        sectionId: bestsellersSection.id,
-        itemType: SectionItemType.PRODUCT,
-        productId: prod.id,
-        sortOrder: i,
-      },
-    });
-  }
-
-  // Scent Ribbon + Collection Marquees
-  await db.marqueeItem.deleteMany({});
-  for (const [i, text] of [
-    "Chandan",
-    "Mogra",
-    "Nagchampa",
-    "Kesar Chandan",
-    "Gulaab",
-    "Devi",
-    "Bhairav",
-    "Kapoor",
-    "Oudh",
-    "Kasturi",
-    "Tulsi",
-  ].entries()) {
-    await db.marqueeItem.create({
-      data: { placement: MarqueePlacement.LANDING_RIBBON, text, sortOrder: i },
-    });
-  }
-
-  // Header Nav Menu Groups
-  const navSpecs = [
     {
-      key: "incense",
-      label: "Incense",
-      href: "/collections/incense-sticks",
-      catSlug: "incense-sticks",
-      eyebrow: "Shop incense",
-      allLabel: "All 12 scents",
+      productId: productIdBySlug.get("oudh-incense") ?? null,
+      authorName: "Arjun Malhotra",
+      authorCity: "New Delhi",
+      rating: 5,
+      title: "Deep woody oudh that doesn't choke the room",
+      body: "Light one Oudh stick after dinner and it gives warm agarwood ambiance for nearly an hour without harsh smoke.",
+      variantLabel: "100 Sticks",
+      mediaUrls: [SEED_UGC_PHOTOS[5] ?? ""].filter(Boolean),
+      isVerifiedPurchase: true,
+      isApproved: true,
+      showOnHome: true,
+      showInGallery: true,
+      sortOrder: 5,
     },
     {
-      key: "havan",
-      label: "Havan cups",
-      href: "/collections/organic-havan-cups",
-      catSlug: "organic-havan-cups",
-      eyebrow: "Shop havan cups",
-      allLabel: "All havan cups",
+      productId: productIdBySlug.get("camphor-incense") ?? null,
+      authorName: "Sneha Joshi",
+      authorCity: "Ahmedabad",
+      rating: 5,
+      title: "Instant morning reset before yoga",
+      body: "Clean cooling Bhimseni camphor clears monsoon dampness in minutes.",
+      variantLabel: "100 Sticks",
+      mediaUrls: [SEED_UGC_PHOTOS[6] ?? "", SEED_UGC_PHOTOS[7] ?? ""].filter(Boolean),
+      isVerifiedPurchase: true,
+      isApproved: true,
+      showOnHome: false,
+      showInGallery: true,
+      sortOrder: 6,
     },
     {
-      key: "dhoop",
-      label: "Dhoop cones",
-      href: "/collections/charcoal-free-dhoop-cones",
-      catSlug: "charcoal-free-dhoop-cones",
-      eyebrow: "Shop dhoop cones",
-      allLabel: "All 6 dhoop scents",
-    },
-    {
-      key: "attar",
-      label: "Attar spray",
-      href: "/collections/attar-spray",
-      catSlug: "attar-spray",
-      eyebrow: "Shop attar spray",
-      allLabel: "All 6 sprays",
-    },
-    {
-      key: "perfume",
-      label: "Perfume",
-      href: "/collections/body-perfume",
-      catSlug: "body-perfume",
-      eyebrow: "Shop perfume",
-      allLabel: "All perfumes",
-    },
-    {
-      key: "gifts",
-      label: "Gifts & combos",
-      href: "/collections/combos",
-      catSlug: "combos",
-      eyebrow: "Shop gifts & combos",
-      allLabel: "All sets",
-    },
-    {
-      key: "offers",
-      label: "Offers",
-      href: "/pages/999-combo-free-chandan-attar-spray",
-      catSlug: null,
-      eyebrow: "Shop offers",
-      allLabel: "Any 3 for ₹1,099",
+      productId: productIdBySlug.get("trial-5-scents-pack") ?? null,
+      authorName: "Devika Nair",
+      authorCity: "Hyderabad",
+      rating: 5,
+      title: "Tried five scents and reordered three big packs",
+      body: "Great packaging, fast 2-day delivery, and automatic cart savings kicked in right in the bag.",
+      variantLabel: "120 Sticks (5 Scents)",
+      mediaUrls: [SEED_UGC_PHOTOS[8] ?? "", SEED_UGC_PHOTOS[9] ?? ""].filter(Boolean),
+      isVerifiedPurchase: true,
+      isApproved: true,
+      showOnHome: false,
+      showInGallery: true,
+      sortOrder: 7,
     },
   ];
-  for (let i = 0; i < navSpecs.length; i++) {
-    const nav = navSpecs[i];
-    if (!nav) continue;
-    const catId = nav.catSlug ? (categories.get(nav.catSlug) ?? null) : null;
-    const group = await db.navMenuGroup.upsert({
-      where: { location_key: { location: NavLocation.HEADER, key: nav.key } },
-      create: {
-        location: NavLocation.HEADER,
-        key: nav.key,
-        label: nav.label,
-        href: nav.href,
-        eyebrow: nav.eyebrow,
-        allLinkLabel: nav.allLabel,
-        allLinkHref: nav.href,
-        categoryId: catId,
-        sortOrder: i,
-        isActive: true,
-      },
-      update: { label: nav.label, href: nav.href, categoryId: catId, sortOrder: i },
-    });
-
-    if (nav.key === "incense") {
-      await db.navLinkColumn.deleteMany({ where: { menuGroupId: group.id } });
-      const bigCol = await db.navLinkColumn.create({
-        data: { menuGroupId: group.id, kind: NavColumnKind.BIG_LINK, sortOrder: 0 },
-      });
-      await db.navLinkItem.create({
-        data: {
-          columnId: bigCol.id,
-          label: "Chandan",
-          href: "/products/sandalwood-refill-pack",
-          productId: products.chandan.id,
-          sortOrder: 0,
-        },
-      });
-      await db.navFeaturedProduct.deleteMany({ where: { menuGroupId: group.id } });
-      await db.navFeaturedProduct.create({
-        data: {
-          menuGroupId: group.id,
-          productId: products.chandan.id,
-          customTitle: "Chandan",
-          customMeta: "★ 4.7 · 1,629 reviews",
-          customPriceLabel: "₹599",
-          customImageUrl: "/assets/menu/sgc-z-sandalwood.webp",
-          aspectRatio: "1/1",
-          sortOrder: 0,
-        },
-      });
-    }
-  }
-}
-
-async function seedReviewsAndFaqs(
-  categories: Map<string, string>,
-  products: { chandan: { id: string }; guggal: { id: string } },
-  offerId: string,
-) {
-  const incenseCatId = categories.get("incense-sticks") ?? null;
-  const havanCatId = categories.get("organic-havan-cups") ?? null;
-
-  await db.review.deleteMany({});
-  const reviews = [
-    {
-      authorName: "Aarathi",
-      authorInitial: "A",
-      quote: "I feel the same energy of love.",
-      productId: products.chandan.id,
-      categoryId: incenseCatId,
-      photoUrl: "/assets/incense/sgc-u400.webp",
-      placements: [ReviewPlacement.LANDING_VOICES, ReviewPlacement.UGC_GALLERY],
-      isFeatured: true,
-    },
-    {
-      authorName: "Neha",
-      authorInitial: "N",
-      quote: "Very refreshing fregnance...I really love this product",
-      productId: products.chandan.id,
-      categoryId: incenseCatId,
-      productLabel: "Chandan",
-      photoUrl: "/assets/incense/sgc-hv-j114.webp",
-      placements: [ReviewPlacement.CATEGORY_REVIEWS, ReviewPlacement.PRODUCT_REVIEWS],
-      isFeatured: true,
-    },
-    {
-      authorName: "Priya",
-      authorInitial: "P",
-      quote: "Feels god presence with the product. Home feels like a spiritual place.",
-      productId: products.guggal.id,
-      categoryId: havanCatId,
-      productLabel: "Guggal",
-      reviewDateLabel: "22 Nov 2026",
-      placements: [ReviewPlacement.PRODUCT_REVIEWS, ReviewPlacement.CATEGORY_REVIEWS],
-      isFeatured: true,
-    },
-    {
-      authorName: "Ashween",
-      authorInitial: "A",
-      quote:
-        "A divine product with a clear purpose and clear intents which are fulfilled. Blessings",
-      productId: products.guggal.id,
-      categoryId: havanCatId,
-      productLabel: "Guggal Havan Cups",
-      photoUrl: "/assets/pdp/sgc-ugc-21.webp",
-      placements: [ReviewPlacement.UGC_GALLERY, ReviewPlacement.PRODUCT_REVIEWS],
-      isFeatured: true,
-    },
-  ];
-  for (let i = 0; i < reviews.length; i++) {
-    const r = reviews[i];
-    if (!r) continue;
-    await db.review.create({
-      data: { ...r, sortOrder: i, isApproved: true, isVerified: true },
-    });
-  }
+  await db.review.createMany({ data: reviewsData });
 
   await db.faq.deleteMany({});
-  const faqs = [
-    {
-      scope: FaqScope.CATEGORY,
-      categoryId: incenseCatId,
-      question: "Why is it ₹599?",
-      answer:
-        "You get 100 handmade sticks and a free stand. ₹5.99 a stick. Any 3 packs: ₹3.66 a stick.",
-      defaultOpen: true,
-    },
-    {
-      scope: FaqScope.PRODUCT,
-      productId: products.guggal.id,
-      question: "Why ₹599?",
-      hindiQuestion: "Itna price kyun?",
-      answer:
-        "You get 20 cups. 1 havan = just ₹30. The stand is free. Real resins, sun-dried by hand.",
-      defaultOpen: true,
-    },
-    {
-      scope: FaqScope.OFFER,
-      offerId,
-      question: "What do I get for ₹1,099?",
-      answer:
-        "3 packs of 100 sticks, in the scents you pick. A free 100 ml Chandan attar spray. 2 free stands.",
-      defaultOpen: true,
-    },
-  ];
-  for (let i = 0; i < faqs.length; i++) {
-    const f = faqs[i];
-    if (!f) continue;
-    await db.faq.create({ data: { ...f, sortOrder: i, isActive: true } });
-  }
-}
-
-async function hashCredentialPassword(password: string): Promise<string> {
-  const salt = randomBytes(16).toString("hex");
-  const key = await new Promise<Buffer>((resolve, reject) => {
-    scrypt(
-      password.normalize("NFKC"),
-      salt,
-      64,
-      { N: 16384, r: 16, p: 1, maxmem: 128 * 16384 * 16 * 2 },
-      (err, derivedKey) => {
-        if (err) reject(err);
-        else resolve(derivedKey);
+  await db.faq.createMany({
+    data: [
+      {
+        scope: FaqScope.GLOBAL,
+        productId: null,
+        question: "Why are STC incense sticks bamboo-less?",
+        answer:
+          "Regular agarbattis wrap fragrance around an inner bamboo splint that burns into bitter wood smoke. Our sticks are rolled entirely from aromatic woods, herbs, dried petals, and natural jiggat gum for cleaner breathing indoors.",
+        sortOrder: 0,
+        isActive: true,
       },
-    );
+      {
+        scope: FaqScope.GLOBAL,
+        productId: null,
+        question: "How do cart offers and discounts apply?",
+        answer:
+          "No coupon code is needed. Whenever your cart meets a pack-count rule (like 3+ packs for 15% off) or a cart-total threshold (like ₹200 off above ₹1,000), the highest eligible discount applies automatically in your bag.",
+        sortOrder: 1,
+        isActive: true,
+      },
+      {
+        scope: FaqScope.PRODUCTS,
+        productId: null,
+        question: "How long does each bamboo-less incense stick burn?",
+        answer:
+          "Every 19 cm hand-rolled stick burns slowly for 40 to 45 minutes depending on room breeze and ventilation.",
+        sortOrder: 2,
+        isActive: true,
+      },
+      {
+        scope: FaqScope.PRODUCTS,
+        productId: null,
+        question: "Which pack is best if I am ordering for the first time?",
+        answer:
+          "If you love classic sandalwood, start with the Chandan 100-Stick Pack. To explore multiple scents at once, pick the 5-Scent Trial Pack (120 sticks) or Ananta 6-Scent Signature Box.",
+        sortOrder: 3,
+        isActive: true,
+      },
+      {
+        scope: FaqScope.PRODUCTS,
+        productId: null,
+        question: "What if a box arrives damaged or an item is missing?",
+        answer:
+          "Message us on WhatsApp with a quick photo within 24 hours of delivery and we send a fresh replacement immediately.",
+        sortOrder: 4,
+        isActive: true,
+      },
+      {
+        scope: FaqScope.PRODUCT,
+        productId: productIdBySlug.get("chandan-incense") ?? null,
+        question: "Should I pick 40 sticks or 100 sticks for daily pooja?",
+        answer:
+          "For morning aarti once a day, the 100-Stick Refill lasts over three months and brings the per-stick cost down significantly.",
+        sortOrder: 5,
+        isActive: true,
+      },
+    ],
   });
-  return `${salt}:${key.toString("hex")}`;
 }
 
 async function seedOptionalAdminUser() {
   const email = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
-  const password = process.env.SEED_ADMIN_PASSWORD;
+  const password = process.env.SEED_ADMIN_PASSWORD?.trim();
+  if (!email || !password) return;
+
   const name = process.env.SEED_ADMIN_NAME?.trim() || "STC Admin";
+  const passwordHash = await hashScryptPassword(password);
 
-  if (!email || !password) {
-    console.log(
-      "Skipping admin user seed (set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in packages/db/.env to seed a dev admin).",
-    );
-    return;
-  }
-
-  const passwordHash = await hashCredentialPassword(password);
   const existing = await db.user.findUnique({ where: { email } });
-
   const user = existing
     ? await db.user.update({
         where: { id: existing.id },
-        data: { name, role: "ADMIN", emailVerified: true },
+        data: { name, role: Role.ADMIN, emailVerified: true },
       })
     : await db.user.create({
         data: {
           id: randomUUID(),
           name,
           email,
-          role: "ADMIN",
+          role: Role.ADMIN,
           emailVerified: true,
         },
       });
@@ -2223,7 +939,6 @@ async function seedOptionalAdminUser() {
   const existingAccount = await db.account.findFirst({
     where: { userId: user.id, providerId: "credential" },
   });
-
   if (existingAccount) {
     await db.account.update({
       where: { id: existingAccount.id },
@@ -2240,48 +955,22 @@ async function seedOptionalAdminUser() {
       },
     });
   }
-
-  console.log(`Seeded ADMIN user -> ${email}`);
 }
 
 async function main() {
-  await seedOptionalAdminUser();
+  console.log("Seeding STC Incense Storefront database...");
   await seedSiteSettings();
-  await seedAnnouncementsAndTrust();
-  const { collections, categories } = await seedCollectionsAndCategories();
-  const { groupIds, valueIds } = await seedOptionGroups(categories);
-  const { products, variants } = await seedProductsAndDetails(
-    collections,
-    categories,
-    valueIds,
-  );
-  const offer = await seedOffers(products, variants, groupIds);
-  await seedLandingPagesAndMenus(categories, products);
-  await seedReviewsAndFaqs(categories, products, offer.id);
-  await seedStorefrontComplete(db);
-
-  const [
-    collectionCount,
-    categoryCount,
-    productCount,
-    optionValueCount,
-    slideCount,
-    reviewCount,
-  ] = await Promise.all([
-    db.collection.count(),
-    db.category.count(),
-    db.product.count(),
-    db.optionValue.count(),
-    db.carouselSlide.count(),
-    db.review.count(),
-  ]);
-
+  await seedHeroAndChrome();
+  const productIdBySlug = await seedCategoriesAndProducts();
+  await seedCartOffers();
+  await seedReviewsAndFaqs(productIdBySlug);
+  await seedOptionalAdminUser();
   console.log(
-    `Seed complete via PrismaNeonHttp -> collections=${collectionCount}, categories=${categoryCount}, products=${productCount}, optionValues=${optionValueCount}, carouselSlides=${slideCount}, reviews=${reviewCount}`,
+    `Done! Seeded ${SEED_CATEGORIES.length} categories, ${SEED_PRODUCTS.length} incense products, cart offers, hero & chrome.`,
   );
 }
 
-main().catch((err: unknown) => {
-  console.error(err);
+main().catch((err) => {
+  console.error("Seed failed:", err);
   process.exit(1);
 });

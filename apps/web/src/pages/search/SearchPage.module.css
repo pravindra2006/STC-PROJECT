@@ -1,6 +1,6 @@
 .page {
-  background: var(--bg-cream, #fbf8f1);
-  color: var(--ink, #23180c);
+  background: var(--surface-cream, #fbf8f1);
+  color: var(--inc-ink, #23180c);
   min-height: 60vh;
   padding: 2rem 1rem 4rem;
   overflow-x: clip;
@@ -20,7 +20,7 @@
   font-size: 0.78rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--brand, #c96a14);
+  color: var(--color-primary, #9a6212);
   margin: 0 0 0.45rem;
   font-weight: 700;
 }
@@ -140,8 +140,8 @@
 }
 
 .chip:hover {
-  border-color: var(--brand, #c96a14);
-  color: var(--brand, #c96a14);
+  border-color: var(--color-primary, #9a6212);
+  color: var(--color-primary, #9a6212);
 }
 
 .grid {
@@ -272,25 +272,25 @@
   padding: 0.55rem 0.8rem;
   font-size: 0.82rem;
   font-weight: 700;
-  background: var(--ink, #23180c);
+  background: var(--inc-ink, #23180c);
   color: #ffffff;
   cursor: pointer;
 }
 
 .addBtn:hover {
-  background: var(--brand, #c96a14);
+  background: var(--color-primary, #9a6212);
 }
 
 .detailsLink {
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--ink, #23180c);
+  color: var(--inc-ink, #23180c);
   text-decoration: none;
   padding: 0.45rem 0.4rem;
 }
 
 .detailsLink:hover {
-  color: var(--brand, #c96a14);
+  color: var(--color-primary, #9a6212);
 }
 
 .emptyState {
@@ -310,7 +310,7 @@
   display: inline-block;
   border-radius: 999px;
   padding: 0.65rem 1.35rem;
-  background: var(--brand, #c96a14);
+  background: var(--color-primary, #9a6212);
   color: #ffffff;
   text-decoration: none;
   font-weight: 700;

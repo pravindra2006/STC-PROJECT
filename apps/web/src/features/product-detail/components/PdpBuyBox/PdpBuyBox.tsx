@@ -1,326 +1,212 @@
 import { useMemo } from "react";
 import {
+  formatInr,
+  formatOfferRewardLabel,
   getDeliveryEstimate,
-  type StorefrontProductDetail,
+  type StorefrontOffer,
+  type StorefrontProductFull,
+  type StorefrontSiteSettings,
+  type StorefrontTrustFact,
   type StorefrontVariant,
 } from "@repo/shared";
-import { StoreIcon } from "@/components/icons/StoreIcon";
-import { StoreLink } from "@/features/storefront";
+import { StoreIcon } from "@/components/icons";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import styles from "./PdpBuyBox.module.css";
 
-type PdpBuyBoxProps = {
-  product: StorefrontProductDetail["product"];
-  selectedVariant: StorefrontVariant | null;
-  selectedRefillScent: string;
+interface PdpBuyBoxProps {
+  product: StorefrontProductFull;
+  selectedVariant: StorefrontVariant;
+  pdpTrustChips: StorefrontTrustFact[];
+  settings?: StorefrontSiteSettings;
+  offers: StorefrontOffer[];
   onSelectVariant: (variantId: string) => void;
-  onSelectRefillScent: (scent: string) => void;
   onAddSelected: () => void;
-  onAddUpsell: () => void;
+  onScrollToReviews: () => void;
   onOpenSeeWhy: () => void;
-};
+}
 
 export function PdpBuyBox({
   product,
   selectedVariant,
-  selectedRefillScent,
+  pdpTrustChips,
+  settings,
+  offers,
   onSelectVariant,
-  onSelectRefillScent,
   onAddSelected,
-  onAddUpsell,
+  onScrollToReviews,
   onOpenSeeWhy,
 }: PdpBuyBoxProps) {
-  const activePrice = selectedVariant?.price ?? product.price;
-  const activeCompareAt =
-    selectedVariant?.compareAtPrice ?? product.compareAtPrice;
+  const delivery = useMemo(
+    () =>
+      getDeliveryEstimate(
+        settings?.minDispatchDays ?? 2,
+        settings?.maxDispatchDays ?? 4,
+      ),
+    [settings?.minDispatchDays, settings?.maxDispatchDays],
+  );
+
   const hasDiscount =
-    typeof activeCompareAt === "number" && activeCompareAt > activePrice;
-  const savings = hasDiscount ? activeCompareAt - activePrice : 0;
-  const discountPct = hasDiscount
-    ? Math.round(((activeCompareAt - activePrice) / activeCompareAt) * 100)
-    : 0;
+    Boolean(selectedVariant.compareAtPrice) &&
+    (selectedVariant.compareAtPrice ?? 0) > selectedVariant.price;
+  const savedPct =
+    hasDiscount && selectedVariant.compareAtPrice
+      ? Math.round(
+          ((selectedVariant.compareAtPrice - selectedVariant.price) /
+            selectedVariant.compareAtPrice) *
+            100,
+        )
+      : 0;
 
-  const highlightSpecs = product.specs
-    .filter((s) => s.kind === "HIGHLIGHT_ICON")
-    .slice(0, 4);
+  const perStick =
+    selectedVariant.stickCount && selectedVariant.stickCount > 0
+      ? (selectedVariant.price / selectedVariant.stickCount).toFixed(2)
+      : null;
 
-  const delivery = useMemo(() => getDeliveryEstimate(3, 4), []);
-
-  const subline =
-    product.hindiLine ??
-    (product.hindiName && product.tagline
-      ? `${product.hindiName} · ${product.tagline}`
-      : product.hindiName ?? product.tagline ?? product.shortDescription);
+  const isOutOfStock = selectedVariant.stockCount <= 0;
 
   return (
     <div className={styles.pad}>
       <div className={styles.nm}>
         <h1>
           {product.name}
-          {product.fullName && product.fullName !== product.name && (
-            <span className={styles.vh}> – {product.fullName}</span>
-          )}
+          <span className={styles.vh}> – STC Bamboo-Less Incense Sticks</span>
         </h1>
-        <span className={styles.nmPrice}>
-          ₹{activePrice.toLocaleString("en-IN")}
-        </span>
+        <span className={styles.nmPrice}>{formatInr(selectedVariant.price)}</span>
       </div>
 
-      {subline && (
-        <p className={styles.hi} lang={product.hindiLine || product.hindiName ? "hi" : undefined}>
-          {subline}
+      {product.hindiName || product.subtitle ? (
+        <p className={styles.hi} lang={product.hindiName ? "hi" : undefined}>
+          {[product.hindiName, product.subtitle].filter(Boolean).join(" · ")}
         </p>
-      )}
+      ) : null}
 
-      {(product.rating > 0 || product.reviewCount > 0) && (
-        <a
-          href="#reviews"
-          className={styles.rv}
-          aria-label={
-            product.ratingAriaLabel ??
-            `${product.rating.toFixed(1)} stars, ${product.reviewCount} reviews`
-          }
-        >
-          <span className={styles.st5} aria-hidden="true">
-            ★★★★★
-          </span>
-          {product.rating.toFixed(1)}
-          {product.reviewCount > 0 ? ` · ${product.reviewCount} reviews` : ""}
-        </a>
-      )}
+      <button type="button" className={styles.rv} onClick={onScrollToReviews}>
+        <span className={styles.st5} aria-hidden="true">
+          ★★★★★
+        </span>
+        <span>
+          {product.ratingAvg.toFixed(1)} ·{" "}
+          {product.ratingCount.toLocaleString("en-IN")} reviews
+        </span>
+      </button>
 
-      {product.variants.length > 0 && (
-        <nav className={styles.sz} aria-label="Choose your pack">
-          {product.variants.map((variant) => {
-            const selected = selectedVariant?.id === variant.id;
-            const thumb = resolveDisplayMediaUrl(
-              variant.imageUrl ?? product.primaryImageUrl,
-              "products",
-              product.id,
-            );
-            return (
-              <button
-                key={variant.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => onSelectVariant(variant.id)}
-              >
-                {variant.badge && (
-                  <span className={styles.tag}>{variant.badge}</span>
-                )}
-                {thumb && <img src={thumb} alt="" loading="lazy" />}
-                {variant.label}
-                <small>
-                  ₹{variant.price.toLocaleString("en-IN")}
-                  {variant.compareAtPrice &&
-                    variant.compareAtPrice > variant.price && (
-                      <> <s>₹{variant.compareAtPrice.toLocaleString("en-IN")}</s></>
-                    )}
-                </small>
-                {(variant.pricePerUnitLabel || variant.freeNote || variant.unitName) && (
-                  <em>
-                    {variant.pricePerUnitLabel ?? variant.freeNote ?? variant.unitName}
-                  </em>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      )}
-
-      {selectedVariant?.isRefillPack && product.refillScents.length > 0 && (
-        <div style={{ marginBottom: 12 }}>
-          <div
-            style={{
-              fontSize: 13,
-              fontWeight: 700,
-              marginBottom: 6,
-              color: "var(--ink)",
-            }}
-          >
-            Refill scent: {selectedRefillScent}
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {product.refillScents.map((scent) => {
-              const active = selectedRefillScent === scent.name;
-              return (
-                <button
-                  key={scent.id}
-                  type="button"
-                  onClick={() => onSelectRefillScent(scent.name)}
-                  style={{
-                    padding: "6px 12px",
-                    borderRadius: 999,
-                    border: active
-                      ? "1.5px solid var(--br)"
-                      : "1px solid var(--ln)",
-                    background: active ? "var(--band)" : "#fff",
-                    fontSize: 13,
-                    fontWeight: active ? 700 : 500,
-                    cursor: "pointer",
-                  }}
-                >
-                  {scent.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <nav className={styles.sz} aria-label="Choose your pack size">
+        {product.variants.map((variant) => {
+          const isSelected = variant.id === selectedVariant.id;
+          return (
+            <button
+              key={variant.id}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => onSelectVariant(variant.id)}
+            >
+              {variant.isDefault ? <span className={styles.tag}>Popular</span> : null}
+              <img
+                src={resolveDisplayMediaUrl(product.primaryImage)}
+                alt={`${product.name} ${variant.title}`}
+              />
+              <span>{variant.title}</span>
+              <small>
+                {formatInr(variant.price)}
+                {variant.compareAtPrice && variant.compareAtPrice > variant.price ? (
+                  <s>{formatInr(variant.compareAtPrice)}</s>
+                ) : null}
+              </small>
+              {variant.stickCount ? <em>{variant.stickCount} sticks</em> : null}
+            </button>
+          );
+        })}
+      </nav>
 
       <p className={styles.pr}>
-        <strong>₹{activePrice.toLocaleString("en-IN")}</strong>
-        {hasDiscount && activeCompareAt !== null && (
+        <strong>{formatInr(selectedVariant.price)}</strong>
+        {hasDiscount && selectedVariant.compareAtPrice ? (
           <>
             <s className={styles.was}>
-              <span className={styles.vh}>Was </span>₹
-              {activeCompareAt.toLocaleString("en-IN")}
+              <span className={styles.vh}>Was </span>
+              {formatInr(selectedVariant.compareAtPrice)}
             </s>
-            {savings > 0 && (
-              <span className={styles.off}>
-                Save ₹{savings.toLocaleString("en-IN")} ({discountPct}%)
-              </span>
-            )}
+            {savedPct > 0 ? <span className={styles.off}>{savedPct}% off</span> : null}
           </>
-        )}
-        <i className={styles.brk} />
-        {selectedVariant?.pricePerUnitLabel ? (
-          <span className={styles.unitVal}>{selectedVariant.pricePerUnitLabel}</span>
-        ) : selectedVariant?.prepaidPrice &&
-          selectedVariant.prepaidPrice < activePrice ? (
-          <span className={styles.unitVal}>
-            Prepaid ₹{selectedVariant.prepaidPrice.toLocaleString("en-IN")}
-          </span>
         ) : null}
-        {product.seeWhy && (
-          <>
-            {" "}
-            <button
-              type="button"
-              className={styles.why}
-              aria-haspopup="dialog"
-              onClick={onOpenSeeWhy}
-            >
-              See why
-            </button>
-          </>
-        )}
+        <i className={styles.brk} />
+        {perStick ? <span className={styles.unitVal}>₹{perStick} / stick</span> : null}
+        <button type="button" className={styles.why} onClick={onOpenSeeWhy}>
+          Why pure?
+        </button>
       </p>
 
-      <button type="button" className={styles.cta} onClick={onAddSelected}>
-        Add to cart · ₹{activePrice.toLocaleString("en-IN")}
+      <button
+        type="button"
+        className={styles.cta}
+        disabled={isOutOfStock}
+        onClick={onAddSelected}
+      >
+        {isOutOfStock
+          ? "Currently out of stock"
+          : `Add to Bag · ${formatInr(selectedVariant.price)}`}
       </button>
 
       <p className={styles.fee}>
-        {product.prepaidShippingLabel} · {product.codShippingLabel}
+        {settings?.prepaidShippingLabel ?? "Pay online: free delivery"} ·{" "}
+        {settings?.codShippingLabel ?? "Cash on delivery: ₹50 extra"}
       </p>
 
-      {product.whatsappUrl && (
+      {settings?.whatsappUrl ? (
         <a
-          href={product.whatsappUrl}
+          href={settings.whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
           className={styles.wa}
         >
           <StoreIcon name="whatsapp" className={styles.icon} />
-          Questions? WhatsApp us
+          <span>Questions about this scent? Chat on WhatsApp</span>
         </a>
-      )}
+      ) : null}
 
-      {highlightSpecs.length > 0 && (
+      {pdpTrustChips.length > 0 ? (
         <ul className={styles.ic4}>
-          {highlightSpecs.map((spec) => (
-            <li key={spec.id}>
-              <StoreIcon
-                name={spec.iconKey ?? "spark"}
-                className={styles.icon}
-              />
-              <span>{spec.label}</span>
+          {pdpTrustChips.slice(0, 4).map((chip) => (
+            <li key={chip.id}>
+              <StoreIcon name={chip.iconName ?? "bambooless"} className={styles.icon} />
+              <span>{chip.title}</span>
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
 
-      {product.upsellBundle ? (
+      {offers.length > 0 ? (
         <section className={styles.box}>
-          <h2>
-            <StoreLink
-              href={product.upsellBundle.href}
-              style={{ color: "inherit", textDecoration: "none" }}
-            >
-              {product.upsellBundle.title}
-            </StoreLink>
-          </h2>
           <div className={styles.bxi}>
-            <StoreLink href={product.upsellBundle.href}>
-              <img
-                src={resolveDisplayMediaUrl(
-                  product.upsellBundle.imageUrl,
-                  "products",
-                  product.upsellBundle.targetProductId,
-                )}
-                alt={product.upsellBundle.title}
-                loading="lazy"
-              />
-            </StoreLink>
+            <strong>Cart Offers Available Automatically</strong>
+            <p className={styles.sv}>
+              {offers
+                .slice(0, 2)
+                .map((o) => `${o.title} (${formatOfferRewardLabel(o)})`)
+                .join(" · ")}
+            </p>
           </div>
-          {product.upsellBundle.subtitle && (
-            <p className={styles.sv}>{product.upsellBundle.subtitle}</p>
-          )}
-          <button type="button" className={styles.btn2} onClick={onAddUpsell}>
-            {product.upsellBundle.ctaLabel}
-          </button>
-        </section>
-      ) : product.boxNudgeTitle ? (
-        <section className={styles.box}>
-          <h2>{product.boxNudgeTitle}</h2>
-          {product.boxNudgeSubtitle && (
-            <p className={styles.sv}>{product.boxNudgeSubtitle}</p>
-          )}
-          <StoreLink
-            href={
-              product.boxNudgeHref ?? "/pages/999-combo-free-chandan-attar-spray"
-            }
-            className={styles.btn2}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              textDecoration: "none",
-            }}
-          >
-            Build your 3-pack →
-          </StoreLink>
         </section>
       ) : null}
 
-      <section className={styles.dl} aria-label="Delivery dates">
+      <section className={styles.dl} aria-label="Estimated delivery dates">
         <ol>
           <li>
-            <i>
-              <StoreIcon name="bag" className={styles.icon} />
-            </i>
-            <b>Order today</b>
+            <StoreIcon name="bag" className={styles.icon} />
+            <b>Ordered</b>
             <span>{delivery.today}</span>
           </li>
           <li>
-            <i>
-              <StoreIcon name="truck" className={styles.icon} />
-            </i>
+            <StoreIcon name="truck" className={styles.icon} />
             <b>Dispatched</b>
-            <span>within 24 hours</span>
+            <span>{settings?.shipsInLabel ?? "Within 24h"}</span>
           </li>
           <li>
-            <i>
-              <StoreIcon name="box" className={styles.icon} />
-            </i>
-            <b>Arrives</b>
+            <StoreIcon name="box" className={styles.icon} />
+            <b>Delivered</b>
             <span>{delivery.window}</span>
           </li>
         </ol>
-        <p>
-          {product.shipsInLabel}. {product.deliveryWindowLabel}.
-        </p>
       </section>
     </div>
   );

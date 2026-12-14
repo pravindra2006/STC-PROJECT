@@ -65,8 +65,8 @@ export function RequireAuth({
           </p>
           <h1 style={{ margin: "0 0 0.6rem", fontSize: "1.6rem" }}>Admin Access Required</h1>
           <p style={{ margin: "0 0 1.4rem", color: "var(--admin-ink-muted)", fontSize: "0.92rem" }}>
-            Signed in as <strong>{user?.email}</strong> ({userRole ?? "USER"}). You need an{" "}
-            <strong>ADMIN</strong> account to manage STC content.
+            Signed in as <strong>{user?.email}</strong>. Only store administrators can open
+            the management panel.
           </p>
           <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
             <Link

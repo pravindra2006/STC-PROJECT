@@ -17,8 +17,8 @@ export function StoreErrorState({
   onRetry,
   retryLabel = "Try again",
   isRetrying = false,
-  secondaryHref = "/collections",
-  secondaryLabel = "Browse collections",
+  secondaryHref = "/products",
+  secondaryLabel = "Browse products",
 }: StoreErrorStateProps) {
   return (
     <div

@@ -1,1 +1,1 @@
-export { CraftPillarCard, CraftSection, type CraftPillarCardProps } from "./CraftSection";
+export { CraftSection } from "./CraftSection";

@@ -39,27 +39,66 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  width: 44px;
+  width: 40px;
   height: 48px;
   padding: 0;
   border: 0;
   background: none;
   color: var(--sgf-br2);
+  text-decoration: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
+.iconBtnActive {
+  color: var(--color-primary-hover);
+}
+
 .iconBtn svg {
   display: block;
-  width: 26px;
-  height: 26px;
-  stroke-width: 1.35;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.authDot {
+  position: absolute;
+  top: 8px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-success);
+  border: 1.5px solid var(--sgf-bg);
+}
+
+.productsLink {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 6px;
+  font: 700 12.5px / 1 var(--font-ui);
+  color: var(--sgf-br2);
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .iconBtn:focus-visible {
   outline: 2px solid var(--sgf-br);
   outline-offset: -2px;
   border-radius: 8px;
+}
+
+.bagPop {
+  animation: mbp 0.6s var(--ease);
+}
+
+@keyframes mbp {
+  40% {
+    transform: scale(1.2) rotate(-8deg);
+  }
 }
 
 .badge {
@@ -121,17 +160,27 @@
   }
 }
 
-@media (max-width: 340px) {
+@media (max-width: 390px) {
   .bar {
-    padding: 0;
+    padding: 0 2px;
   }
 
   .iconBtn {
-    width: 40px;
+    width: 35px;
+  }
+
+  .iconBtn svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .productsLink {
+    padding: 0 3px;
+    font-size: 12px;
   }
 
   .logo {
-    transform: translate(-50%, -50%) scale(0.62);
+    transform: translate(-50%, -50%) scale(0.6);
   }
 }
 

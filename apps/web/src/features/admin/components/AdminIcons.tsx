@@ -39,6 +39,15 @@ export function AdminNavIcon({
           <path d="M16 10a4 4 0 0 1-8 0" />
         </SvgBase>
       );
+    case "storefront":
+    case "homepage":
+      return (
+        <SvgBase size={size}>
+          <rect width="18" height="18" x="3" y="3" rx="2" />
+          <path d="M3 9h18" />
+          <path d="M9 21V9" />
+        </SvgBase>
+      );
     case "categories":
       return (
         <SvgBase size={size}>
@@ -46,25 +55,6 @@ export function AdminNavIcon({
           <rect width="7" height="7" x="14" y="3" rx="1" />
           <rect width="7" height="7" x="14" y="14" rx="1" />
           <rect width="7" height="7" x="3" y="14" rx="1" />
-        </SvgBase>
-      );
-    case "collections":
-      return (
-        <SvgBase size={size}>
-          <path d="m12 3 9 4.5-9 4.5-9-4.5Z" />
-          <path d="m3 12 9 4.5 9-4.5" />
-          <path d="m3 16.5 9 4.5 9-4.5" />
-        </SvgBase>
-      );
-    case "options":
-      return (
-        <SvgBase size={size}>
-          <line x1="4" x2="20" y1="6" y2="6" />
-          <line x1="4" x2="20" y1="12" y2="12" />
-          <line x1="4" x2="20" y1="18" y2="18" />
-          <circle cx="9" cy="6" r="2" fill="currentColor" />
-          <circle cx="15" cy="12" r="2" fill="currentColor" />
-          <circle cx="11" cy="18" r="2" fill="currentColor" />
         </SvgBase>
       );
     case "offers":
@@ -77,57 +67,11 @@ export function AdminNavIcon({
           <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7Z" />
         </SvgBase>
       );
-    case "storefront":
-    case "pages":
-      return (
-        <SvgBase size={size}>
-          <rect width="18" height="18" x="3" y="3" rx="2" />
-          <path d="M3 9h18" />
-          <path d="M9 21V9" />
-        </SvgBase>
-      );
-    case "carousel":
-      return (
-        <SvgBase size={size}>
-          <rect width="18" height="14" x="3" y="5" rx="2" />
-          <circle cx="8.5" cy="10.5" r="1.5" />
-          <path d="m21 15-4.5-4.5a2 2 0 0 0-2.8 0L7 17" />
-        </SvgBase>
-      );
-    case "navigation":
-      return (
-        <SvgBase size={size}>
-          <circle cx="12" cy="12" r="10" />
-          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-        </SvgBase>
-      );
-    case "announcements":
-      return (
-        <SvgBase size={size}>
-          <path d="m3 11 18-5v12L3 14v-3Z" />
-          <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
-        </SvgBase>
-      );
-    case "trustSocial":
-      return (
-        <SvgBase size={size}>
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-          <path d="m9 12 2 2 4-4" />
-        </SvgBase>
-      );
     case "community":
     case "reviews":
       return (
         <SvgBase size={size}>
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-        </SvgBase>
-      );
-    case "faqs":
-      return (
-        <SvgBase size={size}>
-          <circle cx="12" cy="12" r="10" />
-          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-          <path d="M12 17h.01" />
         </SvgBase>
       );
     case "system":

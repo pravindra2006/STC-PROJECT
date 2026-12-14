@@ -22,6 +22,7 @@ export function validate<Target extends keyof ValidationTargets, Schema extends 
     if (!result.success) {
       throw new ValidationError(
         result.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+        "Please check the entered details and try again.",
       );
     }
   });

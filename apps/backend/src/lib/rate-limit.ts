@@ -18,13 +18,13 @@ const POLICIES: Record<RateLimitPolicy, PolicyConfig> = {
     requests: 150,
     window: "60 s",
     windowMs: 60_000,
-    message: "Too many admin write requests. Please slow down.",
+    message: "You're making changes too quickly. Please wait a moment and try again.",
   },
   adminUpload: {
     requests: 40,
     window: "60 s",
     windowMs: 60_000,
-    message: "Too many admin media uploads. Please wait a moment.",
+    message: "Too many photo uploads right now. Please wait a moment.",
   },
   publicReview: {
     requests: 8,

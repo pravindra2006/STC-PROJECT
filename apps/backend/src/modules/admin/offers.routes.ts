@@ -1,10 +1,4 @@
-import {
-  adminListQuerySchema,
-  idParamSchema,
-  OFFER_TYPES,
-  quickOfferPatchSchema,
-  upsertOfferSchema,
-} from "@repo/shared";
+import { adminOfferUpsertSchema, idParamSchema } from "@repo/shared";
 import { Hono } from "hono";
 import { z } from "zod";
 import { CACHE_NAMESPACES } from "../../lib/cache-namespaces.ts";
@@ -13,38 +7,30 @@ import type { AppEnv } from "../../types.ts";
 import {
   createOffer,
   deleteOffer,
-  getOfferById,
   listOffers,
-  patchOfferQuick,
+  toggleOfferActive,
   updateOffer,
 } from "./offers.service.ts";
 
-const offerListQuerySchema = adminListQuerySchema.extend({
-  offerType: z.enum(OFFER_TYPES).optional(),
-  isActive: z.enum(["true", "false"]).optional(),
+const quickOfferPatchSchema = z.object({
+  isActive: z.boolean(),
 });
 
 export const adminOffersRoutes = new Hono<AppEnv>()
-  .get("/offers", validate("query", offerListQuerySchema), async (c) => {
-    const query = c.req.valid("query");
-    const result = await listOffers(c.var.services.db, query);
-    return ok(c, result);
+  .get("/", async (c) => {
+    const items = await listOffers(c.var.services.db);
+    return ok(c, { items });
   })
-  .get("/offers/:id", validate("param", idParamSchema), async (c) => {
-    const { id } = c.req.valid("param");
-    const offer = await getOfferById(c.var.services.db, id);
-    return ok(c, offer);
-  })
-  .post("/offers", validate("json", upsertOfferSchema), async (c) => {
+  .post("/", validate("json", adminOfferUpsertSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createOffer(c.var.services.db, input);
     await c.var.services.cache.invalidate(...CACHE_NAMESPACES.OFFER);
     return ok(c, created, 201);
   })
   .put(
-    "/offers/:id",
+    "/:id",
     validate("param", idParamSchema),
-    validate("json", upsertOfferSchema),
+    validate("json", adminOfferUpsertSchema),
     async (c) => {
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
@@ -54,18 +40,18 @@ export const adminOffersRoutes = new Hono<AppEnv>()
     },
   )
   .patch(
-    "/offers/:id/quick",
+    "/:id/quick",
     validate("param", idParamSchema),
     validate("json", quickOfferPatchSchema),
     async (c) => {
       const { id } = c.req.valid("param");
       const { isActive } = c.req.valid("json");
-      const updated = await patchOfferQuick(c.var.services.db, id, isActive);
+      const updated = await toggleOfferActive(c.var.services.db, id, isActive);
       await c.var.services.cache.invalidate(...CACHE_NAMESPACES.OFFER);
       return ok(c, updated);
     },
   )
-  .delete("/offers/:id", validate("param", idParamSchema), async (c) => {
+  .delete("/:id", validate("param", idParamSchema), async (c) => {
     const { id } = c.req.valid("param");
     const result = await deleteOffer(c.var.services.db, id);
     await c.var.services.cache.invalidate(...CACHE_NAMESPACES.OFFER);

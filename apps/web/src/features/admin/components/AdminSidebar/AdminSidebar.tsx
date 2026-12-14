@@ -63,9 +63,8 @@ export function AdminSidebar({
       items: cat.items.filter(
         (item) =>
           item.label.toLowerCase().includes(normalizedQuery) ||
-          item.shortLabel.toLowerCase().includes(normalizedQuery) ||
           item.description.toLowerCase().includes(normalizedQuery) ||
-          item.keywords.some((kw) => kw.toLowerCase().includes(normalizedQuery)),
+          cat.label.toLowerCase().includes(normalizedQuery),
       ),
     })).filter((cat) => cat.items.length > 0);
   }, [normalizedQuery]);
@@ -100,7 +99,7 @@ export function AdminSidebar({
         <div className={styles.header}>
           {!(isCollapsed && !isMobileOpen) ? (
             <div className={styles.brand}>
-              <AdminNavIcon name="navigation" size={16} />
+              <AdminNavIcon name="storefront" size={16} />
               <span>Navigation</span>
             </div>
           ) : null}

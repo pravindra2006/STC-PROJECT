@@ -1,1 +1,0 @@
-export { PerfumeGridSection } from "./PerfumeGridSection";

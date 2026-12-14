@@ -7,7 +7,10 @@ import { StoreLink } from "../StoreLink";
 import styles from "./AnnouncementBar.module.css";
 
 export interface AnnouncementSlideItem {
+  id?: string;
+  badgeText?: string | null;
   text: string;
+  href?: string | null;
   linkLabel?: string | null;
   linkHref?: string | null;
 }
@@ -28,9 +31,10 @@ export function AnnouncementBar({
   });
   const dbSlides: AnnouncementSlideItem[] = (shell?.announcements ?? []).map(
     (a) => ({
+      id: a.id,
+      badgeText: a.badgeText,
       text: a.text,
-      linkLabel: a.linkLabel,
-      linkHref: a.linkHref,
+      href: a.href,
     }),
   );
   const effectiveSlides =
@@ -120,17 +124,13 @@ export function AnnouncementBar({
           <div className={styles.viewport} aria-live="off" aria-atomic="true">
             <p className={styles.message}>
               <span>{activeSlide?.text}</span>
-              {activeSlide &&
-              "linkLabel" in activeSlide &&
-              activeSlide.linkLabel &&
-              "linkHref" in activeSlide &&
-              activeSlide.linkHref ? (
+              {activeSlide && (activeSlide.href || activeSlide.linkHref) ? (
                 <StoreLink
-                  href={activeSlide.linkHref}
+                  href={(activeSlide.href ?? activeSlide.linkHref) || "/products"}
                   className={styles.ctaLink}
                   onClick={previewMode ? (e) => e.preventDefault() : undefined}
                 >
-                  {activeSlide.linkLabel}
+                  {activeSlide.badgeText ?? activeSlide.linkLabel ?? "Shop"}
                 </StoreLink>
               ) : null}
             </p>

@@ -1,1 +1,0 @@
-export { PerfumeOffersFaq } from "./PerfumeOffersFaq";

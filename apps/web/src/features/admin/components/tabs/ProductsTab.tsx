@@ -1,2610 +1,1184 @@
 import {
-  PRODUCT_MEDIA_ROLES,
-  PRODUCT_RELATION_TYPES,
-  PRODUCT_SPEC_KINDS,
-  PRODUCT_STATUSES,
-  type AdminCategorySummary,
-  type AdminCollectionSummary,
-  type AdminOptionGroup,
-  type AdminProductDetail,
-  type AdminProductSummary,
-  type ProductVariantInput,
-  type SeeWhyConfigInput,
-  type UpsertProductInput,
+  ADMIN_PRODUCT_STATUSES,
+  adminProductUpsertSchema,
+  type AdminProductListItem,
+  type AdminProductStatus,
 } from "@repo/shared";
 import clsx from "clsx";
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import { SgcProductCard, type SgcProduct } from "@/features/sgc-collection";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import {
   toAdminErrorMessage,
+  uploadAdminMedia,
   useAdminCategories,
-  useAdminCollections,
-  useAdminOptions,
   useAdminProductDetail,
   useAdminProducts,
-  useProductMutations,
+  useDeleteAdminProduct,
+  useQuickPatchAdminProduct,
+  useSaveAdminProduct,
+  validateAdminImageFile,
 } from "../../api";
-import { useDebounce } from "../../hooks/useDebounce";
-import { PRODUCT_SPEC_KIND_META } from "../../labels";
+import { PRODUCT_STATUS_LABELS } from "../../labels";
 import type { AdminTabFeedbackProps } from "../../types";
 import { formatInr, toSlug } from "../../utils/slug";
-import { CopyIcon, PlusIcon, TrashIcon } from "../AdminIcons";
+import { UploadCloudIcon } from "../AdminIcons";
 import {
   AdminChipListInput,
   AdminEmptyState,
   AdminFormCard,
-  AdminIconPicker,
   AdminImageUploader,
-  AdminPaginationBar,
+  AdminSectionGuide,
+  adminSharedStyles as styles,
   AdminTabHeader,
   AdminTableActions,
   AdminTableSkeleton,
   AdminThumbnailCell,
   AdminToggleCheckbox,
-  adminSharedStyles as s,
 } from "../shared";
 
-type ProductStatus = (typeof PRODUCT_STATUSES)[number];
-type MediaRole = (typeof PRODUCT_MEDIA_ROLES)[number];
-type SpecKind = (typeof PRODUCT_SPEC_KINDS)[number];
-type RelationType = (typeof PRODUCT_RELATION_TYPES)[number];
-type ProductEditorTab = "core" | "media" | "variants" | "specs" | "relations" | "seewhy";
-
-interface DraftVariant extends ProductVariantInput {
-  _key: string;
+interface VariantDraft {
+  sku: string;
+  title: string;
+  stickCount: string;
+  weightGrams: string;
+  price: number;
+  compareAtPrice: string;
+  stockCount: number;
+  isDefault: boolean;
+  isActive: boolean;
 }
 
-interface DraftMedia {
-  _key: string;
-  role: MediaRole;
-  url: string;
-  thumbUrl: string;
-  alt: string;
-  sortOrder: number;
-}
-
-interface DraftNote {
-  _key: string;
-  label: string;
-  timeLabel: string;
-  value: string;
-  cutoutImageUrl: string;
-  topPercent: string;
-  sortOrder: number;
-}
-
-interface DraftSpec {
-  _key: string;
-  kind: SpecKind;
-  iconKey: string;
-  label: string;
-  value: string;
-  scoreOutOfFive: string;
-  ariaLabel: string;
-  sortOrder: number;
-}
-
-interface DraftCraftNote {
-  _key: string;
-  term: string;
-  detail: string;
-  sortOrder: number;
-}
-
-interface DraftUsageStep {
-  _key: string;
-  iconKey: string;
-  label: string;
+interface NoteDraft {
+  stage: string;
+  title: string;
   description: string;
-  sortOrder: number;
 }
 
-interface DraftRelation {
-  _key: string;
-  targetProductId: string;
-  relationType: RelationType;
-  customHeading: string;
-  customDescription: string;
-  customPrice: string;
-  customCompareAtPrice: string;
-  customCtaLabel: string;
-  customImageUrl: string;
-  sortOrder: number;
+interface IngredientDraft {
+  name: string;
+  role: string;
+  origin: string;
+  description: string;
 }
 
-function createEmptyVariant(idx: number, baseSlug = ""): DraftVariant {
+interface ProductFormState {
+  name: string;
+  slug: string;
+  shortTitle: string;
+  hindiName: string;
+  subtitle: string;
+  description: string;
+  quote: string;
+  scentGroup: string;
+  badge: string;
+  burnTime: string;
+  stickLength: string;
+  netWeight: string;
+  cardBgColor: string;
+  status: AdminProductStatus;
+  isBestseller: boolean;
+  showOnHome: boolean;
+  sortOrder: number;
+  categoryIds: string[];
+  primaryImage: string;
+  cardImage: string;
+  galleryImages: string[];
+  highlightChips: string[];
+  variants: VariantDraft[];
+  notes: NoteDraft[];
+  ingredients: IngredientDraft[];
+  // Preserved advanced specs/craft/usage when editing existing item
+  preservedTraitSpecs: Array<{
+    kind: "TRAIT_METER";
+    label: string;
+    value: string | null;
+    score: number | null;
+    iconName: string | null;
+    sortOrder: number;
+  }>;
+  craftNotes: Array<{ title: string; body: string; iconName?: string | null; sortOrder: number }>;
+  usageSteps: Array<{ stepNumber: number; title: string; instruction: string }>;
+}
+
+const DEFAULT_USAGE_STEPS = [
+  {
+    stepNumber: 1,
+    title: "Light the tip",
+    instruction: "Hold a flame to the incense tip until it glows evenly.",
+  },
+  {
+    stepNumber: 2,
+    title: "Fan out the flame",
+    instruction: "Gently blow or wave out the open flame so a steady ember remains.",
+  },
+  {
+    stepNumber: 3,
+    title: "Rest in holder",
+    instruction: "Place in an upright brass or ceramic incense stand away from drafts.",
+  },
+];
+
+const DEFAULT_CRAFT_NOTES = [
+  {
+    title: "100% Bamboo-Less Core",
+    body: "Hand-rolled solely from aromatic woods, herbs, flowers, and jiggat bark gum.",
+    sortOrder: 0,
+  },
+  {
+    title: "Zero Synthetic Charcoal",
+    body: "Clean burning ash with zero harsh soot or petroleum accelerators.",
+    sortOrder: 1,
+  },
+];
+
+function createEmptyForm(): ProductFormState {
   return {
-    _key: crypto.randomUUID(),
-    slug: baseSlug ? `${baseSlug}-pack-${idx + 1}` : "",
-    externalVariantId: "",
-    sku: "",
-    label: "",
-    quantity: 1,
-    unitName: "",
-    price: 599,
-    compareAtPrice: null,
-    prepaidPrice: null,
-    pricePerUnitLabel: "",
-    unitWord: "",
+    name: "",
+    slug: "",
+    shortTitle: "",
+    hindiName: "",
+    subtitle: "",
     description: "",
-    freeNote: "",
+    quote: "",
+    scentGroup: "",
     badge: "",
-    tooltipTitle: "",
-    whySummary: "",
-    imageUrl: "",
-    href: "",
-    isRefillPack: false,
-    refillScentName: "",
-    isPerfume: false,
-    isDefault: idx === 0,
-    stockCount: 100,
-    isActive: true,
-    sortOrder: idx,
+    burnTime: "40–45 mins per stick",
+    stickLength: "19 cm (Bamboo-less)",
+    netWeight: "120g (100 sticks)",
+    cardBgColor: "#f7efe1",
+    status: "ACTIVE",
+    isBestseller: false,
+    showOnHome: false,
+    sortOrder: 0,
+    categoryIds: [],
+    primaryImage: "",
+    cardImage: "",
+    galleryImages: [],
+    highlightChips: ["Zero Charcoal", "Bamboo-Less"],
+    variants: [
+      {
+        sku: "",
+        title: "100 Sticks",
+        stickCount: "100",
+        weightGrams: "120",
+        price: 599,
+        compareAtPrice: "849",
+        stockCount: 100,
+        isDefault: true,
+        isActive: true,
+      },
+    ],
+    notes: [
+      { stage: "Top Note", title: "", description: "" },
+      { stage: "Heart Note", title: "", description: "" },
+      { stage: "Base Note", title: "", description: "" },
+    ],
+    ingredients: [{ name: "", role: "Primary Scent", origin: "India", description: "" }],
+    preservedTraitSpecs: [],
+    craftNotes: DEFAULT_CRAFT_NOTES,
+    usageSteps: DEFAULT_USAGE_STEPS,
+  };
+}
+
+function detailToFormState(d: NonNullable<ReturnType<typeof useAdminProductDetail>["data"]>): ProductFormState {
+  const primary = d.media.find((m) => m.role === "PRIMARY")?.url ?? "";
+  const card = d.media.find((m) => m.role === "CARD")?.url ?? "";
+  const gallery = d.media.filter((m) => m.role === "GALLERY").map((m) => m.url);
+
+  return {
+    name: d.name,
+    slug: d.slug,
+    shortTitle: d.shortTitle ?? "",
+    hindiName: d.hindiName ?? "",
+    subtitle: d.subtitle ?? "",
+    description: d.description,
+    quote: d.quote ?? "",
+    scentGroup: d.scentGroup ?? "",
+    badge: d.badge ?? "",
+    burnTime: d.burnTime ?? "",
+    stickLength: d.stickLength ?? "",
+    netWeight: d.netWeight ?? "",
+    cardBgColor: d.cardBgColor ?? "",
+    status: d.status,
+    isBestseller: d.isBestseller,
+    showOnHome: d.showOnHome,
+    sortOrder: d.sortOrder,
+    categoryIds: d.categoryIds,
+    primaryImage: primary,
+    cardImage: card,
+    galleryImages: gallery,
+    highlightChips: d.specs
+      .filter((s) => s.kind === "HIGHLIGHT_CHIP")
+      .map((s) => s.label),
+    variants: d.variants.map((v) => ({
+      sku: v.sku,
+      title: v.title,
+      stickCount: v.stickCount != null ? String(v.stickCount) : "",
+      weightGrams: v.weightGrams != null ? String(v.weightGrams) : "",
+      price: v.price,
+      compareAtPrice: v.compareAtPrice != null ? String(v.compareAtPrice) : "",
+      stockCount: v.stockCount,
+      isDefault: v.isDefault,
+      isActive: v.isActive,
+    })),
+    notes: d.notes.map((n) => ({
+      stage: n.stage,
+      title: n.title,
+      description: n.description ?? "",
+    })),
+    ingredients: d.ingredients.map((i) => ({
+      name: i.name,
+      role: i.role,
+      origin: i.origin ?? "",
+      description: i.description ?? "",
+    })),
+    preservedTraitSpecs: d.specs
+      .filter((s) => s.kind === "TRAIT_METER")
+      .map((s) => ({
+        kind: "TRAIT_METER" as const,
+        label: s.label,
+        value: s.value ?? null,
+        score: s.score ?? null,
+        iconName: s.iconName ?? null,
+        sortOrder: s.sortOrder,
+      })),
+    craftNotes: d.craftNotes.length > 0 ? d.craftNotes : DEFAULT_CRAFT_NOTES,
+    usageSteps: d.usageSteps.length > 0 ? d.usageSteps : DEFAULT_USAGE_STEPS,
   };
 }
 
 export function ProductsTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebounce(search, 300);
-  const [categoryFilter, setCategoryFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"" | ProductStatus>("");
-  const [flagFilter, setFlagFilter] = useState<
-    "" | "featured" | "bestseller" | "new" | "crossSell" | "lowStock"
-  >("");
-  const [sortBy, setSortBy] = useState("sort_asc");
-  const [page, setPage] = useState(1);
+  const productsQuery = useAdminProducts();
+  const categoriesQuery = useAdminCategories();
 
-  const { data, isLoading } = useAdminProducts({
-    page,
-    limit: 10,
-    search: debouncedSearch || undefined,
-    categoryId: categoryFilter || undefined,
-    status: statusFilter || undefined,
-    flag: flagFilter || undefined,
-    sortBy,
-  });
-
-  const { data: allProductsData } = useAdminProducts({});
-  const { data: categoriesData } = useAdminCategories({});
-  const { data: collectionsData } = useAdminCollections({});
-  const { data: optionsData } = useAdminOptions();
-
-  const allProducts = useMemo(
-    () => allProductsData?.items ?? [],
-    [allProductsData?.items],
-  );
-  const categories = useMemo(() => categoriesData?.items ?? [], [categoriesData?.items]);
-  const collections = useMemo(
-    () => collectionsData?.items ?? [],
-    [collectionsData?.items],
-  );
-  const optionGroups = useMemo(() => optionsData?.items ?? [], [optionsData?.items]);
-
-  const formRef = useRef<HTMLDivElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [newFormSeq, setNewFormSeq] = useState(0);
-  const { data: editingDetail } = useAdminProductDetail(editingId);
-  const { quickPatch, remove } = useProductMutations();
+  const detailQuery = useAdminProductDetail(editingId);
 
-  const resetToNew = () => {
+  const quickPatchMutation = useQuickPatchAdminProduct();
+  const deleteMutation = useDeleteAdminProduct();
+
+  const [search, setSearch] = useState("");
+  const [filterCategoryId, setFilterCategoryId] = useState("all");
+  const formRef = useRef<HTMLDivElement>(null);
+
+  const products = useMemo(
+    () => productsQuery.data?.items ?? [],
+    [productsQuery.data?.items],
+  );
+  const categories = categoriesQuery.data?.items ?? [];
+
+  const filteredProducts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return products.filter((p) => {
+      if (filterCategoryId !== "all" && !p.categoryIds.includes(filterCategoryId)) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.slug.toLowerCase().includes(q) ||
+        (p.scentGroup ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [products, search, filterCategoryId]);
+
+  const handleEdit = (item: AdminProductListItem) => {
+    setEditingId(item.id);
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const resetForm = () => {
     setEditingId(null);
-    setNewFormSeq((n) => n + 1);
   };
-
-  const handleEdit = (prod: AdminProductSummary) => {
-    setEditingId(prod.id);
-    formRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  const handleDelete = (prod: AdminProductSummary) => {
-    showConfirm(
-      `Delete product "${prod.name}" and all its variants and media records?`,
-      () => {
-        remove.mutate(prod.id, {
-          onSuccess: () => {
-            if (editingId === prod.id) resetToNew();
-            showAlert("Product deleted.", "Deleted");
-          },
-          onError: (err) => showAlert(toAdminErrorMessage(err), "Delete Failed"),
-        });
-      },
-      "Delete Product",
-    );
-  };
-
-  const items = data?.items ?? [];
-  const total = data?.meta?.total ?? items.length;
 
   return (
-    <div className={s.tabContainer}>
+    <div style={{ display: "grid", gap: "1.25rem" }}>
       <AdminTabHeader
-        title="Products & Variants Catalog"
-        description="Manage STC products, pack variants, stock levels, fragrance notes, specs, and relations."
+        title="Incense Products"
+        description="Manage single scents and pure incense multi-packs shown in your store."
         actions={
           <button
             type="button"
-            className={s.btnPrimary}
+            className={styles.btnPrimary}
             onClick={() => {
-              resetToNew();
-              formRef.current?.scrollIntoView({ behavior: "smooth" });
+              resetForm();
+              formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
           >
-            <PlusIcon size={15} />
-            <span>New Product</span>
+            + Add Incense Product
           </button>
         }
       />
 
-      <div className={s.controlBar}>
+      <AdminSectionGuide
+        title="Simple 3-Step Product Editor"
+        summary="Fill in basics & categories, set your pack sizes & prices, and upload your product photos."
+      />
+
+      <div className={styles.toolbar}>
         <input
-          type="text"
-          className={s.searchInput}
-          placeholder="Search products by name, slug, or description…"
+          type="search"
+          className={styles.searchInput}
+          placeholder="Search by product name or scent…"
           value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
+          onChange={(e) => setSearch(e.target.value)}
         />
         <select
-          className={s.selectFilter}
-          value={categoryFilter}
-          onChange={(e) => {
-            setCategoryFilter(e.target.value);
-            setPage(1);
-          }}
+          className={styles.select}
+          style={{ maxWidth: 240 }}
+          value={filterCategoryId}
+          onChange={(e) => setFilterCategoryId(e.target.value)}
         >
-          <option value="">All Categories</option>
+          <option value="all">All Categories</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
         </select>
-        <select
-          className={s.selectFilter}
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value as "" | ProductStatus);
-            setPage(1);
-          }}
-        >
-          <option value="">All Statuses</option>
-          {PRODUCT_STATUSES.map((st) => (
-            <option key={st} value={st}>
-              {st}
-            </option>
-          ))}
-        </select>
-        <select
-          className={s.selectFilter}
-          value={flagFilter}
-          onChange={(e) => {
-            setFlagFilter(e.target.value as typeof flagFilter);
-            setPage(1);
-          }}
-        >
-          <option value="">All Flags</option>
-          <option value="featured">Featured Only</option>
-          <option value="bestseller">Bestsellers</option>
-          <option value="new">New Arrivals</option>
-          <option value="crossSell">Cart Cross-Sell</option>
-          <option value="lowStock">Low Stock (&le; 10)</option>
-        </select>
-        <select
-          className={s.selectFilter}
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-        >
-          <option value="sort_asc">Sort Order</option>
-          <option value="name_asc">Name A–Z</option>
-          <option value="name_desc">Name Z–A</option>
-          <option value="rating_desc">Highest Rated</option>
-          <option value="newest">Newest First</option>
-        </select>
       </div>
 
-      <div className={s.tableContainer}>
-        <table className={s.table}>
-          <thead>
-            <tr>
-              <th>Image</th>
-              <th>Product</th>
-              <th>Category</th>
-              <th>Price / Stock</th>
-              <th>Status</th>
-              <th>Merchandising</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-              <AdminTableSkeleton
-                rows={6}
-                columns={["thumb", "title", "badge", "title", "badge", "badges", "actions"]}
-              />
-            ) : items.length > 0 ? (
-              items.map((prod) => (
-                <tr
-                  key={prod.id}
-                  className={editingId === prod.id ? s.editingRow : undefined}
-                >
-                  <td>
-                    <AdminThumbnailCell
-                      src={prod.primaryImageUrl}
-                      alt={prod.name}
-                      entity="products"
-                      entityId={prod.id}
-                    />
-                  </td>
-                  <td>
-                    <div style={{ fontWeight: 700 }}>
-                      {prod.name}{" "}
-                      {prod.hindiName ? (
-                        <span style={{ color: "var(--admin-accent)", fontWeight: 500 }}>
-                          ({prod.hindiName})
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className={s.fieldHint}>
-                      /{prod.slug} &middot; ★ {prod.rating.toFixed(1)} ({prod.reviewCount}
-                      )
-                    </div>
-                  </td>
-                  <td>
-                    <span className={clsx(s.badge, s.badgeGold)}>
-                      {prod.categoryName ?? prod.categoryId}
-                    </span>
-                  </td>
-                  <td>
-                    <strong>{formatInr(prod.defaultPrice)}</strong>
-                    <div className={s.fieldHint}>
-                      {prod.variantCount ?? 0} variants &middot; {prod.totalStock ?? 0} in
-                      stock
-                    </div>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className={clsx(
-                        s.quickToggle,
-                        prod.status === "ACTIVE" && s.quickToggleOn,
-                        prod.status === "DRAFT" && s.quickToggleWarn,
-                      )}
-                      onClick={() => {
-                        const next: ProductStatus =
-                          prod.status === "ACTIVE" ? "DRAFT" : "ACTIVE";
-                        quickPatch.mutate({ id: prod.id, body: { status: next } });
-                      }}
-                      title="Click to toggle ACTIVE / DRAFT"
-                    >
-                      {prod.status}
-                    </button>
-                  </td>
-                  <td>
-                    <div style={{ display: "flex", gap: "4px", flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        className={clsx(
-                          s.quickToggle,
-                          prod.isFeatured && s.quickToggleOn,
-                        )}
-                        onClick={() =>
-                          quickPatch.mutate({
-                            id: prod.id,
-                            body: { isFeatured: !prod.isFeatured },
-                          })
-                        }
-                      >
-                        Featured
-                      </button>
-                      <button
-                        type="button"
-                        className={clsx(
-                          s.quickToggle,
-                          prod.isBestseller && s.quickToggleOn,
-                        )}
-                        onClick={() =>
-                          quickPatch.mutate({
-                            id: prod.id,
-                            body: { isBestseller: !prod.isBestseller },
-                          })
-                        }
-                      >
-                        Bestseller
-                      </button>
-                    </div>
-                  </td>
-                  <td>
-                    <AdminTableActions
-                      onEdit={() => handleEdit(prod)}
-                      onDelete={() => handleDelete(prod)}
+      <div className={styles.tableCard}>
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>Photo</th>
+                <th>Product</th>
+                <th>Categories</th>
+                <th>Prices</th>
+                <th>Quick Toggles</th>
+                <th className={styles.thRight}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {productsQuery.isLoading ? (
+                <AdminTableSkeleton
+                  rows={6}
+                  columns={["thumb", "title", "badges", "text", "badges", "actions"]}
+                />
+              ) : filteredProducts.length === 0 ? (
+                <tr>
+                  <td colSpan={6}>
+                    <AdminEmptyState
+                      title="No matching incense products"
+                      description="Clear your search filter or add a new incense scent below."
                     />
                   </td>
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={7}>
-                  <AdminEmptyState
-                    title="No products match these filters"
-                    description="Adjust search/filters or create a new product below."
-                  />
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              ) : (
+                filteredProducts.map((item) => (
+                  <tr
+                    key={item.id}
+                    className={clsx(editingId === item.id && styles.rowEditing)}
+                  >
+                    <td>
+                      <AdminThumbnailCell
+                        src={item.primaryImage}
+                        alt={item.name}
+                        entity="product"
+                        entityId={item.id}
+                      />
+                    </td>
+                    <td>
+                      <strong>{item.name}</strong>
+                      <div className={styles.subText}>
+                        {item.hindiName ? `${item.hindiName} · ` : ""}
+                        {item.scentGroup ?? "Incense Sticks"}
+                      </div>
+                    </td>
+                    <td>
+                      <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                        {item.categoryNames.map((catName) => (
+                          <span key={catName} className={styles.badge}>
+                            {catName}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td>
+                      <strong>
+                        {item.minPrice === item.maxPrice
+                          ? formatInr(item.minPrice)
+                          : `${formatInr(item.minPrice)} – ${formatInr(item.maxPrice)}`}
+                      </strong>
+                      <div className={styles.subText}>
+                        {item.variantCount} {item.variantCount === 1 ? "pack size" : "pack sizes"}
+                      </div>
+                    </td>
+                    <td>
+                      <div style={{ display: "grid", gap: 4 }}>
+                        <AdminToggleCheckbox
+                          label="Live"
+                          checked={item.status === "ACTIVE"}
+                          onChange={(checked) =>
+                            void quickPatchMutation.mutate({
+                              id: item.id,
+                              patch: { status: checked ? "ACTIVE" : "DRAFT" },
+                            })
+                          }
+                        />
+                        <AdminToggleCheckbox
+                          label="Homepage Bestseller"
+                          checked={item.showOnHome}
+                          onChange={(checked) =>
+                            void quickPatchMutation.mutate({
+                              id: item.id,
+                              patch: { showOnHome: checked, isBestseller: checked },
+                            })
+                          }
+                        />
+                      </div>
+                    </td>
+                    <td className={styles.tdRight}>
+                      <AdminTableActions
+                        onView={() => window.open(`/products/${item.slug}`, "_blank")}
+                        onEdit={() => handleEdit(item)}
+                        onDelete={() =>
+                          showConfirm(
+                            `Delete "${item.name}" permanently?`,
+                            () => {
+                              void deleteMutation.mutate(item.id);
+                              if (editingId === item.id) resetForm();
+                            },
+                            "Delete Product",
+                          )
+                        }
+                      />
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      <AdminPaginationBar total={total} page={page} limit={10} onChange={setPage} />
-
-      <div ref={formRef}>
-        {editingId && !editingDetail ? (
-          <div className={s.formCard}>
-            <p className={s.fieldHint}>Loading product details…</p>
-          </div>
-        ) : (
-          <ProductEditorForm
-            key={
-              editingDetail && editingId
-                ? `${editingDetail.id}:${editingDetail.updatedAt}`
-                : `new:${newFormSeq}:${categories[0]?.id ?? ""}`
-            }
-            initialDetail={editingId ? editingDetail : undefined}
-            allProducts={allProducts}
-            categories={categories}
-            collections={collections}
-            optionGroups={optionGroups}
-            showAlert={showAlert}
-            onReset={resetToNew}
-          />
-        )}
-      </div>
+      <ProductEditorForm
+        key={editingId ? (detailQuery.data?.id ?? `loading-${editingId}`) : "new"}
+        formRef={formRef}
+        editingId={editingId}
+        initialDetail={editingId ? (detailQuery.data ?? null) : null}
+        isLoadingDetail={Boolean(editingId && detailQuery.isLoading)}
+        categories={categories}
+        defaultSortOrder={products.length}
+        showAlert={showAlert}
+        onReset={resetForm}
+      />
     </div>
   );
 }
 
 function ProductEditorForm({
+  formRef,
+  editingId,
   initialDetail,
-  allProducts,
+  isLoadingDetail,
   categories,
-  collections,
-  optionGroups,
+  defaultSortOrder,
   showAlert,
   onReset,
 }: {
-  initialDetail?: AdminProductDetail;
-  allProducts: AdminProductSummary[];
-  categories: AdminCategorySummary[];
-  collections: AdminCollectionSummary[];
-  optionGroups: AdminOptionGroup[];
+  formRef: React.RefObject<HTMLDivElement | null>;
+  editingId: string | null;
+  initialDetail: ReturnType<typeof useAdminProductDetail>["data"] | null;
+  isLoadingDetail: boolean;
+  categories: NonNullable<ReturnType<typeof useAdminCategories>["data"]>["items"];
+  defaultSortOrder: number;
   showAlert: AdminTabFeedbackProps["showAlert"];
   onReset: () => void;
 }) {
-  const editingId = initialDetail?.id ?? null;
-  const [editorTab, setEditorTab] = useState<ProductEditorTab>("core");
-  const [formEntityId] = useState<string>(() => initialDetail?.id ?? crypto.randomUUID());
-  const { create, update } = useProductMutations();
-
-  const [slugTouched, setSlugTouched] = useState(() => Boolean(initialDetail));
-  const [name, setName] = useState(() => initialDetail?.name ?? "");
-  const [fullName, setFullName] = useState(() => initialDetail?.fullName ?? "");
-  const [slug, setSlug] = useState(() => initialDetail?.slug ?? "");
-  const [hindiName, setHindiName] = useState(() => initialDetail?.hindiName ?? "");
-  const [hindiLine, setHindiLine] = useState(() => initialDetail?.hindiLine ?? "");
-  const [meaning, setMeaning] = useState(() => initialDetail?.meaning ?? "");
-  const [tagline, setTagline] = useState(() => initialDetail?.tagline ?? "");
-  const [shortDescription, setShortDescription] = useState(
-    () => initialDetail?.shortDescription ?? "",
-  );
-  const [fullDescription, setFullDescription] = useState(
-    () => initialDetail?.fullDescription ?? "",
-  );
-  const [wearPrompt, setWearPrompt] = useState(() => initialDetail?.wearPrompt ?? "");
-  const [categoryId, setCategoryId] = useState(
-    () => initialDetail?.categoryId ?? categories[0]?.id ?? "",
-  );
-  const [status, setStatus] = useState<ProductStatus>(
-    () => initialDetail?.status ?? "ACTIVE",
-  );
-  const [sortOrder, setSortOrder] = useState(() => initialDetail?.sortOrder ?? 0);
-
-  const [primaryImageUrl, setPrimaryImageUrl] = useState(
-    () => initialDetail?.primaryImageUrl ?? "",
-  );
-  const [primaryImageAlt, setPrimaryImageAlt] = useState(
-    () => initialDetail?.primaryImageAlt ?? "",
-  );
-  const [secondSlideImageUrl, setSecondSlideImageUrl] = useState(
-    () => initialDetail?.secondSlideImageUrl ?? "",
-  );
-  const [secondSlideAlt, setSecondSlideAlt] = useState(
-    () => initialDetail?.secondSlideAlt ?? "",
-  );
-  const [secondSlideLabel, setSecondSlideLabel] = useState(
-    () => initialDetail?.secondSlideLabel ?? "",
-  );
-  const [notesImageUrl, setNotesImageUrl] = useState(
-    () => initialDetail?.notesImageUrl ?? "",
-  );
-  const [notesTagline, setNotesTagline] = useState(
-    () => initialDetail?.notesTagline ?? "",
-  );
-  const [accentColor, setAccentColor] = useState(() => initialDetail?.accentColor ?? "");
-  const [mistColor, setMistColor] = useState(() => initialDetail?.mistColor ?? "");
-
-  const [badgeTag, setBadgeTag] = useState(() => initialDetail?.badgeTag ?? "");
-  const [badgeIsTop, setBadgeIsTop] = useState(() => initialDetail?.badgeIsTop ?? false);
-  const [badgeDesktopHidden, setBadgeDesktopHidden] = useState(
-    () => initialDetail?.badgeDesktopHidden ?? false,
-  );
-  const [isWideCard, setIsWideCard] = useState(() => initialDetail?.isWideCard ?? false);
-  const [isFeatured, setIsFeatured] = useState(() => initialDetail?.isFeatured ?? false);
-  const [isBestseller, setIsBestseller] = useState(
-    () => initialDetail?.isBestseller ?? false,
-  );
-  const [isNew, setIsNew] = useState(() => initialDetail?.isNew ?? false);
-  const [showInCartCrossSell, setShowInCartCrossSell] = useState(
-    () => initialDetail?.showInCartCrossSell ?? false,
-  );
-  const [rating, setRating] = useState(() => initialDetail?.rating ?? 4.8);
-  const [reviewCount, setReviewCount] = useState(() => initialDetail?.reviewCount ?? 0);
-  const [reviewsLabel, setReviewsLabel] = useState(
-    () => initialDetail?.reviewsLabel ?? "",
-  );
-
-  const [smellNoteLabel, setSmellNoteLabel] = useState(
-    () => initialDetail?.smellNoteLabel ?? "",
-  );
-  const [smellNoteTitle, setSmellNoteTitle] = useState(
-    () => initialDetail?.smellNoteTitle ?? "",
-  );
-  const [smellStrengthPercent, setSmellStrengthPercent] = useState<string>(
-    () => initialDetail?.smellStrengthPercent?.toString() ?? "",
-  );
-  const [smellStrengthLabel, setSmellStrengthLabel] = useState(
-    () => initialDetail?.smellStrengthLabel ?? "",
-  );
-  const [feelsLike, setFeelsLike] = useState(() => initialDetail?.feelsLike ?? "");
-  const [notInsideText, setNotInsideText] = useState(
-    () => initialDetail?.notInsideText ?? "",
-  );
-  const [packSummaryLabel, setPackSummaryLabel] = useState(
-    () => initialDetail?.packSummaryLabel ?? "",
-  );
-  const [packSummaryStrike, setPackSummaryStrike] = useState<string>(
-    () => initialDetail?.packSummaryStrike?.toString() ?? "",
-  );
-  const [boxNudgeTitle, setBoxNudgeTitle] = useState(
-    () => initialDetail?.boxNudgeTitle ?? "",
-  );
-  const [boxNudgeSubtitle, setBoxNudgeSubtitle] = useState(
-    () => initialDetail?.boxNudgeSubtitle ?? "",
-  );
-  const [boxNudgeHref, setBoxNudgeHref] = useState(
-    () => initialDetail?.boxNudgeHref ?? "",
-  );
-  const [ugcSummaryLabel, setUgcSummaryLabel] = useState(
-    () => initialDetail?.ugcSummaryLabel ?? "",
-  );
-  const [trustBadgesImageUrl, setTrustBadgesImageUrl] = useState(
-    () => initialDetail?.trustBadgesImageUrl ?? "",
-  );
-  const [trustBadgesAlt, setTrustBadgesAlt] = useState(
-    () => initialDetail?.trustBadgesAlt ?? "",
-  );
-  const [trustBadgeLabels, setTrustBadgeLabels] = useState<string[]>(
-    () => initialDetail?.trustBadgeLabels ?? [],
-  );
-  const [whatsappUrl, setWhatsappUrl] = useState(() => initialDetail?.whatsappUrl ?? "");
-  const [searchKeywords, setSearchKeywords] = useState<string[]>(
-    () => initialDetail?.searchKeywords ?? [],
-  );
-  const [seoTitle, setSeoTitle] = useState(() => initialDetail?.seoTitle ?? "");
-  const [seoDescription, setSeoDescription] = useState(
-    () => initialDetail?.seoDescription ?? "",
-  );
-
-  const [variants, setVariants] = useState<DraftVariant[]>(() =>
-    initialDetail && initialDetail.variants.length > 0
-      ? initialDetail.variants.map((v) => ({
-          _key: v.id,
-          id: v.id,
-          slug: v.slug,
-          externalVariantId: v.externalVariantId ?? "",
-          sku: v.sku ?? "",
-          label: v.label,
-          quantity: v.quantity,
-          unitName: v.unitName ?? "",
-          price: v.price,
-          compareAtPrice: v.compareAtPrice,
-          prepaidPrice: v.prepaidPrice,
-          pricePerUnitLabel: v.pricePerUnitLabel ?? "",
-          unitWord: v.unitWord ?? "",
-          description: v.description ?? "",
-          freeNote: v.freeNote ?? "",
-          badge: v.badge ?? "",
-          tooltipTitle: v.tooltipTitle ?? "",
-          whySummary: v.whySummary ?? "",
-          imageUrl: v.imageUrl ?? "",
-          href: v.href ?? "",
-          isRefillPack: v.isRefillPack,
-          refillScentName: v.refillScentName ?? "",
-          isPerfume: v.isPerfume,
-          isDefault: v.isDefault,
-          stockCount: v.stockCount,
-          isActive: v.isActive,
-          sortOrder: v.sortOrder,
-        }))
-      : [createEmptyVariant(0)],
-  );
-  const [media, setMedia] = useState<DraftMedia[]>(() =>
+  const saveMutation = useSaveAdminProduct();
+  const [slugLocked, setSlugLocked] = useState(Boolean(initialDetail));
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [galleryUploading, setGalleryUploading] = useState(false);
+  const [form, setForm] = useState<ProductFormState>(() =>
     initialDetail
-      ? initialDetail.media.map((m) => ({
-          _key: m.id,
-          role: m.role,
-          url: m.url,
-          thumbUrl: m.thumbUrl ?? "",
-          alt: m.alt ?? "",
-          sortOrder: m.sortOrder,
-        }))
-      : [],
-  );
-  const [notes, setNotes] = useState<DraftNote[]>(() =>
-    initialDetail
-      ? initialDetail.notes.map((n) => ({
-          _key: n.id,
-          label: n.label,
-          timeLabel: n.timeLabel ?? "",
-          value: n.value,
-          cutoutImageUrl: n.cutoutImageUrl ?? "",
-          topPercent: n.topPercent ?? "",
-          sortOrder: n.sortOrder,
-        }))
-      : [],
-  );
-  const [specs, setSpecs] = useState<DraftSpec[]>(() =>
-    initialDetail
-      ? initialDetail.specs.map((sp) => ({
-          _key: sp.id,
-          kind: sp.kind,
-          iconKey: sp.iconKey ?? "",
-          label: sp.label,
-          value: sp.value,
-          scoreOutOfFive: sp.scoreOutOfFive?.toString() ?? "",
-          ariaLabel: sp.ariaLabel ?? "",
-          sortOrder: sp.sortOrder,
-        }))
-      : [],
-  );
-  const [ingredients, setIngredients] = useState<string[]>(() =>
-    initialDetail ? initialDetail.ingredients.map((i) => i.name) : [],
-  );
-  const [craftNotes, setCraftNotes] = useState<DraftCraftNote[]>(() =>
-    initialDetail
-      ? initialDetail.craftNotes.map((cn) => ({
-          _key: cn.id,
-          term: cn.term,
-          detail: cn.detail,
-          sortOrder: cn.sortOrder,
-        }))
-      : [],
-  );
-  const [usageSteps, setUsageSteps] = useState<DraftUsageStep[]>(() =>
-    initialDetail
-      ? initialDetail.usageSteps.map((us) => ({
-          _key: us.id,
-          iconKey: us.iconKey,
-          label: us.label,
-          description: us.description ?? "",
-          sortOrder: us.sortOrder,
-        }))
-      : [],
-  );
-  const [optionValueIds, setOptionValueIds] = useState<string[]>(
-    () => initialDetail?.optionValueIds ?? [],
-  );
-  const [collectionIds, setCollectionIds] = useState<string[]>(
-    () => initialDetail?.collectionIds ?? [],
-  );
-  const [relations, setRelations] = useState<DraftRelation[]>(() =>
-    initialDetail
-      ? initialDetail.relatedFrom.map((rel) => ({
-          _key: rel.id,
-          targetProductId: rel.targetProductId,
-          relationType: rel.relationType,
-          customHeading: rel.customHeading ?? "",
-          customDescription: rel.customDescription ?? "",
-          customPrice: rel.customPrice?.toString() ?? "",
-          customCompareAtPrice: rel.customCompareAtPrice?.toString() ?? "",
-          customCtaLabel: rel.customCtaLabel ?? "",
-          customImageUrl: rel.customImageUrl ?? "",
-          sortOrder: rel.sortOrder,
-        }))
-      : [],
+      ? detailToFormState(initialDetail)
+      : { ...createEmptyForm(), sortOrder: defaultSortOrder },
   );
 
-  const [seeWhyEnabled, setSeeWhyEnabled] = useState(() =>
-    Boolean(initialDetail?.seeWhyConfig),
-  );
-  const [seeWhy, setSeeWhy] = useState<SeeWhyConfigInput>(() =>
-    initialDetail?.seeWhyConfig
-      ? {
-          title: initialDetail.seeWhyConfig.title,
-          heading: initialDetail.seeWhyConfig.heading,
-          subline: initialDetail.seeWhyConfig.subline,
-          checks: initialDetail.seeWhyConfig.checks,
-          benefitsHeading: initialDetail.seeWhyConfig.benefitsHeading ?? "",
-          benefits: initialDetail.seeWhyConfig.benefits,
-          materialsImageUrl: initialDetail.seeWhyConfig.materialsImageUrl ?? "",
-          materialsImageAlt: initialDetail.seeWhyConfig.materialsImageAlt ?? "",
-          ingredients: initialDetail.seeWhyConfig.ingredients,
-          bullets: initialDetail.seeWhyConfig.bullets,
-          noMaterialsNote: initialDetail.seeWhyConfig.noMaterialsNote ?? "",
-          upsellNote: initialDetail.seeWhyConfig.upsellNote ?? "",
-          upsellCtaLabel: initialDetail.seeWhyConfig.upsellCtaLabel ?? "",
-          upsellTargetProductId: initialDetail.seeWhyConfig.upsellTargetProductId ?? "",
-          craftNotes: initialDetail.seeWhyConfig.craftNotes.map((cn) => ({
-            term: cn.term,
-            detail: cn.detail,
-            sortOrder: cn.sortOrder,
-          })),
-        }
-      : {
-          title: "",
-          heading: "",
-          subline: "",
-          checks: [],
-          benefits: [],
-          ingredients: [],
-          bullets: [],
-          craftNotes: [],
-        },
-  );
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !fullName.trim() || !slug.trim() || !shortDescription.trim()) {
-      showAlert(
-        "Name, Full Name, Slug, and Short Description are required.",
-        "Validation Error",
-      );
-      setEditorTab("core");
+  const handleGalleryUpload = async (file: File | undefined) => {
+    if (!file) return;
+    const check = validateAdminImageFile(file);
+    if (!check.valid) {
+      showAlert("Please choose a valid JPG, PNG, or WEBP photo under 15 MB.", "Photo Check");
       return;
     }
-    if (!categoryId) {
-      showAlert("Please select a category.", "Validation Error");
-      setEditorTab("core");
-      return;
-    }
-    if (!primaryImageUrl.trim()) {
-      showAlert("Please provide or upload a primary product image.", "Validation Error");
-      setEditorTab("media");
-      return;
-    }
-    if (
-      seeWhyEnabled &&
-      (!seeWhy.title.trim() || !seeWhy.heading.trim() || !seeWhy.subline.trim())
-    ) {
-      showAlert(
-        "When See-Why is enabled, Title, Heading, and Subline are required.",
-        "Validation Error",
-      );
-      setEditorTab("seewhy");
-      return;
-    }
-
-    const cleanedVariants: ProductVariantInput[] = variants
-      .filter((v) => v.label.trim().length > 0 && v.slug.trim().length > 0)
-      .map((v, idx) => ({
-        ...(v.id ? { id: v.id } : {}),
-        slug: v.slug.trim().toLowerCase(),
-        externalVariantId: v.externalVariantId?.trim() || null,
-        sku: v.sku?.trim() || null,
-        label: v.label.trim(),
-        quantity: Number(v.quantity) || 1,
-        unitName: v.unitName?.trim() || null,
-        price: Number(v.price) || 0,
-        compareAtPrice:
-          v.compareAtPrice !== null &&
-          v.compareAtPrice !== undefined &&
-          Number(v.compareAtPrice) > 0
-            ? Number(v.compareAtPrice)
-            : null,
-        prepaidPrice:
-          v.prepaidPrice !== null &&
-          v.prepaidPrice !== undefined &&
-          Number(v.prepaidPrice) > 0
-            ? Number(v.prepaidPrice)
-            : null,
-        pricePerUnitLabel: v.pricePerUnitLabel?.trim() || null,
-        unitWord: v.unitWord?.trim() || null,
-        description: v.description?.trim() || null,
-        freeNote: v.freeNote?.trim() || null,
-        badge: v.badge?.trim() || null,
-        tooltipTitle: v.tooltipTitle?.trim() || null,
-        whySummary: v.whySummary?.trim() || null,
-        imageUrl: v.imageUrl?.trim() || null,
-        href: v.href?.trim() || null,
-        isRefillPack: v.isRefillPack,
-        refillScentName: v.refillScentName?.trim() || null,
-        isPerfume: v.isPerfume,
-        isDefault: v.isDefault,
-        stockCount: Number(v.stockCount) >= 0 ? Number(v.stockCount) : 0,
-        isActive: v.isActive,
-        sortOrder: Number(v.sortOrder) || idx,
+    setGalleryUploading(true);
+    try {
+      const uploaded = await uploadAdminMedia("product", editingId ?? (form.slug || "gallery"), file);
+      setForm((prev) => ({
+        ...prev,
+        galleryImages: [...prev.galleryImages, uploaded.url],
       }));
-
-    const payload: UpsertProductInput = {
-      slug: slug.trim().toLowerCase(),
-      name: name.trim(),
-      fullName: fullName.trim(),
-      hindiName: hindiName.trim() || null,
-      hindiLine: hindiLine.trim() || null,
-      meaning: meaning.trim() || null,
-      tagline: tagline.trim() || null,
-      shortDescription: shortDescription.trim(),
-      fullDescription: fullDescription.trim() || null,
-      wearPrompt: wearPrompt.trim() || null,
-      categoryId,
-      status,
-      primaryImageUrl: primaryImageUrl.trim(),
-      primaryImageAlt: primaryImageAlt.trim() || null,
-      secondSlideImageUrl: secondSlideImageUrl.trim() || null,
-      secondSlideAlt: secondSlideAlt.trim() || null,
-      secondSlideLabel: secondSlideLabel.trim() || null,
-      notesImageUrl: notesImageUrl.trim() || null,
-      notesTagline: notesTagline.trim() || null,
-      accentColor: accentColor.trim() || null,
-      mistColor: mistColor.trim() || null,
-      badgeTag: badgeTag.trim() || null,
-      badgeIsTop,
-      badgeDesktopHidden,
-      isWideCard,
-      isFeatured,
-      isBestseller,
-      isNew,
-      showInCartCrossSell,
-      rating: Number(rating) || 4.8,
-      reviewCount: Number(reviewCount) || 0,
-      reviewsLabel: reviewsLabel.trim() || null,
-      smellNoteLabel: smellNoteLabel.trim() || null,
-      smellNoteTitle: smellNoteTitle.trim() || null,
-      smellStrengthPercent: smellStrengthPercent.trim()
-        ? Number(smellStrengthPercent)
-        : null,
-      smellStrengthLabel: smellStrengthLabel.trim() || null,
-      feelsLike: feelsLike.trim() || null,
-      notInsideText: notInsideText.trim() || null,
-      packSummaryLabel: packSummaryLabel.trim() || null,
-      packSummaryStrike: packSummaryStrike.trim() ? Number(packSummaryStrike) : null,
-      boxNudgeTitle: boxNudgeTitle.trim() || null,
-      boxNudgeSubtitle: boxNudgeSubtitle.trim() || null,
-      boxNudgeHref: boxNudgeHref.trim() || null,
-      ugcSummaryLabel: ugcSummaryLabel.trim() || null,
-      trustBadgesImageUrl: trustBadgesImageUrl.trim() || null,
-      trustBadgesAlt: trustBadgesAlt.trim() || null,
-      trustBadgeLabels,
-      whatsappUrl: whatsappUrl.trim() || null,
-      searchKeywords,
-      seoTitle: seoTitle.trim() || null,
-      seoDescription: seoDescription.trim() || null,
-      sortOrder: Number(sortOrder) || 0,
-      variants: cleanedVariants,
-      media: media
-        .filter((m) => m.url.trim().length > 0)
-        .map((m, idx) => ({
-          role: m.role,
-          url: m.url.trim(),
-          thumbUrl: m.thumbUrl.trim() || null,
-          alt: m.alt.trim() || null,
-          sortOrder: Number(m.sortOrder) || idx,
-        })),
-      notes: notes
-        .filter((n) => n.label.trim().length > 0 && n.value.trim().length > 0)
-        .map((n, idx) => ({
-          label: n.label.trim(),
-          timeLabel: n.timeLabel.trim() || null,
-          value: n.value.trim(),
-          cutoutImageUrl: n.cutoutImageUrl.trim() || null,
-          topPercent: n.topPercent.trim() || null,
-          sortOrder: Number(n.sortOrder) || idx,
-        })),
-      specs: specs
-        .filter((sp) => sp.label.trim().length > 0 && sp.value.trim().length > 0)
-        .map((sp, idx) => ({
-          kind: sp.kind,
-          iconKey: sp.iconKey.trim() || null,
-          label: sp.label.trim(),
-          value: sp.value.trim(),
-          scoreOutOfFive: sp.scoreOutOfFive.trim() ? Number(sp.scoreOutOfFive) : null,
-          ariaLabel: sp.ariaLabel.trim() || null,
-          sortOrder: Number(sp.sortOrder) || idx,
-        })),
-      ingredients: ingredients.map((ing, idx) => ({ name: ing, sortOrder: idx })),
-      craftNotes: craftNotes
-        .filter((cn) => cn.term.trim().length > 0 && cn.detail.trim().length > 0)
-        .map((cn, idx) => ({
-          term: cn.term.trim(),
-          detail: cn.detail.trim(),
-          sortOrder: Number(cn.sortOrder) || idx,
-        })),
-      usageSteps: usageSteps
-        .filter((us) => us.label.trim().length > 0)
-        .map((us, idx) => ({
-          iconKey: us.iconKey.trim() || "step",
-          label: us.label.trim(),
-          description: us.description.trim() || null,
-          sortOrder: Number(us.sortOrder) || idx,
-        })),
-      optionValueIds,
-      collectionIds,
-      seeWhyConfig: seeWhyEnabled ? seeWhy : null,
-      relatedFrom: relations
-        .filter((r) => Boolean(r.targetProductId))
-        .map((r, idx) => ({
-          targetProductId: r.targetProductId,
-          relationType: r.relationType,
-          customHeading: r.customHeading.trim() || null,
-          customDescription: r.customDescription.trim() || null,
-          customPrice: r.customPrice.trim() ? Number(r.customPrice) : null,
-          customCompareAtPrice: r.customCompareAtPrice.trim()
-            ? Number(r.customCompareAtPrice)
-            : null,
-          customCtaLabel: r.customCtaLabel.trim() || null,
-          customImageUrl: r.customImageUrl.trim() || null,
-          sortOrder: Number(r.sortOrder) || idx,
-        })),
-    };
-
-    if (editingId) {
-      update.mutate(
-        { id: editingId, body: payload },
-        {
-          onSuccess: () => {
-            showAlert("Product updated successfully.", "Saved");
-            onReset();
-          },
-          onError: (err) => showAlert(toAdminErrorMessage(err), "Update Failed"),
-        },
-      );
-    } else {
-      create.mutate(payload, {
-        onSuccess: () => {
-          showAlert("Product created successfully.", "Created");
-          onReset();
-        },
-        onError: (err) => showAlert(toAdminErrorMessage(err), "Create Failed"),
-      });
+    } catch {
+      showAlert("Could not upload gallery photo right now. Please try again.", "Upload Issue");
+    } finally {
+      setGalleryUploading(false);
     }
   };
 
-  const previewImageUrl = resolveDisplayMediaUrl(
-    primaryImageUrl,
-    "products",
-    formEntityId,
-  );
-  const previewSecondSlideUrl = secondSlideImageUrl
-    ? resolveDisplayMediaUrl(secondSlideImageUrl, "products", formEntityId)
-    : undefined;
-  const previewNotesBgUrl = notesImageUrl
-    ? resolveDisplayMediaUrl(notesImageUrl, "products", formEntityId)
-    : undefined;
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
 
-  const previewProduct: SgcProduct = {
-    name: fullName.trim() || name.trim() || "Product Preview",
-    filterFlags: "",
-    finderTokens: {},
-    image: previewImageUrl,
-    imageAlt: primaryImageAlt.trim() || name.trim() || "Product preview",
-    secondSlideImage: previewSecondSlideUrl || undefined,
-    secondSlideAlt: secondSlideAlt.trim() || undefined,
-    secondSlideLabel: secondSlideLabel.trim() || undefined,
-    notesOverlay:
-      notes.length > 0 || previewNotesBgUrl || notesTagline.trim()
-        ? {
-            tagline: notesTagline.trim() || undefined,
-            image: previewNotesBgUrl || undefined,
-            layers: notes.map((n) => ({
-              label: n.label.trim() || "Note",
-              value: n.value.trim(),
-            })),
-          }
-        : undefined,
-    tag: badgeTag.trim(),
-    isDesktopHiddenTag: badgeDesktopHidden,
-    isWide: isWideCard,
-    href: `/products/${slug || "preview"}`,
-    reviewsLabel: reviewsLabel.trim() || `${reviewCount} reviews`,
-    ratingAriaLabel: `Rated ${Number(rating || 4.8).toFixed(1)} out of 5 from ${reviewCount} reviews`,
-    packSummaryLabel: packSummaryLabel.trim() || undefined,
-    packSummaryStrike: packSummaryStrike ? Number(packSummaryStrike) : undefined,
-    boxNudge: boxNudgeTitle.trim()
-      ? {
-          title: boxNudgeTitle.trim(),
-          subtitle: boxNudgeSubtitle.trim(),
-          href: boxNudgeHref.trim() || "/offers",
-          ariaLabel: boxNudgeTitle.trim(),
-        }
-      : undefined,
-    variants:
-      variants.length > 0
-        ? variants.map((v, idx) => ({
-            id: v.id ?? v._key,
-            label: v.label.trim() || `Pack ${idx + 1}`,
-            quantity: Number(v.quantity) || 1,
-            price: Number(v.price) || 0,
-            compareAtPrice:
-              v.compareAtPrice && Number(v.compareAtPrice) > 0
-                ? Number(v.compareAtPrice)
-                : undefined,
-            pricePerUnit: v.pricePerUnitLabel?.trim() || "",
-            description: v.description?.trim() || shortDescription.trim() || "",
-            freeNote: v.freeNote?.trim() || undefined,
-            tooltipTitle: v.tooltipTitle?.trim() || fullName.trim() || name.trim() || "",
-            whySummary: v.whySummary?.trim() || "",
-            href: v.href?.trim() || `/products/${slug || "preview"}`,
-            defaultSelected: v.isDefault || idx === 0,
-          }))
-        : [
-            {
-              id: "preview-default",
-              label: "Standard Pack",
-              quantity: 1,
-              price: 599,
-              pricePerUnit: "",
-              description: shortDescription.trim() || "Pure botanical sacred incense",
-              tooltipTitle: fullName.trim() || name.trim() || "STC Product",
-              whySummary: "",
-              href: `/products/${slug || "preview"}`,
-              defaultSelected: true,
-            },
-          ],
+    const cleanSlug = form.slug.trim() || toSlug(form.name);
+    const media = [
+      ...(form.primaryImage.trim()
+        ? [{ role: "PRIMARY" as const, url: form.primaryImage.trim(), altText: form.name, sortOrder: 0 }]
+        : []),
+      ...(form.cardImage.trim()
+        ? [{ role: "CARD" as const, url: form.cardImage.trim(), altText: `${form.name} notes`, sortOrder: 1 }]
+        : []),
+      ...form.galleryImages
+        .filter((u) => u.trim().length > 0)
+        .map((url, idx) => ({
+          role: "GALLERY" as const,
+          url: url.trim(),
+          altText: `${form.name} view ${idx + 1}`,
+          sortOrder: idx + 2,
+        })),
+    ];
+
+    const variants = form.variants.map((v, idx) => ({
+      sku: v.sku.trim() || `STC-${cleanSlug.slice(0, 6).toUpperCase()}-${idx + 1}`,
+      title: v.title.trim(),
+      stickCount: v.stickCount.trim() ? Number(v.stickCount) : null,
+      weightGrams: v.weightGrams.trim() ? Number(v.weightGrams) : null,
+      price: Math.max(1, Number(v.price) || 1),
+      compareAtPrice: v.compareAtPrice.trim() ? Number(v.compareAtPrice) : null,
+      stockCount: Math.max(0, Number(v.stockCount) || 0),
+      isDefault: v.isDefault,
+      sortOrder: idx,
+      isActive: v.isActive,
+    }));
+
+    const notes = form.notes
+      .filter((n) => n.title.trim().length > 0)
+      .map((n, idx) => ({
+        stage: n.stage.trim() || "Note",
+        title: n.title.trim(),
+        description: n.description.trim() || null,
+        sortOrder: idx,
+      }));
+
+    const ingredients = form.ingredients
+      .filter((i) => i.name.trim().length > 0)
+      .map((i, idx) => ({
+        name: i.name.trim(),
+        role: i.role.trim() || "Botanical",
+        origin: i.origin.trim() || null,
+        description: i.description.trim() || null,
+        sortOrder: idx,
+      }));
+
+    const specs = [
+      ...form.highlightChips.map((chip, idx) => ({
+        kind: "HIGHLIGHT_CHIP" as const,
+        label: chip,
+        value: chip,
+        score: null,
+        iconName: null,
+        sortOrder: idx,
+      })),
+      ...form.preservedTraitSpecs,
+    ];
+
+    const parsed = adminProductUpsertSchema.safeParse({
+      slug: cleanSlug,
+      name: form.name,
+      shortTitle: form.shortTitle.trim() || null,
+      hindiName: form.hindiName.trim() || null,
+      subtitle: form.subtitle.trim() || null,
+      description: form.description,
+      quote: form.quote.trim() || null,
+      scentGroup: form.scentGroup.trim() || null,
+      badge: form.badge.trim() || null,
+      burnTime: form.burnTime.trim() || null,
+      stickLength: form.stickLength.trim() || null,
+      netWeight: form.netWeight.trim() || null,
+      cardBgColor: form.cardBgColor.trim() || null,
+      status: form.status,
+      isBestseller: form.isBestseller,
+      showOnHome: form.showOnHome,
+      sortOrder: Number(form.sortOrder) || 0,
+      categoryIds: form.categoryIds,
+      variants,
+      media,
+      notes,
+      specs,
+      ingredients,
+      craftNotes: form.craftNotes,
+      usageSteps: form.usageSteps,
+    });
+
+    if (!parsed.success) {
+      showAlert(
+        "Please fill in the product name, full description, primary photo, and at least one pack price.",
+        "Check Details",
+      );
+      return;
+    }
+
+    try {
+      await saveMutation.mutateAsync({ id: editingId ?? undefined, input: parsed.data });
+      if (!editingId) {
+        setSlugLocked(false);
+        setForm({ ...createEmptyForm(), sortOrder: defaultSortOrder + 1 });
+      }
+      onReset();
+      showAlert(editingId ? "Product updated." : "Incense product created.", "Saved");
+    } catch (err) {
+      showAlert(toAdminErrorMessage(err), "Save Failed");
+    }
   };
 
   return (
     <AdminFormCard
+      formRef={formRef}
       isEditing={Boolean(editingId)}
-      editingLabel={fullName || name}
-      addTitle="Create Product"
-      editTitle="Edit Product"
-      isSubmitting={create.isPending || update.isPending}
+      editingLabel={form.name || (isLoadingDetail ? "Loading product…" : "")}
+      addTitle="Add Incense Product"
+      editTitle="Edit Incense Product"
+      isSubmitting={saveMutation.isPending}
       onCancel={onReset}
-      onSubmit={handleSubmit}
-      preview={
-        <div className={s.storePreviewFrame}>
-          {previewImageUrl ? (
-            <div
-              className={s.storePreviewPad}
-              style={{ maxWidth: 320, margin: "0 auto" }}
-            >
-              <SgcProductCard previewMode eager product={previewProduct} />
-            </div>
-          ) : (
-            <div className={s.storePreviewPad}>
-              <AdminEmptyState
-                title="Add primary image to preview card"
-                description="Upload a primary product image under step 3 (Media & Notes) to inspect the live storefront card."
-              />
-            </div>
-          )}
-        </div>
-      }
+      onSubmit={(e) => void handleSubmit(e)}
     >
-      <div className={clsx(s.subTabs, s.fullSpan)}>
-        {(
-          [
-            ["core", "1. Core & Flags"],
-            ["variants", `2. Variants (${variants.length})`],
-            ["media", `3. Media & Notes (${media.length})`],
-            ["specs", "4. Specs, Craft & Usage"],
-            ["relations", "5. Options, Collections & Cross-Sells"],
-            ["seewhy", "6. See-Why & SEO"],
-          ] as Array<[ProductEditorTab, string]>
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className={clsx(s.subTabBtn, editorTab === id && s.subTabActive)}
-            onClick={() => setEditorTab(id)}
+        {/* 1. Basics */}
+        <div className={clsx(styles.field, styles.fullSpan)}>
+          <h4 style={{ margin: "4px 0", fontSize: 15, color: "var(--admin-accent)" }}>
+            Step 1 — Basics &amp; Categories
+          </h4>
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.fieldLabel}>Product Name *</label>
+          <input
+            type="text"
+            className={styles.input}
+            required
+            placeholder="e.g. Chandan Incense Sticks"
+            value={form.name}
+            onChange={(e) => {
+              const name = e.target.value;
+              setForm((prev) => ({
+                ...prev,
+                name,
+                slug: slugLocked ? prev.slug : toSlug(name),
+              }));
+            }}
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.fieldLabel}>Short Card Name</label>
+          <input
+            type="text"
+            className={styles.input}
+            placeholder="e.g. Chandan"
+            value={form.shortTitle}
+            onChange={(e) => setForm((prev) => ({ ...prev, shortTitle: e.target.value }))}
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.fieldLabel}>Hindi Name (Optional)</label>
+          <input
+            type="text"
+            className={styles.input}
+            placeholder="e.g. चन्दन"
+            value={form.hindiName}
+            onChange={(e) => setForm((prev) => ({ ...prev, hindiName: e.target.value }))}
+          />
+        </div>
+
+        <div className={clsx(styles.field, styles.fullSpan)}>
+          <label className={styles.fieldLabel}>One-Line Summary</label>
+          <input
+            type="text"
+            className={styles.input}
+            placeholder="Creamy heartwood sandalwood for daily pooja"
+            value={form.subtitle}
+            onChange={(e) => setForm((prev) => ({ ...prev, subtitle: e.target.value }))}
+          />
+        </div>
+
+        <div className={clsx(styles.field, styles.fullSpan)}>
+          <label className={styles.fieldLabel}>Full Description *</label>
+          <textarea
+            className={styles.textarea}
+            rows={3}
+            required
+            value={form.description}
+            onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.fieldLabel}>Scent Family</label>
+          <input
+            type="text"
+            className={styles.input}
+            placeholder="Woody & Warm / Sacred Floral"
+            value={form.scentGroup}
+            onChange={(e) => setForm((prev) => ({ ...prev, scentGroup: e.target.value }))}
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.fieldLabel}>Highlight Badge</label>
+          <input
+            type="text"
+            className={styles.input}
+            placeholder="#1 Bestseller / Gift Box"
+            value={form.badge}
+            onChange={(e) => setForm((prev) => ({ ...prev, badge: e.target.value }))}
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.fieldLabel}>Burn Time</label>
+          <input
+            type="text"
+            className={styles.input}
+            value={form.burnTime}
+            onChange={(e) => setForm((prev) => ({ ...prev, burnTime: e.target.value }))}
+          />
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.fieldLabel}>Status</label>
+          <select
+            className={styles.select}
+            value={form.status}
+            onChange={(e) =>
+              setForm((prev) => ({
+                ...prev,
+                status: e.target.value as AdminProductStatus,
+              }))
+            }
           >
-            {label}
-          </button>
-        ))}
-      </div>
+            {ADMIN_PRODUCT_STATUSES.map((st) => (
+              <option key={st} value={st}>
+                {PRODUCT_STATUS_LABELS[st]}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      {editorTab === "core" ? (
-        <>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Short Name *</label>
-            <input
-              type="text"
-              className={s.input}
-              value={name}
-              onChange={(e) => {
-                const val = e.target.value;
-                setName(val);
-                if (!fullName) setFullName(val);
-                if (!editingId && !slugTouched) setSlug(toSlug(val));
-              }}
-              placeholder="e.g. Chandan"
-              required
-            />
+        <div className={clsx(styles.field, styles.fullSpan)}>
+          <span className={styles.fieldLabel}>
+            Show Under Categories
+          </span>
+          <div style={{ display: "flex", gap: 14, flexWrap: "wrap", paddingTop: 4 }}>
+            {categories.map((cat) => {
+              const checked = form.categoryIds.includes(cat.id);
+              return (
+                <AdminToggleCheckbox
+                  key={cat.id}
+                  label={cat.name}
+                  checked={checked}
+                  onChange={(on) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      categoryIds: on
+                        ? [...prev.categoryIds, cat.id]
+                        : prev.categoryIds.filter((id) => id !== cat.id),
+                    }))
+                  }
+                />
+              );
+            })}
           </div>
+        </div>
 
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Full Name *</label>
-            <input
-              type="text"
-              className={s.input}
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Chandan Refill Pack"
-              required
-            />
-          </div>
-
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Slug *</label>
-            <input
-              type="text"
-              className={s.input}
-              value={slug}
-              onChange={(e) => {
-                setSlugTouched(true);
-                setSlug(e.target.value);
-              }}
-              placeholder="chandan-incense"
-              required
-            />
-          </div>
-
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Category *</label>
-            <select
-              className={s.select}
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              required
-            >
-              <option value="">Select category…</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Status</label>
-            <select
-              className={s.select}
-              value={status}
-              onChange={(e) => setStatus(e.target.value as ProductStatus)}
-            >
-              {PRODUCT_STATUSES.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Sort Order</label>
-            <input
-              type="number"
-              className={s.input}
-              value={sortOrder}
-              onChange={(e) => setSortOrder(Number(e.target.value))}
-            />
-          </div>
-
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Hindi Name</label>
-            <input
-              type="text"
-              className={s.input}
-              value={hindiName}
-              onChange={(e) => setHindiName(e.target.value)}
-              placeholder="समृद्ध"
-            />
-          </div>
-
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Hindi Subline (PDP)</label>
-            <input
-              type="text"
-              className={s.input}
-              value={hindiLine}
-              onChange={(e) => setHindiLine(e.target.value)}
-            />
-          </div>
-
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Meaning (Perfume)</label>
-            <input
-              type="text"
-              className={s.input}
-              value={meaning}
-              onChange={(e) => setMeaning(e.target.value)}
-              placeholder="abundant"
-            />
-          </div>
-
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Tagline</label>
-            <input
-              type="text"
-              className={s.input}
-              value={tagline}
-              onChange={(e) => setTagline(e.target.value)}
-            />
-          </div>
-
-          <div className={clsx(s.field, s.fullSpan)}>
-            <label className={s.fieldLabel}>Short Description *</label>
-            <textarea
-              className={s.textarea}
-              value={shortDescription}
-              onChange={(e) => setShortDescription(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className={clsx(s.field, s.fullSpan)}>
-            <label className={s.fieldLabel}>Full Description</label>
-            <textarea
-              className={s.textarea}
-              value={fullDescription}
-              onChange={(e) => setFullDescription(e.target.value)}
-            />
-          </div>
-
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Badge Tag</label>
-            <input
-              type="text"
-              className={s.input}
-              value={badgeTag}
-              onChange={(e) => setBadgeTag(e.target.value)}
-              placeholder="#1 Bestseller"
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Wear Prompt</label>
-            <input
-              type="text"
-              className={s.input}
-              value={wearPrompt}
-              onChange={(e) => setWearPrompt(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Rating (0–5)</label>
-            <input
-              type="number"
-              step="0.05"
-              min={0}
-              max={5}
-              className={s.input}
-              value={rating}
-              onChange={(e) => setRating(Number(e.target.value))}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Review Count</label>
-            <input
-              type="number"
-              min={0}
-              className={s.input}
-              value={reviewCount}
-              onChange={(e) => setReviewCount(Number(e.target.value))}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Reviews Label</label>
-            <input
-              type="text"
-              className={s.input}
-              value={reviewsLabel}
-              onChange={(e) => setReviewsLabel(e.target.value)}
-              placeholder="900+ reviews"
-            />
-          </div>
-
-          <div className={clsx(s.checkboxGroup, s.fullSpan)}>
+        <div className={clsx(styles.field, styles.fullSpan)}>
+          <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
             <AdminToggleCheckbox
-              label="Featured"
-              checked={isFeatured}
-              onChange={setIsFeatured}
+              label="Feature on Homepage Bestsellers"
+              checked={form.showOnHome}
+              onChange={(checked) =>
+                setForm((prev) => ({ ...prev, showOnHome: checked, isBestseller: checked }))
+              }
             />
-            <AdminToggleCheckbox
-              label="Bestseller"
-              checked={isBestseller}
-              onChange={setIsBestseller}
-            />
-            <AdminToggleCheckbox label="New" checked={isNew} onChange={setIsNew} />
-            <AdminToggleCheckbox
-              label="Cart Cross-Sell"
-              checked={showInCartCrossSell}
-              onChange={setShowInCartCrossSell}
-            />
-            <AdminToggleCheckbox
-              label="Wide Card"
-              checked={isWideCard}
-              onChange={setIsWideCard}
-            />
-            <AdminToggleCheckbox
-              label="Badge Top"
-              checked={badgeIsTop}
-              onChange={setBadgeIsTop}
-            />
-            <AdminToggleCheckbox
-              label="Hide Badge Desktop"
-              checked={badgeDesktopHidden}
-              onChange={setBadgeDesktopHidden}
-            />
-          </div>
-        </>
-      ) : null}
-
-      {editorTab === "variants" ? (
-        <div className={s.formSection}>
-          <div className={s.formSectionHeader}>
-            <h4 className={s.formSectionTitle}>Product Variants ({variants.length})</h4>
             <button
               type="button"
-              className={s.btnSecondary}
-              onClick={() =>
-                setVariants((prev) => [...prev, createEmptyVariant(prev.length, slug)])
-              }
+              className={styles.btnSecondary}
+              style={{ fontSize: "0.82rem", padding: "0.35rem 0.75rem" }}
+              onClick={() => setShowAdvanced((prev) => !prev)}
             >
-              <PlusIcon size={14} />
-              <span>Add Variant</span>
+              {showAdvanced ? "Hide Advanced Options" : "Advanced Options (Web Link & Order)"}
             </button>
           </div>
+        </div>
 
-          <div className={s.builderList}>
-            {variants.map((v, idx) => (
-              <div key={v._key} className={s.builderRow}>
-                <div className={s.field}>
-                  <label className={s.fieldLabel}>Label *</label>
+        {showAdvanced ? (
+          <>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Web Link Address (Auto-filled)</label>
+              <input
+                type="text"
+                className={styles.input}
+                required
+                placeholder="chandan-incense"
+                value={form.slug}
+                onChange={(e) => {
+                  setSlugLocked(true);
+                  setForm((prev) => ({ ...prev, slug: toSlug(e.target.value) }));
+                }}
+              />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.fieldLabel}>Display Order</label>
+              <input
+                type="number"
+                min={0}
+                className={styles.input}
+                value={form.sortOrder}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, sortOrder: Number(e.target.value) || 0 }))
+                }
+              />
+            </div>
+          </>
+        ) : null}
+
+        {/* 2. Pack Sizes & Pricing */}
+        <div className={clsx(styles.field, styles.fullSpan)}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
+            <h4 style={{ margin: 0, fontSize: 15, color: "var(--admin-accent)" }}>
+              Step 2 — Pack Sizes &amp; Prices *
+            </h4>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              onClick={() =>
+                setForm((prev) => ({
+                  ...prev,
+                  variants: [
+                    ...prev.variants,
+                    {
+                      sku: "",
+                      title: "100 Sticks",
+                      stickCount: "100",
+                      weightGrams: "120",
+                      price: 599,
+                      compareAtPrice: "",
+                      stockCount: 100,
+                      isDefault: false,
+                      isActive: true,
+                    },
+                  ],
+                }))
+              }
+            >
+              + Add Pack Size
+            </button>
+          </div>
+        </div>
+
+        <div className={clsx(styles.field, styles.fullSpan)}>
+          <div style={{ display: "grid", gap: 10 }}>
+            {form.variants.map((variant, idx) => (
+              <div
+                key={idx}
+                style={{
+                  border: "1px solid var(--admin-border)",
+                  borderRadius: 10,
+                  padding: 12,
+                  background: "var(--admin-surface-soft)",
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+                  gap: 10,
+                  alignItems: "end",
+                }}
+              >
+                <label className={styles.field}>
+                  <span className={styles.fieldLabel}>Pack Label *</span>
                   <input
                     type="text"
-                    className={s.input}
-                    value={v.label}
+                    className={styles.input}
+                    required
+                    value={variant.title}
                     onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) =>
-                          i === idx ? { ...row, label: e.target.value } : row,
+                      setForm((prev) => ({
+                        ...prev,
+                        variants: prev.variants.map((v, i) =>
+                          i === idx ? { ...v, title: e.target.value } : v,
                         ),
-                      )
-                    }
-                    placeholder="100 sticks"
-                  />
-                </div>
-                <div className={s.field}>
-                  <label className={s.fieldLabel}>Slug *</label>
-                  <input
-                    type="text"
-                    className={s.input}
-                    value={v.slug}
-                    onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) =>
-                          i === idx ? { ...row, slug: e.target.value } : row,
-                        ),
-                      )
+                      }))
                     }
                   />
-                </div>
-                <div className={s.field}>
-                  <label className={s.fieldLabel}>Price (₹) *</label>
-                  <input
-                    type="number"
-                    className={s.input}
-                    value={v.price}
-                    onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) =>
-                          i === idx ? { ...row, price: Number(e.target.value) } : row,
-                        ),
-                      )
-                    }
-                  />
-                </div>
-                <div className={s.field}>
-                  <label className={s.fieldLabel}>Compare-At (₹)</label>
-                  <input
-                    type="number"
-                    className={s.input}
-                    value={v.compareAtPrice ?? ""}
-                    onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) =>
-                          i === idx
-                            ? {
-                                ...row,
-                                compareAtPrice: e.target.value
-                                  ? Number(e.target.value)
-                                  : null,
-                              }
-                            : row,
-                        ),
-                      )
-                    }
-                  />
-                </div>
-                <div className={s.field}>
-                  <label className={s.fieldLabel}>Prepaid (₹)</label>
-                  <input
-                    type="number"
-                    className={s.input}
-                    value={v.prepaidPrice ?? ""}
-                    onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) =>
-                          i === idx
-                            ? {
-                                ...row,
-                                prepaidPrice: e.target.value
-                                  ? Number(e.target.value)
-                                  : null,
-                              }
-                            : row,
-                        ),
-                      )
-                    }
-                  />
-                </div>
-                <div className={s.field}>
-                  <label className={s.fieldLabel}>Qty / Pack</label>
+                </label>
+                <label className={styles.field}>
+                  <span className={styles.fieldLabel}>No. of Sticks</span>
                   <input
                     type="number"
                     min={1}
-                    className={s.input}
-                    value={v.quantity}
+                    className={styles.input}
+                    value={variant.stickCount}
                     onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) =>
-                          i === idx ? { ...row, quantity: Number(e.target.value) } : row,
+                      setForm((prev) => ({
+                        ...prev,
+                        variants: prev.variants.map((v, i) =>
+                          i === idx ? { ...v, stickCount: e.target.value } : v,
                         ),
-                      )
+                      }))
                     }
                   />
-                </div>
-                <div className={s.field}>
-                  <label className={s.fieldLabel}>Unit Name</label>
+                </label>
+                <label className={styles.field}>
+                  <span className={styles.fieldLabel}>Selling Price (₹) *</span>
                   <input
-                    type="text"
-                    className={s.input}
-                    value={v.unitName ?? ""}
+                    type="number"
+                    min={1}
+                    className={styles.input}
+                    required
+                    value={variant.price}
                     onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) =>
-                          i === idx ? { ...row, unitName: e.target.value } : row,
+                      setForm((prev) => ({
+                        ...prev,
+                        variants: prev.variants.map((v, i) =>
+                          i === idx ? { ...v, price: Number(e.target.value) || 0 } : v,
                         ),
-                      )
+                      }))
                     }
-                    placeholder="stick / cup / ml"
                   />
-                </div>
-                <div className={s.field}>
-                  <label className={s.fieldLabel}>Stock Count</label>
+                </label>
+                <label className={styles.field}>
+                  <span className={styles.fieldLabel}>Original MRP (₹)</span>
+                  <input
+                    type="number"
+                    min={1}
+                    placeholder="Optional"
+                    className={styles.input}
+                    value={variant.compareAtPrice}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        variants: prev.variants.map((v, i) =>
+                          i === idx ? { ...v, compareAtPrice: e.target.value } : v,
+                        ),
+                      }))
+                    }
+                  />
+                </label>
+                <label className={styles.field}>
+                  <span className={styles.fieldLabel}>Stock Qty</span>
                   <input
                     type="number"
                     min={0}
-                    className={s.input}
-                    value={v.stockCount}
+                    className={styles.input}
+                    value={variant.stockCount}
                     onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) =>
-                          i === idx
-                            ? { ...row, stockCount: Number(e.target.value) }
-                            : row,
+                      setForm((prev) => ({
+                        ...prev,
+                        variants: prev.variants.map((v, i) =>
+                          i === idx ? { ...v, stockCount: Number(e.target.value) || 0 } : v,
                         ),
-                      )
+                      }))
                     }
                   />
-                </div>
-                <div className={s.field}>
-                  <label className={s.fieldLabel}>SKU</label>
-                  <input
-                    type="text"
-                    className={s.input}
-                    value={v.sku ?? ""}
-                    onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) =>
-                          i === idx ? { ...row, sku: e.target.value } : row,
-                        ),
-                      )
-                    }
-                  />
-                </div>
-                <div className={s.field}>
-                  <label className={s.fieldLabel}>Free Note</label>
-                  <input
-                    type="text"
-                    className={s.input}
-                    value={v.freeNote ?? ""}
-                    onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) =>
-                          i === idx ? { ...row, freeNote: e.target.value } : row,
-                        ),
-                      )
-                    }
-                    placeholder="With a free ceramic stand"
-                  />
-                </div>
-                <div className={clsx(s.checkboxGroup, s.fullSpan)}>
+                </label>
+                {showAdvanced ? (
+                  <label className={styles.field}>
+                    <span className={styles.fieldLabel}>Item Code (Auto-filled)</span>
+                    <input
+                      type="text"
+                      className={styles.input}
+                      placeholder="Auto-generated"
+                      value={variant.sku}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          variants: prev.variants.map((v, i) =>
+                            i === idx ? { ...v, sku: e.target.value } : v,
+                          ),
+                        }))
+                      }
+                    />
+                  </label>
+                ) : null}
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   <AdminToggleCheckbox
-                    label="Default Variant"
-                    checked={v.isDefault}
-                    onChange={(checked) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) => ({
-                          ...row,
-                          isDefault:
-                            i === idx ? checked : checked ? false : row.isDefault,
-                        })),
-                      )
-                    }
-                  />
-                  <AdminToggleCheckbox
-                    label="Refill Pack"
-                    checked={v.isRefillPack}
-                    onChange={(checked) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) =>
-                          i === idx ? { ...row, isRefillPack: checked } : row,
-                        ),
-                      )
-                    }
-                  />
-                  <AdminToggleCheckbox
-                    label="Body Perfume"
-                    checked={v.isPerfume}
-                    onChange={(checked) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) =>
-                          i === idx ? { ...row, isPerfume: checked } : row,
-                        ),
-                      )
-                    }
-                  />
-                  <AdminToggleCheckbox
-                    label="Active"
-                    checked={v.isActive}
-                    onChange={(checked) =>
-                      setVariants((prev) =>
-                        prev.map((row, i) =>
-                          i === idx ? { ...row, isActive: checked } : row,
-                        ),
-                      )
-                    }
-                  />
-                </div>
-                <div className={clsx(s.builderRowActions, s.fullSpan)}>
-                  <button
-                    type="button"
-                    className={clsx(s.btnAction, s.btnView)}
-                    onClick={() =>
-                      setVariants((prev) => [
-                        ...prev.slice(0, idx + 1),
-                        {
+                    label="Default"
+                    checked={variant.isDefault}
+                    onChange={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        variants: prev.variants.map((v, i) => ({
                           ...v,
-                          _key: crypto.randomUUID(),
-                          id: undefined,
-                          slug: `${v.slug}-copy`,
-                          sku: "",
-                          externalVariantId: "",
-                          isDefault: false,
-                        },
-                        ...prev.slice(idx + 1),
-                      ])
+                          isDefault: i === idx,
+                        })),
+                      }))
                     }
-                  >
-                    <CopyIcon size={13} />
-                    <span>Duplicate</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={clsx(s.btnAction, s.btnDelete)}
-                    onClick={() =>
-                      setVariants((prev) => prev.filter((_, i) => i !== idx))
-                    }
-                  >
-                    <TrashIcon size={13} />
-                    <span>Remove</span>
-                  </button>
+                  />
+                  {form.variants.length > 1 ? (
+                    <button
+                      type="button"
+                      className={clsx(styles.btnAction, styles.btnDelete)}
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          variants: prev.variants.filter((_, i) => i !== idx),
+                        }))
+                      }
+                    >
+                      Remove
+                    </button>
+                  ) : null}
                 </div>
               </div>
             ))}
           </div>
         </div>
-      ) : null}
 
-      {editorTab === "media" ? (
-        <>
-          <AdminImageUploader
-            label="Primary Image"
-            value={primaryImageUrl}
-            onChange={setPrimaryImageUrl}
-            entity="products"
-            entityId={formEntityId}
-            recommendedSize="800×800 or 960×1200"
-            required
-            fullWidth
-          />
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Primary Image Alt</label>
-            <input
-              type="text"
-              className={s.input}
-              value={primaryImageAlt}
-              onChange={(e) => setPrimaryImageAlt(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Second Slide Label</label>
-            <input
-              type="text"
-              className={s.input}
-              value={secondSlideLabel}
-              onChange={(e) => setSecondSlideLabel(e.target.value)}
-              placeholder="Stand"
-            />
-          </div>
+        {/* 3. Photos & Fragrance Details */}
+        <div className={clsx(styles.field, styles.fullSpan)}>
+          <h4 style={{ margin: "8px 0 4px", fontSize: 15, color: "var(--admin-accent)" }}>
+            Step 3 — Product Photos &amp; Scent Notes
+          </h4>
+        </div>
 
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Second Slide Alt Text</label>
-            <input
-              type="text"
-              className={s.input}
-              value={secondSlideAlt}
-              onChange={(e) => setSecondSlideAlt(e.target.value)}
-            />
-          </div>
+        <AdminImageUploader
+          label="Primary Cover Photo"
+          required
+          value={form.primaryImage}
+          onChange={(url) => setForm((prev) => ({ ...prev, primaryImage: url }))}
+          entity="product"
+          entityId={editingId ?? (form.slug || "new")}
+          recommendedSize="Square 800×800 PNG/WEBP"
+        />
 
-          <AdminImageUploader
-            label="Second Slide Image"
-            value={secondSlideImageUrl}
-            onChange={setSecondSlideImageUrl}
-            entity="products"
-            entityId={formEntityId}
-            fullWidth
-          />
-          <AdminImageUploader
-            label="Notes Slide Image"
-            value={notesImageUrl}
-            onChange={setNotesImageUrl}
-            entity="products"
-            entityId={formEntityId}
-            fullWidth
-          />
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Notes Tagline</label>
-            <input
-              type="text"
-              className={s.input}
-              value={notesTagline}
-              onChange={(e) => setNotesTagline(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Accent Color</label>
-            <input
-              type="text"
-              className={s.input}
-              value={accentColor}
-              onChange={(e) => setAccentColor(e.target.value)}
-              placeholder="#C96A14"
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Mist Color</label>
-            <input
-              type="text"
-              className={s.input}
-              value={mistColor}
-              onChange={(e) => setMistColor(e.target.value)}
-              placeholder="#FFE9BF"
-            />
-          </div>
+        <AdminImageUploader
+          label="Scent Notes Card Photo (Optional)"
+          value={form.cardImage}
+          onChange={(url) => setForm((prev) => ({ ...prev, cardImage: url }))}
+          entity="product"
+          entityId={editingId ?? (form.slug || "new")}
+          recommendedSize="Square 800×800 photo"
+        />
 
-          <div className={s.formSection}>
-            <div className={s.formSectionHeader}>
-              <h4 className={s.formSectionTitle}>
-                Gallery & Role Media ({media.length})
-              </h4>
-              <button
-                type="button"
-                className={s.btnSecondary}
-                onClick={() =>
-                  setMedia((prev) => [
-                    ...prev,
-                    {
-                      _key: crypto.randomUUID(),
-                      role: "GALLERY",
-                      url: "",
-                      thumbUrl: "",
-                      alt: "",
-                      sortOrder: prev.length,
-                    },
-                  ])
-                }
-              >
-                <PlusIcon size={14} />
-                <span>Add Media Item</span>
-              </button>
-            </div>
-            <div className={s.builderList}>
-              {media.map((m, idx) => (
-                <div key={m._key} className={s.builderRow}>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Role</label>
-                    <select
-                      className={s.select}
-                      value={m.role}
-                      onChange={(e) =>
-                        setMedia((prev) =>
-                          prev.map((row, i) =>
-                            i === idx
-                              ? { ...row, role: e.target.value as MediaRole }
-                              : row,
-                          ),
-                        )
-                      }
-                    >
-                      {PRODUCT_MEDIA_ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Alt Text</label>
-                    <input
-                      type="text"
-                      className={s.input}
-                      value={m.alt}
-                      onChange={(e) =>
-                        setMedia((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, alt: e.target.value } : row,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                  <div className={s.fullSpan}>
-                    <AdminImageUploader
-                      label="Media Asset"
-                      value={m.url}
-                      onChange={(url) =>
-                        setMedia((prev) =>
-                          prev.map((row, i) => (i === idx ? { ...row, url } : row)),
-                        )
-                      }
-                      entity="products"
-                      entityId={formEntityId}
-                    />
-                  </div>
-                  <div className={clsx(s.builderRowActions, s.fullSpan)}>
-                    <button
-                      type="button"
-                      className={clsx(s.btnAction, s.btnDelete)}
-                      onClick={() => setMedia((prev) => prev.filter((_, i) => i !== idx))}
-                    >
-                      <TrashIcon size={13} />
-                      <span>Remove</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+        <AdminChipListInput
+          label="Key Highlights (e.g. Zero Charcoal, 45 Min Burn)"
+          values={form.highlightChips}
+          onChange={(next) => setForm((prev) => ({ ...prev, highlightChips: next }))}
+          fullWidth
+        />
 
-          <div className={s.formSection}>
-            <div className={s.formSectionHeader}>
-              <h4 className={s.formSectionTitle}>Fragrance Notes ({notes.length})</h4>
-              <button
-                type="button"
-                className={s.btnSecondary}
-                onClick={() =>
-                  setNotes((prev) => [
-                    ...prev,
-                    {
-                      _key: crypto.randomUUID(),
-                      label: "Top",
-                      timeLabel: "",
-                      value: "",
-                      cutoutImageUrl: "",
-                      topPercent: "",
-                      sortOrder: prev.length,
-                    },
-                  ])
-                }
-              >
-                <PlusIcon size={14} />
-                <span>Add Note</span>
-              </button>
-            </div>
-            <div className={s.builderList}>
-              {notes.map((n, idx) => (
-                <div key={n._key} className={s.builderRow}>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Note Label *</label>
-                    <input
-                      type="text"
-                      className={s.input}
-                      value={n.label}
-                      onChange={(e) =>
-                        setNotes((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, label: e.target.value } : row,
-                          ),
-                        )
-                      }
-                      placeholder="Top / Heart / Base"
-                    />
-                  </div>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Scent Value *</label>
-                    <input
-                      type="text"
-                      className={s.input}
-                      value={n.value}
-                      onChange={(e) =>
-                        setNotes((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, value: e.target.value } : row,
-                          ),
-                        )
-                      }
-                      placeholder="Mandarin"
-                    />
-                  </div>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Time Label</label>
-                    <input
-                      type="text"
-                      className={s.input}
-                      value={n.timeLabel}
-                      onChange={(e) =>
-                        setNotes((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, timeLabel: e.target.value } : row,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                  <div className={s.fullSpan}>
-                    <AdminImageUploader
-                      label="Note Cutout Image"
-                      value={n.cutoutImageUrl}
-                      onChange={(url) =>
-                        setNotes((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, cutoutImageUrl: url } : row,
-                          ),
-                        )
-                      }
-                      entity="products"
-                      entityId={formEntityId}
-                    />
-                  </div>
-                  <div className={clsx(s.builderRowActions, s.fullSpan)}>
-                    <button
-                      type="button"
-                      className={clsx(s.btnAction, s.btnDelete)}
-                      onClick={() => setNotes((prev) => prev.filter((_, i) => i !== idx))}
-                    >
-                      <TrashIcon size={13} />
-                      <span>Remove</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </>
-      ) : null}
-
-      {editorTab === "specs" ? (
-        <>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Smell Note Label</label>
-            <input
-              type="text"
-              className={s.input}
-              value={smellNoteLabel}
-              onChange={(e) => setSmellNoteLabel(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Smell Note Title</label>
-            <input
-              type="text"
-              className={s.input}
-              value={smellNoteTitle}
-              onChange={(e) => setSmellNoteTitle(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Strength % (0–100)</label>
-            <input
-              type="number"
-              min={0}
-              max={100}
-              className={s.input}
-              value={smellStrengthPercent}
-              onChange={(e) => setSmellStrengthPercent(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Strength Label</label>
-            <input
-              type="text"
-              className={s.input}
-              value={smellStrengthLabel}
-              onChange={(e) => setSmellStrengthLabel(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Feels Like</label>
-            <input
-              type="text"
-              className={s.input}
-              value={feelsLike}
-              onChange={(e) => setFeelsLike(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Not Inside Text</label>
-            <input
-              type="text"
-              className={s.input}
-              value={notInsideText}
-              onChange={(e) => setNotInsideText(e.target.value)}
-            />
-          </div>
-
-          <AdminChipListInput
-            label="Ingredients"
-            values={ingredients}
-            onChange={setIngredients}
-            placeholder="e.g. Olibanum, Benzoin, Desi cow dung"
-            fullWidth
-          />
-
-          <div className={s.formSection}>
-            <div className={s.formSectionHeader}>
-              <h4 className={s.formSectionTitle}>Specs & Highlights ({specs.length})</h4>
-              <button
-                type="button"
-                className={s.btnSecondary}
-                onClick={() =>
-                  setSpecs((prev) => [
-                    ...prev,
-                    {
-                      _key: crypto.randomUUID(),
-                      kind: "DETAIL_ROW",
-                      iconKey: "",
-                      label: "",
-                      value: "",
-                      scoreOutOfFive: "",
-                      ariaLabel: "",
-                      sortOrder: prev.length,
-                    },
-                  ])
-                }
-              >
-                <PlusIcon size={14} />
-                <span>Add Spec</span>
-              </button>
-            </div>
-            <div className={s.builderList}>
-              {specs.map((sp, idx) => (
-                <div key={sp._key} className={s.builderRow}>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Kind</label>
-                    <select
-                      className={s.select}
-                      value={sp.kind}
-                      onChange={(e) =>
-                        setSpecs((prev) =>
-                          prev.map((row, i) =>
-                            i === idx
-                              ? { ...row, kind: e.target.value as SpecKind }
-                              : row,
-                          ),
-                        )
-                      }
-                    >
-                      {PRODUCT_SPEC_KINDS.map((k) => (
-                        <option key={k} value={k}>
-                          {PRODUCT_SPEC_KIND_META[k].label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Label *</label>
-                    <input
-                      type="text"
-                      className={s.input}
-                      value={sp.label}
-                      onChange={(e) =>
-                        setSpecs((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, label: e.target.value } : row,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Value *</label>
-                    <input
-                      type="text"
-                      className={s.input}
-                      value={sp.value}
-                      onChange={(e) =>
-                        setSpecs((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, value: e.target.value } : row,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                  <AdminIconPicker
-                    label="Spec Icon"
-                    value={sp.iconKey}
-                    onChange={(nextKey) =>
-                      setSpecs((prev) =>
-                        prev.map((row, i) =>
-                          i === idx ? { ...row, iconKey: nextKey } : row,
-                        ),
-                      )
-                    }
-                  />
-                  <div className={s.builderRowActions}>
-                    <button
-                      type="button"
-                      className={clsx(s.btnAction, s.btnDelete)}
-                      onClick={() => setSpecs((prev) => prev.filter((_, i) => i !== idx))}
-                    >
-                      <TrashIcon size={13} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className={s.formSection}>
-            <div className={s.formSectionHeader}>
-              <h4 className={s.formSectionTitle}>Usage Steps ({usageSteps.length})</h4>
-              <button
-                type="button"
-                className={s.btnSecondary}
-                onClick={() =>
-                  setUsageSteps((prev) => [
-                    ...prev,
-                    {
-                      _key: crypto.randomUUID(),
-                      iconKey: "flame",
-                      label: "",
-                      description: "",
-                      sortOrder: prev.length,
-                    },
-                  ])
-                }
-              >
-                <PlusIcon size={14} />
-                <span>Add Step</span>
-              </button>
-            </div>
-            <div className={s.builderList}>
-              {usageSteps.map((st, idx) => (
-                <div key={st._key} className={s.builderRow}>
-                  <AdminIconPicker
-                    label="Step Icon *"
-                    value={st.iconKey}
-                    onChange={(nextKey) =>
-                      setUsageSteps((prev) =>
-                        prev.map((row, i) =>
-                          i === idx ? { ...row, iconKey: nextKey || "flame" } : row,
-                        ),
-                      )
-                    }
-                  />
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Step Label *</label>
-                    <input
-                      type="text"
-                      className={s.input}
-                      value={st.label}
-                      onChange={(e) =>
-                        setUsageSteps((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, label: e.target.value } : row,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Description</label>
-                    <input
-                      type="text"
-                      className={s.input}
-                      value={st.description}
-                      onChange={(e) =>
-                        setUsageSteps((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, description: e.target.value } : row,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                  <div className={s.builderRowActions}>
-                    <button
-                      type="button"
-                      className={clsx(s.btnAction, s.btnDelete)}
-                      onClick={() =>
-                        setUsageSteps((prev) => prev.filter((_, i) => i !== idx))
-                      }
-                    >
-                      <TrashIcon size={13} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className={s.formSection}>
-            <div className={s.formSectionHeader}>
-              <h4 className={s.formSectionTitle}>Craft Notes ({craftNotes.length})</h4>
-              <button
-                type="button"
-                className={s.btnSecondary}
-                onClick={() =>
-                  setCraftNotes((prev) => [
-                    ...prev,
-                    {
-                      _key: crypto.randomUUID(),
-                      term: "",
-                      detail: "",
-                      sortOrder: prev.length,
-                    },
-                  ])
-                }
-              >
-                <PlusIcon size={14} />
-                <span>Add Craft Note</span>
-              </button>
-            </div>
-            <div className={s.builderList}>
-              {craftNotes.map((cn, idx) => (
-                <div key={cn._key} className={s.builderRow}>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Term *</label>
-                    <input
-                      type="text"
-                      className={s.input}
-                      value={cn.term}
-                      onChange={(e) =>
-                        setCraftNotes((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, term: e.target.value } : row,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Detail *</label>
-                    <input
-                      type="text"
-                      className={s.input}
-                      value={cn.detail}
-                      onChange={(e) =>
-                        setCraftNotes((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, detail: e.target.value } : row,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                  <div className={s.builderRowActions}>
-                    <button
-                      type="button"
-                      className={clsx(s.btnAction, s.btnDelete)}
-                      onClick={() =>
-                        setCraftNotes((prev) => prev.filter((_, i) => i !== idx))
-                      }
-                    >
-                      <TrashIcon size={13} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </>
-      ) : null}
-
-      {editorTab === "relations" ? (
-        <>
-          <div className={s.formSection}>
-            <h4 className={s.formSectionTitle}>Collections Membership</h4>
-            <div className={s.checkboxGroup}>
-              {collections.map((col) => {
-                const checked = collectionIds.includes(col.id);
-                return (
-                  <AdminToggleCheckbox
-                    key={col.id}
-                    label={col.title}
-                    checked={checked}
-                    onChange={(next) =>
-                      setCollectionIds((prev) =>
-                        next ? [...prev, col.id] : prev.filter((id) => id !== col.id),
-                      )
-                    }
-                  />
-                );
-              })}
-            </div>
-          </div>
-
-          <div className={s.formSection}>
-            <h4 className={s.formSectionTitle}>Product Options & Scent Facets</h4>
-            <div className={s.builderList}>
-              {optionGroups.map((group) => (
-                <div key={group.id} style={{ paddingBottom: "0.5rem" }}>
-                  <div className={s.fieldLabel} style={{ marginBottom: "0.4rem" }}>
-                    {group.name}
-                  </div>
-                  <div className={s.checkboxGroup}>
-                    {group.values.map((val) => {
-                      const checked = optionValueIds.includes(val.id);
-                      return (
-                        <AdminToggleCheckbox
-                          key={val.id}
-                          label={
-                            val.subtitle ? `${val.label} ${val.subtitle}` : val.label
-                          }
-                          checked={checked}
-                          onChange={(next) =>
-                            setOptionValueIds((prev) =>
-                              next
-                                ? [...prev, val.id]
-                                : prev.filter((id) => id !== val.id),
-                            )
-                          }
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className={s.formSection}>
-            <div className={s.formSectionHeader}>
-              <h4 className={s.formSectionTitle}>
-                Cross-Sells & Upsells ({relations.length})
-              </h4>
-              <button
-                type="button"
-                className={s.btnSecondary}
-                onClick={() =>
-                  setRelations((prev) => [
-                    ...prev,
-                    {
-                      _key: crypto.randomUUID(),
-                      targetProductId:
-                        allProducts.find((p) => p.id !== editingId)?.id ?? "",
-                      relationType: "CROSS_SELL",
-                      customHeading: "",
-                      customDescription: "",
-                      customPrice: "",
-                      customCompareAtPrice: "",
-                      customCtaLabel: "",
-                      customImageUrl: "",
-                      sortOrder: prev.length,
-                    },
-                  ])
-                }
-              >
-                <PlusIcon size={14} />
-                <span>Add Relation</span>
-              </button>
-            </div>
-            <div className={s.builderList}>
-              {relations.map((rel, idx) => (
-                <div key={rel._key} className={s.builderRow}>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Target Product</label>
-                    <select
-                      className={s.select}
-                      value={rel.targetProductId}
-                      onChange={(e) =>
-                        setRelations((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, targetProductId: e.target.value } : row,
-                          ),
-                        )
-                      }
-                    >
-                      <option value="">Select product…</option>
-                      {allProducts
-                        .filter((p) => p.id !== editingId)
-                        .map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                    </select>
-                  </div>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Relation Type</label>
-                    <select
-                      className={s.select}
-                      value={rel.relationType}
-                      onChange={(e) =>
-                        setRelations((prev) =>
-                          prev.map((row, i) =>
-                            i === idx
-                              ? { ...row, relationType: e.target.value as RelationType }
-                              : row,
-                          ),
-                        )
-                      }
-                    >
-                      {PRODUCT_RELATION_TYPES.map((rt) => (
-                        <option key={rt} value={rt}>
-                          {rt}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Custom Heading</label>
-                    <input
-                      type="text"
-                      className={s.input}
-                      value={rel.customHeading}
-                      onChange={(e) =>
-                        setRelations((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, customHeading: e.target.value } : row,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                  <div className={s.field}>
-                    <label className={s.fieldLabel}>Custom Price (₹)</label>
-                    <input
-                      type="number"
-                      className={s.input}
-                      value={rel.customPrice}
-                      onChange={(e) =>
-                        setRelations((prev) =>
-                          prev.map((row, i) =>
-                            i === idx ? { ...row, customPrice: e.target.value } : row,
-                          ),
-                        )
-                      }
-                    />
-                  </div>
-                  <div className={s.builderRowActions}>
-                    <button
-                      type="button"
-                      className={clsx(s.btnAction, s.btnDelete)}
-                      onClick={() =>
-                        setRelations((prev) => prev.filter((_, i) => i !== idx))
-                      }
-                    >
-                      <TrashIcon size={13} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </>
-      ) : null}
-
-      {editorTab === "seewhy" ? (
-        <>
-          <AdminChipListInput
-            label="Search Keywords"
-            values={searchKeywords}
-            onChange={setSearchKeywords}
-            fullWidth
-          />
-          <AdminChipListInput
-            label="Trust Badge Labels"
-            values={trustBadgeLabels}
-            onChange={setTrustBadgeLabels}
-            fullWidth
-          />
-          <AdminImageUploader
-            label="Trust Badges Strip Image"
-            value={trustBadgesImageUrl}
-            onChange={setTrustBadgesImageUrl}
-            entity="products"
-            entityId={formEntityId}
-          />
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Trust Badges Alt Text</label>
-            <input
-              type="text"
-              className={s.input}
-              value={trustBadgesAlt}
-              onChange={(e) => setTrustBadgesAlt(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Pack Summary Label</label>
-            <input
-              type="text"
-              className={s.input}
-              value={packSummaryLabel}
-              onChange={(e) => setPackSummaryLabel(e.target.value)}
-              placeholder="Box of 60 Sticks"
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Pack Summary Strike Price (INR)</label>
-            <input
-              type="number"
-              className={s.input}
-              value={packSummaryStrike}
-              onChange={(e) => setPackSummaryStrike(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>UGC Summary Label</label>
-            <input
-              type="text"
-              className={s.input}
-              value={ugcSummaryLabel}
-              onChange={(e) => setUgcSummaryLabel(e.target.value)}
-              placeholder="4.9★ across 1,200+ families"
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Box Nudge Title</label>
-            <input
-              type="text"
-              className={s.input}
-              value={boxNudgeTitle}
-              onChange={(e) => setBoxNudgeTitle(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Box Nudge Subtitle</label>
-            <input
-              type="text"
-              className={s.input}
-              value={boxNudgeSubtitle}
-              onChange={(e) => setBoxNudgeSubtitle(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>Box Nudge Href</label>
-            <input
-              type="text"
-              className={s.input}
-              value={boxNudgeHref}
-              onChange={(e) => setBoxNudgeHref(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>WhatsApp Inquiry URL</label>
-            <input
-              type="text"
-              className={s.input}
-              value={whatsappUrl}
-              onChange={(e) => setWhatsappUrl(e.target.value)}
-            />
-          </div>
-          <div className={s.field}>
-            <label className={s.fieldLabel}>SEO Title</label>
-            <input
-              type="text"
-              className={s.input}
-              value={seoTitle}
-              onChange={(e) => setSeoTitle(e.target.value)}
-            />
-          </div>
-          <div className={clsx(s.field, s.fullSpan)}>
-            <label className={s.fieldLabel}>SEO Description</label>
-            <textarea
-              className={s.textarea}
-              value={seoDescription}
-              onChange={(e) => setSeoDescription(e.target.value)}
-            />
-          </div>
-
-          <div className={s.formSection}>
-            <div className={s.formSectionHeader}>
-              <h4 className={s.formSectionTitle}>See-Why Modal Configuration</h4>
-              <AdminToggleCheckbox
-                label="Enable See-Why Modal"
-                checked={seeWhyEnabled}
-                onChange={setSeeWhyEnabled}
+        <div className={clsx(styles.field, styles.fullSpan)}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <span className={styles.fieldLabel}>Extra Gallery Photos (Optional)</span>
+            <label
+              className={styles.btnSecondary}
+              style={{ fontSize: "0.82rem", padding: "0.4rem 0.8rem", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}
+            >
+              <UploadCloudIcon size={15} />
+              <span>{galleryUploading ? "Uploading…" : "+ Upload Extra Photo"}</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                disabled={galleryUploading}
+                style={{ display: "none" }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  void handleGalleryUpload(f);
+                }}
               />
-            </div>
+            </label>
+          </div>
 
-            {seeWhyEnabled ? (
-              <div className={s.formGrid}>
-                <div className={s.field}>
-                  <label className={s.fieldLabel}>Modal Title *</label>
-                  <input
-                    type="text"
-                    className={s.input}
-                    value={seeWhy.title}
-                    onChange={(e) => setSeeWhy((p) => ({ ...p, title: e.target.value }))}
+          {form.galleryImages.length > 0 ? (
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
+              {form.galleryImages.map((imgUrl, idx) => (
+                <div key={`${imgUrl}-${idx}`} className={styles.uploaderThumb}>
+                  <img
+                    src={resolveDisplayMediaUrl(imgUrl, "product", editingId ?? (form.slug || "new"))}
+                    alt={`${form.name || "Product"} gallery ${idx + 1}`}
+                    loading="lazy"
                   />
-                </div>
-                <div className={s.field}>
-                  <label className={s.fieldLabel}>Heading *</label>
-                  <input
-                    type="text"
-                    className={s.input}
-                    value={seeWhy.heading}
-                    onChange={(e) =>
-                      setSeeWhy((p) => ({ ...p, heading: e.target.value }))
+                  <button
+                    type="button"
+                    className={styles.uploaderRemoveBtn}
+                    aria-label="Remove gallery photo"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        galleryImages: prev.galleryImages.filter((_, i) => i !== idx),
+                      }))
                     }
-                  />
+                  >
+                    &times;
+                  </button>
                 </div>
-                <div className={clsx(s.field, s.fullSpan)}>
-                  <label className={s.fieldLabel}>Subline *</label>
-                  <input
-                    type="text"
-                    className={s.input}
-                    value={seeWhy.subline}
-                    onChange={(e) =>
-                      setSeeWhy((p) => ({ ...p, subline: e.target.value }))
-                    }
-                  />
-                </div>
-                <AdminChipListInput
-                  label="Checks"
-                  values={seeWhy.checks}
-                  onChange={(checks) => setSeeWhy((p) => ({ ...p, checks }))}
-                  fullWidth
+              ))}
+            </div>
+          ) : (
+            <span className={styles.fieldHint}>
+              No extra gallery photos yet — upload additional angles or packaging photos above.
+            </span>
+          )}
+        </div>
+
+        <div className={clsx(styles.field, styles.fullSpan)}>
+          <span className={styles.fieldLabel}>Fragrance Notes (Top / Heart / Base)</span>
+          <div style={{ display: "grid", gap: 8 }}>
+            {form.notes.map((note, idx) => (
+              <div
+                key={idx}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "140px 1fr 1.5fr",
+                  gap: 8,
+                }}
+              >
+                <input
+                  type="text"
+                  className={styles.input}
+                  placeholder="Top Note"
+                  value={note.stage}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      notes: prev.notes.map((n, i) =>
+                        i === idx ? { ...n, stage: e.target.value } : n,
+                      ),
+                    }))
+                  }
                 />
-                <AdminChipListInput
-                  label="Bullets"
-                  values={seeWhy.bullets}
-                  onChange={(bullets) => setSeeWhy((p) => ({ ...p, bullets }))}
-                  fullWidth
+                <input
+                  type="text"
+                  className={styles.input}
+                  placeholder="Scent Ingredient (e.g. Mysore Sandalwood)"
+                  value={note.title}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      notes: prev.notes.map((n, i) =>
+                        i === idx ? { ...n, title: e.target.value } : n,
+                      ),
+                    }))
+                  }
+                />
+                <input
+                  type="text"
+                  className={styles.input}
+                  placeholder="Short description"
+                  value={note.description}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      notes: prev.notes.map((n, i) =>
+                        i === idx ? { ...n, description: e.target.value } : n,
+                      ),
+                    }))
+                  }
                 />
               </div>
-            ) : null}
+            ))}
           </div>
-        </>
-      ) : null}
-    </AdminFormCard>
+        </div>
+      </AdminFormCard>
   );
 }

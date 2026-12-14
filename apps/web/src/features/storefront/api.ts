@@ -1,274 +1,165 @@
 import {
   type CreateStorefrontReviewInput,
-  type CreateStorefrontReviewResponse,
-  STOREFRONT_REVIEW_LIMITS,
-  type StorefrontCategoryCatalog,
-  type StorefrontCategorySecondary,
-  type StorefrontCollectionsDirectory,
-  type StorefrontHome,
+  type MediaUploadResult,
+  mediaUploadResultSchema,
+  type StorefrontHomeAboveResponse,
+  StorefrontHomeAboveResponseSchema,
   type StorefrontHomeSectionsResponse,
-  type StorefrontOfferDetail,
-  type StorefrontProductDetail,
-  type StorefrontProductSecondary,
-  type StorefrontReviewUploadResult,
-  type StorefrontSearch,
-  type StorefrontShell,
-  createStorefrontReviewResponseSchema,
-  storefrontCategoryCatalogSchema,
-  storefrontCategorySecondarySchema,
-  storefrontCollectionsDirectorySchema,
-  storefrontHomeSchema,
-  storefrontOfferDetailSchema,
-  storefrontProductDetailSchema,
-  storefrontProductSecondarySchema,
-  storefrontReviewUploadResultSchema,
-  storefrontSearchSchema,
-  storefrontShellSchema,
+  type StorefrontProductDetailResponse,
+  StorefrontProductDetailResponseSchema,
+  type StorefrontProductDetailSecondaryResponse,
+  StorefrontProductDetailSecondaryResponseSchema,
+  type StorefrontProductsCatalogResponse,
+  StorefrontProductsCatalogResponseSchema,
+  type StorefrontProductsSecondaryResponse,
+  StorefrontProductsSecondaryResponseSchema,
+  type StorefrontReview,
+  StorefrontReviewSchema,
+  type StorefrontSearchResponse,
+  StorefrontSearchResponseSchema,
+  type StorefrontShellResponse,
+  StorefrontShellResponseSchema,
 } from "@repo/shared";
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import { api, fetchBatchedHomeSection } from "@/lib/api";
-import { ApiError } from "@/lib/api/errors";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, apiFetch } from "@/lib/api/client";
+import { fetchBatchedHomeSection } from "@/lib/api/section-batcher";
 
 export const storefrontKeys = {
   all: ["storefront"] as const,
   shell: () => [...storefrontKeys.all, "shell"] as const,
-  home: (band: "above" | "all" = "all") => [...storefrontKeys.all, "home", band] as const,
-  homeSection: (sectionKey: string) =>
-    [...storefrontKeys.all, "homeSection", sectionKey] as const,
-  collections: (page: number, limit?: number) =>
-    [...storefrontKeys.all, "collections", page, limit ?? "default"] as const,
-  collectionsInfinite: (limit: number) =>
-    [...storefrontKeys.all, "collections-infinite", limit] as const,
-  category: (slug: string, part: "core" | "all" = "all") =>
-    [...storefrontKeys.all, "category", slug, part] as const,
-  categorySecondary: (slug: string) =>
-    [...storefrontKeys.all, "category-secondary", slug] as const,
-  offer: (slug: string) => [...storefrontKeys.all, "offer", slug] as const,
-  product: (slug: string, variant?: string, part: "core" | "all" = "all") =>
-    [...storefrontKeys.all, "product", slug, variant ?? "default", part] as const,
-  productSecondary: (slug: string) =>
-    [...storefrontKeys.all, "product-secondary", slug] as const,
+  homeAbove: () => [...storefrontKeys.all, "home", "above"] as const,
+  homeSection: (key: string) => [...storefrontKeys.all, "home", "section", key] as const,
+  productsCatalog: () => [...storefrontKeys.all, "products", "catalog"] as const,
+  productsSecondary: () => [...storefrontKeys.all, "products", "secondary"] as const,
+  productDetail: (slug: string) => [...storefrontKeys.all, "product", slug] as const,
+  productDetailSecondary: (slug: string) =>
+    [...storefrontKeys.all, "product", slug, "secondary"] as const,
   search: (query: string) => [...storefrontKeys.all, "search", query] as const,
 };
 
-export function useStorefrontShell(options: { enabled?: boolean } = {}) {
-  return useQuery<StorefrontShell>({
+export function storefrontShellQueryOptions(options?: { enabled?: boolean }) {
+  return queryOptions<StorefrontShellResponse>({
     queryKey: storefrontKeys.shell(),
-    enabled: options.enabled ?? true,
+    enabled: options?.enabled ?? true,
+    staleTime: 120_000,
     queryFn: () =>
-      api.get("/storefront/shell", {
-        schema: storefrontShellSchema,
+      api.get<StorefrontShellResponse>("/storefront/shell", {
+        schema: StorefrontShellResponseSchema,
       }),
-    staleTime: 1000 * 60 * 5,
   });
 }
 
-export function useStorefrontHome(options: { band?: "above" | "all" } = {}) {
-  const band = options.band ?? "all";
-  return useQuery<StorefrontHome>({
-    queryKey: storefrontKeys.home(band),
+export function useStorefrontShell(options?: { enabled?: boolean }) {
+  return useQuery(storefrontShellQueryOptions(options));
+}
+
+export function useStorefrontHomeAbove() {
+  return useQuery<StorefrontHomeAboveResponse>({
+    queryKey: storefrontKeys.homeAbove(),
+    staleTime: 120_000,
     queryFn: () =>
-      api.get("/storefront/home", {
-        query: band === "above" ? { band: "above" } : undefined,
-        schema: storefrontHomeSchema,
+      api.get<StorefrontHomeAboveResponse>("/storefront/home", {
+        schema: StorefrontHomeAboveResponseSchema,
       }),
-    staleTime: 1000 * 60 * 2,
   });
 }
 
-/**
- * Loads a single below-the-fold home section via `fetchBatchedHomeSection`, compacting
- * simultaneous viewport-adjacent mounts into a single `/storefront/home/sections?keys=...` call.
- */
 export function useStorefrontHomeSection(sectionKey: string, enabled = true) {
   return useQuery<StorefrontHomeSectionsResponse>({
     queryKey: storefrontKeys.homeSection(sectionKey),
-    enabled: Boolean(sectionKey) && enabled,
+    enabled,
+    staleTime: 120_000,
     queryFn: () => fetchBatchedHomeSection(sectionKey),
-    staleTime: 1000 * 60 * 2,
   });
 }
 
-export function useStorefrontCollections(page = 1, limit?: number) {
-  return useQuery<StorefrontCollectionsDirectory>({
-    queryKey: storefrontKeys.collections(page, limit),
+export function useStorefrontProductsCatalog() {
+  return useQuery<StorefrontProductsCatalogResponse>({
+    queryKey: storefrontKeys.productsCatalog(),
+    staleTime: 120_000,
     queryFn: () =>
-      api.get("/storefront/collections", {
-        query: limit ? { page, limit } : { page },
-        schema: storefrontCollectionsDirectorySchema,
+      api.get<StorefrontProductsCatalogResponse>("/storefront/products", {
+        schema: StorefrontProductsCatalogResponseSchema,
       }),
-    staleTime: 1000 * 60 * 2,
   });
 }
 
-export function useInfiniteStorefrontCollections(limit = 12) {
-  return useInfiniteQuery<StorefrontCollectionsDirectory>({
-    queryKey: storefrontKeys.collectionsInfinite(limit),
-    initialPageParam: 1,
-    queryFn: ({ pageParam }) =>
-      api.get("/storefront/collections", {
-        query: { page: typeof pageParam === "number" ? pageParam : 1, limit },
-        schema: storefrontCollectionsDirectorySchema,
-      }),
-    getNextPageParam: (lastPage) =>
-      lastPage.pagination.page < lastPage.pagination.totalPages
-        ? lastPage.pagination.page + 1
-        : undefined,
-    staleTime: 1000 * 60 * 2,
-  });
-}
-
-export function useStorefrontCategory(slug: string, enabled = true) {
-  return useQuery<StorefrontCategoryCatalog>({
-    queryKey: storefrontKeys.category(slug, "all"),
+export function useStorefrontProductsSecondary(enabled = true) {
+  return useQuery<StorefrontProductsSecondaryResponse>({
+    queryKey: storefrontKeys.productsSecondary(),
+    enabled,
+    staleTime: 120_000,
     queryFn: () =>
-      api.get(`/storefront/categories/${encodeURIComponent(slug)}`, {
-        schema: storefrontCategoryCatalogSchema,
+      api.get<StorefrontProductsSecondaryResponse>("/storefront/products/secondary", {
+        schema: StorefrontProductsSecondaryResponseSchema,
       }),
+  });
+}
+
+export function useStorefrontProductDetail(slug: string) {
+  return useQuery<StorefrontProductDetailResponse>({
+    queryKey: storefrontKeys.productDetail(slug),
+    enabled: Boolean(slug),
+    staleTime: 120_000,
+    queryFn: () =>
+      api.get<StorefrontProductDetailResponse>(
+        `/storefront/products/${encodeURIComponent(slug)}`,
+        { schema: StorefrontProductDetailResponseSchema },
+      ),
+  });
+}
+
+export function useStorefrontProductDetailSecondary(slug: string, enabled = true) {
+  return useQuery<StorefrontProductDetailSecondaryResponse>({
+    queryKey: storefrontKeys.productDetailSecondary(slug),
     enabled: Boolean(slug) && enabled,
-    staleTime: 1000 * 60 * 2,
-  });
-}
-
-export function useStorefrontCategoryCore(slug: string, enabled = true) {
-  return useQuery<StorefrontCategoryCatalog>({
-    queryKey: storefrontKeys.category(slug, "core"),
+    staleTime: 120_000,
     queryFn: () =>
-      api.get(`/storefront/categories/${encodeURIComponent(slug)}`, {
-        query: { part: "core" },
-        schema: storefrontCategoryCatalogSchema,
-      }),
-    enabled: Boolean(slug) && enabled,
-    staleTime: 1000 * 60 * 2,
-  });
-}
-
-export function useStorefrontCategorySecondary(slug: string, enabled = true) {
-  return useQuery<StorefrontCategorySecondary>({
-    queryKey: storefrontKeys.categorySecondary(slug),
-    queryFn: () =>
-      api.get(`/storefront/categories/${encodeURIComponent(slug)}/secondary`, {
-        schema: storefrontCategorySecondarySchema,
-      }),
-    enabled: Boolean(slug) && enabled,
-    staleTime: 1000 * 60 * 2,
-  });
-}
-
-export function useStorefrontOffer(slug: string, enabled = true) {
-  return useQuery<StorefrontOfferDetail>({
-    queryKey: storefrontKeys.offer(slug),
-    queryFn: () =>
-      api.get(`/storefront/offers/${encodeURIComponent(slug)}`, {
-        schema: storefrontOfferDetailSchema,
-      }),
-    enabled: Boolean(slug) && enabled,
-    staleTime: 1000 * 60 * 2,
-  });
-}
-
-export function useStorefrontProduct(
-  slug: string,
-  variant?: string,
-  enabled = true,
-) {
-  return useQuery<StorefrontProductDetail>({
-    queryKey: storefrontKeys.product(slug, variant, "all"),
-    queryFn: () =>
-      api.get(`/storefront/products/${encodeURIComponent(slug)}`, {
-        query: variant ? { variant } : undefined,
-        schema: storefrontProductDetailSchema,
-      }),
-    enabled: Boolean(slug) && enabled,
-    staleTime: 1000 * 60 * 2,
-  });
-}
-
-export function useStorefrontProductCore(
-  slug: string,
-  variant?: string,
-  enabled = true,
-) {
-  return useQuery<StorefrontProductDetail>({
-    queryKey: storefrontKeys.product(slug, variant, "core"),
-    queryFn: () =>
-      api.get(`/storefront/products/${encodeURIComponent(slug)}`, {
-        query: variant ? { variant, part: "core" } : { part: "core" },
-        schema: storefrontProductDetailSchema,
-      }),
-    enabled: Boolean(slug) && enabled,
-    staleTime: 1000 * 60 * 2,
-  });
-}
-
-export function useStorefrontProductSecondary(slug: string, enabled = true) {
-  return useQuery<StorefrontProductSecondary>({
-    queryKey: storefrontKeys.productSecondary(slug),
-    queryFn: () =>
-      api.get(`/storefront/products/${encodeURIComponent(slug)}/secondary`, {
-        schema: storefrontProductSecondarySchema,
-      }),
-    enabled: Boolean(slug) && enabled,
-    staleTime: 1000 * 60 * 2,
+      api.get<StorefrontProductDetailSecondaryResponse>(
+        `/storefront/products/${encodeURIComponent(slug)}/secondary`,
+        { schema: StorefrontProductDetailSecondaryResponseSchema },
+      ),
   });
 }
 
 export function useStorefrontSearch(query: string, enabled = true) {
-  return useQuery<StorefrontSearch>({
-    queryKey: storefrontKeys.search(query),
-    queryFn: () =>
-      api.get("/storefront/search", {
-        query: { q: query },
-        schema: storefrontSearchSchema,
-      }),
+  const normalized = query.trim();
+  return useQuery<StorefrontSearchResponse>({
+    queryKey: storefrontKeys.search(normalized),
     enabled,
-    staleTime: 1000 * 30,
+    staleTime: 60_000,
+    queryFn: () =>
+      api.get<StorefrontSearchResponse>("/storefront/search", {
+        query: normalized ? { q: normalized } : undefined,
+        schema: StorefrontSearchResponseSchema,
+      }),
   });
 }
 
 export async function uploadStorefrontReviewMedia(
   file: File,
-): Promise<StorefrontReviewUploadResult> {
-  if (file.size <= 0) {
-    throw new ApiError("Selected image file is empty.", 400, "VALIDATION_FAILED");
-  }
-  if (file.size > STOREFRONT_REVIEW_LIMITS.MAX_IMAGE_BYTES) {
-    throw new ApiError(
-      "Attached image exceeds the 5 MB limit.",
-      413,
-      "VALIDATION_FAILED",
-    );
-  }
-  const formData = new FormData();
-  formData.append("file", file);
-  return api.post<StorefrontReviewUploadResult>(
-    "/storefront/reviews/media",
-    formData,
-    {
-      schema: storefrontReviewUploadResultSchema,
-    },
-  );
+  productId?: string,
+): Promise<MediaUploadResult> {
+  const form = new FormData();
+  form.append("file", file);
+  if (productId) form.append("productId", productId);
+
+  return apiFetch<MediaUploadResult>("/storefront/reviews/media", {
+    method: "POST",
+    body: form,
+    schema: mediaUploadResultSchema,
+  });
 }
 
 export function useSubmitStorefrontReviewMutation() {
-  const queryClient = useQueryClient();
-  return useMutation<
-    CreateStorefrontReviewResponse,
-    Error,
-    CreateStorefrontReviewInput
-  >({
+  const qc = useQueryClient();
+  return useMutation<StorefrontReview, Error, CreateStorefrontReviewInput>({
     mutationFn: (input) =>
-      api.post<CreateStorefrontReviewResponse>("/storefront/reviews", input, {
-        schema: createStorefrontReviewResponseSchema,
+      api.post<StorefrontReview>("/storefront/reviews", input, {
+        schema: StorefrontReviewSchema,
       }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: storefrontKeys.all });
-      await queryClient.invalidateQueries({ queryKey: ["admin", "reviews"] });
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: storefrontKeys.all });
     },
   });
 }

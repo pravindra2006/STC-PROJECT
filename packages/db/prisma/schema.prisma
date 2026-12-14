@@ -1,197 +1,24 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// Prisma schema — Postgres (Docker Postgres + Neon HTTP proxy locally; Neon
-// Postgres over HTTP in production via @prisma/adapter-neon / PrismaNeonHttp).
-//
-// INVARIANT: HTTP mode has no interactive transactions. Never use
-// `$transaction(...)` and never combine writes (create/update/upsert/delete)
-// with `include:`. Write standalone, then read relations separately.
-// ─────────────────────────────────────────────────────────────────────────────
-
 generator client {
-  provider     = "prisma-client"
-  output       = "../src/generated/prisma"
-  runtime      = "cloudflare"
-  moduleFormat = "esm"
+  provider              = "prisma-client"
+  output                = "../src/generated/prisma"
+  runtime               = "cloudflare"
+  moduleFormat          = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension   = "ts"
 }
 
 datasource db {
   provider = "postgresql"
 }
 
-// ── Enums ────────────────────────────────────────────────────────────────────
+// ============================================================================
+// AUTHENTICATION & USERS (Better Auth + Admin roles)
+// ============================================================================
 
 enum Role {
   USER
   ADMIN
 }
-
-enum ButtonVariant {
-  PRIMARY
-  SECONDARY
-  OUTLINE
-  GHOST
-  LINK
-}
-
-enum ButtonActionType {
-  NAVIGATE
-  OPEN_BOX_BUILDER
-  ADD_TO_CART
-  OPEN_CART
-  WHATSAPP
-  SCROLL_TO
-}
-
-enum PageSectionType {
-  HERO_CAROUSEL
-  SCENT_RIBBON
-  CATEGORY_GRID
-  OFFER_SPLIT
-  PRODUCT_GRID
-  SCENT_PLACES
-  FEATURE_SPLIT
-  PERFUME_SHOWCASE
-  CRAFT_PILLARS
-  TESTIMONIALS
-  GIFTING_SHOWCASE
-  COMPARISON
-  VALUE_BREAKDOWN
-  TRUST_BADGES
-  CART_EMPTY
-  CART_CROSS_SELL
-  CUSTOM
-}
-
-enum SectionItemType {
-  PRODUCT
-  VARIANT
-  CATEGORY
-  COLLECTION
-  PLACE_CARD
-  GIFT_ITEM
-  FEATURED_HIGHLIGHT
-}
-
-enum TrustFactPlacement {
-  FOOTER
-  CRAFT_PILLAR
-  PERFUME_FACT
-  PERFUME_TRUST_CHIP
-  MOBILE_QUALITY
-  SEE_WHY_POLICY
-  CART_BADGE
-  PDP_CHIP
-}
-
-enum SocialPlatform {
-  INSTAGRAM
-  FACEBOOK
-  YOUTUBE
-  LINKEDIN
-  PINTEREST
-  WHATSAPP
-  OTHER
-}
-
-enum MarqueePlacement {
-  LANDING_RIBBON
-  COLLECTION_MARQUEE
-  COLLECTIONS_FOOTER
-}
-
-enum NavLocation {
-  HEADER
-  MOBILE_DRAWER
-  FOOTER_STOREFRONT
-  FOOTER_COLLECTIONS
-}
-
-enum NavColumnKind {
-  BIG_LINK
-  LINK_COLUMN
-  MOBILE_SCENT_STRIP
-  MOBILE_POOJA_CHIPS
-}
-
-enum CategoryLayoutType {
-  STANDARD_GRID
-  INCENSE_BOX
-  PERFUME_DISCOVERY
-}
-
-enum ProductStatus {
-  DRAFT
-  ACTIVE
-  ARCHIVED
-}
-
-enum ProductMediaRole {
-  PRIMARY
-  GALLERY
-  THUMBNAIL
-  CARD
-  POP
-  NICHE
-  NOTES_BG
-  SECOND_SLIDE
-  BUYER_HIGHLIGHT
-}
-
-enum ProductSpecKind {
-  HIGHLIGHT_ICON
-  TRAIT_METER
-  DETAIL_ROW
-}
-
-enum ProductRelationType {
-  CROSS_SELL
-  UPSELL_BUNDLE
-  COMPLEMENTARY
-}
-
-enum OptionDisplayKind {
-  TILE
-  PILL
-  CHIP
-  FILTER_TAB
-}
-
-enum OptionGroupPlacement {
-  FILTER_BAR
-  FINDER
-  PERSONA_DISCOVERY
-  EDITORIAL_TAB
-  CARD_SPEC
-}
-
-enum OfferType {
-  BUILD_A_BOX
-  TIERED_BUNDLE
-  FIXED_COMBO
-  FREE_GIFT_WITH_ORDER
-}
-
-enum ReviewPlacement {
-  PRODUCT_REVIEWS
-  CATEGORY_REVIEWS
-  UGC_GALLERY
-  LANDING_VOICES
-  WHY_PRICE
-  WHY_FAMILY
-  BUYER_HIGHLIGHT
-}
-
-enum FaqScope {
-  GLOBAL
-  PRODUCT
-  CATEGORY
-  OFFER
-  LANDING
-}
-
-// ── Better Auth core models ──────────────────────────────────────────────────
-// Field names must match Better Auth's expected schema. If you add a Better Auth
-// plugin that needs extra columns, run `bunx @better-auth/cli generate` and merge.
 
 model User {
   id            String    @id
@@ -205,7 +32,7 @@ model User {
   sessions      Session[]
   accounts      Account[]
 
-  @@index([role, createdAt])
+  @@index([role, createdAt, id])
   @@map("users")
 }
 
@@ -252,93 +79,173 @@ model Verification {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  @@index([identifier])
   @@map("verifications")
 }
 
-// ── Global storefront settings & CMS primitives ──────────────────────────────
+// ============================================================================
+// SETTINGS, BRAND & STOREFRONT CHROME
+// ============================================================================
+
+enum TrustFactPlacement {
+  CRAFT_PILLAR
+  FOOTER
+  PDP_CHIP
+  SEE_WHY_POLICY
+}
+
+enum SocialPlatform {
+  INSTAGRAM
+  FACEBOOK
+  YOUTUBE
+  PINTEREST
+  WHATSAPP
+  OTHER
+}
+
+enum MarqueePlacement {
+  LANDING_RIBBON
+  PRODUCTS_MARQUEE
+}
 
 model SiteSettings {
-  id                       String   @id @default("default")
-  brandName                String
-  legalEntityName          String
-  copyrightText            String
-  registeredAddress        String
-  llpin                    String?
-  gstin                    String?
-  headerLogoUrl            String?
-  footerLogoUrl            String?
-  sanskritMotto            String?
-  mottoTranslation         String?
-  mantraText               String?
-  antiCounterfeitHeading   String?
-  antiCounterfeitBody      String?
-  supportPhone             String?
-  supportEmail             String?
-  supportHours             String?
-  whatsappUrl              String?
-  whatsappTrackUrl         String?
-  bulkGiftingWhatsappUrl   String?
-  newsletterSignupUrl      String?
-  wholesaleInquiryUrl      String?
-  accountUrl               String?
-  primaryOfferUrl          String?
-  megaMenuOfferLabel       String?
-  megaMenuOfferHref        String?
-  shipsInLabel             String
-  deliveryWindowLabel      String
-  minDispatchDays          Int      @default(3)
-  maxDispatchDays          Int      @default(4)
-  codFee                   Int      @default(50)
-  prepaidShippingLabel     String
-  codShippingLabel         String
-  exchangeWindowHours      Int      @default(24)
-  happyCustomersLabel      String?
-  repeatCustomersLabel     String?
-  popularSearchTerms       String[] @default([])
-  searchPlaceholder        String?
-  footerContactEyebrow     String?
-  footerContactHeading     String?
-  footerBandHeading        String?
-  collectionsFooterHeading String?
-  createdAt                DateTime @default(now())
-  updatedAt                DateTime @updatedAt
+  id                      String   @id @default("default")
+  brandName               String
+  legalEntityName         String
+  copyrightText           String
+  registeredAddress       String
+  llpin                   String?
+  gstin                   String?
+  headerLogoUrl           String?
+  footerLogoUrl           String?
+  sanskritMotto           String?
+  mottoTranslation        String?
+  mantraText              String?
+  antiCounterfeitHeading  String?
+  antiCounterfeitBody     String?
+  supportPhone            String?
+  supportEmail            String?
+  supportHours            String?
+  whatsappUrl             String?
+  whatsappTrackUrl        String?
+  wholesaleInquiryUrl     String?
+  shipsInLabel            String
+  deliveryWindowLabel     String
+  minDispatchDays         Int      @default(2)
+  maxDispatchDays         Int      @default(4)
+  codFee                  Int      @default(50)
+  freeShippingThreshold   Int      @default(599)
+  prepaidShippingLabel    String
+  codShippingLabel        String
+  exchangeWindowHours     Int      @default(24)
+  happyCustomersLabel     String?
+  repeatCustomersLabel    String?
+  popularSearchTerms      String[] @default([])
+  searchPlaceholder       String?
+  footerAboutHeading      String?
+  footerAboutBody         String?
+  footerContactEyebrow    String?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
 
   @@map("site_settings")
 }
 
 model Announcement {
-  id        String    @id @default(cuid())
+  id        String   @id @default(cuid())
+  badgeText String?
   text      String
-  linkLabel String?
-  linkHref  String?
-  sortOrder Int       @default(0)
-  isActive  Boolean   @default(true)
-  startsAt  DateTime?
-  endsAt    DateTime?
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  href      String?
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@index([isActive, sortOrder])
-  @@index([sortOrder, createdAt])
+  @@index([isActive, sortOrder, id])
   @@map("announcements")
 }
 
-model StoreTrustFact {
-  id          String             @id @default(cuid())
-  placement   TrustFactPlacement
-  iconKey     String?
-  title       String
-  subtitle    String?
-  description String?
-  sortOrder   Int                @default(0)
-  isActive    Boolean            @default(true)
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+model HeroSlide {
+  id                 String   @id @default(cuid())
+  eyebrow            String?
+  title              String
+  hindiSubtitle      String?
+  subtitle           String?
+  imageUrl           String
+  ctaLabel           String
+  ctaHref            String
+  secondaryCtaLabel  String?
+  secondaryCtaHref   String?
+  badgeText          String?
+  sortOrder          Int      @default(0)
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  @@index([placement, isActive, sortOrder])
-  @@index([placement, sortOrder])
-  @@map("store_trust_facts")
+  @@index([isActive, sortOrder, id])
+  @@map("hero_slides")
+}
+
+model HomeSectionConfig {
+  id           String   @id @default(cuid())
+  key          String   @unique
+  eyebrow      String?
+  heading      String
+  hindiHeading String?
+  subtitle     String?
+  ctaLabel     String?
+  ctaHref      String?
+  isVisible    Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("home_section_configs")
+}
+
+model ScentPlace {
+  id          String   @id @default(cuid())
+  title       String
+  hindiTitle  String?
+  scentLabel  String?
+  description String
+  imageUrl    String
+  linkHref    String
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive, sortOrder, id])
+  @@map("scent_places")
+}
+
+model MarqueeItem {
+  id        String           @id @default(cuid())
+  placement MarqueePlacement
+  text      String
+  hindiText String?
+  sortOrder Int              @default(0)
+  isActive  Boolean          @default(true)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@index([placement, isActive, sortOrder, id])
+  @@map("marquee_items")
+}
+
+model TrustFact {
+  id        String             @id @default(cuid())
+  placement TrustFactPlacement
+  iconName  String?
+  badgeText String?
+  title     String
+  subtitle  String?
+  sortOrder Int                @default(0)
+  isActive  Boolean            @default(true)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@index([placement, isActive, sortOrder, id])
+  @@map("trust_facts")
 }
 
 model SocialLink {
@@ -351,979 +258,303 @@ model SocialLink {
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
 
-  @@index([isActive, sortOrder])
-  @@index([sortOrder, label])
+  @@index([isActive, sortOrder, id])
   @@map("social_links")
 }
 
-model MarqueeItem {
-  id         String           @id @default(cuid())
-  placement  MarqueePlacement
-  categoryId String?
-  category   Category?        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  text       String
-  href       String?
-  sortOrder  Int              @default(0)
-  isActive   Boolean          @default(true)
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @updatedAt
+model FooterLink {
+  id          String   @id @default(cuid())
+  columnTitle String
+  label       String
+  href        String
+  isExternal  Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  @@index([placement, categoryId, isActive, sortOrder])
-  @@index([placement, sortOrder])
-  @@map("marquee_items")
+  @@index([isActive, sortOrder, id])
+  @@map("footer_links")
 }
 
-// ── Dynamic pages, sections, carousels & CTA buttons ─────────────────────────
+// ============================================================================
+// PRODUCTS & CUSTOM FILTER CATEGORIES (Incense Sticks Only)
+// ============================================================================
 
-model PageConfig {
-  id             String        @id @default(cuid())
-  pageKey        String        @unique
-  title          String
-  seoTitle       String
-  seoDescription String
-  exactTitle     Boolean       @default(false)
-  heading        String?
-  subtitle       String?
-  itemsPerPage   Int?
-  isActive       Boolean       @default(true)
-  sections       PageSection[]
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-
-  @@map("page_configs")
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
 }
 
-model PageSection {
-  id                  String          @id @default(cuid())
-  pageId              String
-  page                PageConfig      @relation(fields: [pageId], references: [id], onDelete: Cascade)
-  sectionKey          String
-  sectionType         PageSectionType
-  eyebrow             String?
-  pillText            String?
-  title               String?
-  titleHighlight      String?
-  subtitle            String?
-  description         String?
-  footnote            String?
-  badgeNumber         String?
-  badgeLabel          String?
-  featuredQuote       String?
-  featuredQuoteAuthor String?
-  desktopImageUrl     String?
-  desktopImageAlt     String?
-  desktopImageWidth   Int?
-  desktopImageHeight  Int?
-  mobileImageUrl      String?
-  mobileImageAlt      String?
-  backgroundImageUrl  String?
-  bulletPoints        String[]        @default([])
-  bulkCtaTitle        String?
-  bulkCtaDescription  String?
-  maxItems            Int?
-  sortOrder           Int             @default(0)
-  isActive            Boolean         @default(true)
-  slides              CarouselSlide[]
-  buttons             ActionButton[]
-  stats               SectionStat[]
-  items               SectionItem[]
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
-
-  @@unique([pageId, sectionKey])
-  @@index([pageId, isActive, sortOrder])
-  @@index([pageId, sortOrder])
-  @@map("page_sections")
+enum ProductMediaRole {
+  PRIMARY
+  CARD
+  GALLERY
 }
 
-model CarouselSlide {
-  id                 String         @id @default(cuid())
-  sectionId          String
-  section            PageSection    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-  eyebrow            String?
-  pillText           String?
-  title              String
-  titleHighlight     String?
-  subtitle           String?
-  description        String?
-  desktopImageUrl    String
-  desktopImageAlt    String?
-  desktopImageWidth  Int?
-  desktopImageHeight Int?
-  mobileImageUrl     String?
-  mobileImageAlt     String?
-  mobileImageWidth   Int?
-  mobileImageHeight  Int?
-  targetHref         String?
-  linkedProductId    String?
-  linkedProduct      Product?       @relation(fields: [linkedProductId], references: [id], onDelete: SetNull)
-  sortOrder          Int            @default(0)
-  isActive           Boolean        @default(true)
-  buttons            ActionButton[]
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
-
-  @@index([sectionId, isActive, sortOrder])
-  @@index([sectionId, sortOrder])
-  @@index([sortOrder, createdAt])
-  @@index([linkedProductId])
-  @@map("carousel_slides")
-}
-
-model ActionButton {
-  id              String           @id @default(cuid())
-  sectionId       String?
-  section         PageSection?     @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-  slideId         String?
-  slide           CarouselSlide?   @relation(fields: [slideId], references: [id], onDelete: Cascade)
-  label           String
-  href            String
-  variant         ButtonVariant    @default(PRIMARY)
-  actionType      ButtonActionType @default(NAVIGATE)
-  iconKey         String?
-  openInNewTab    Boolean          @default(false)
-  targetProductId String?
-  targetProduct   Product?         @relation(fields: [targetProductId], references: [id], onDelete: SetNull)
-  targetVariantId String?
-  targetVariant   ProductVariant?  @relation(fields: [targetVariantId], references: [id], onDelete: SetNull)
-  sortOrder       Int              @default(0)
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
-
-  @@index([sectionId, sortOrder])
-  @@index([slideId, sortOrder])
-  @@map("action_buttons")
-}
-
-model SectionStat {
-  id        String      @id @default(cuid())
-  sectionId String
-  section   PageSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-  value     String
-  label     String
-  iconKey   String?
-  sortOrder Int         @default(0)
-
-  @@index([sectionId, sortOrder])
-  @@map("section_stats")
-}
-
-model SectionItem {
-  id                  String          @id @default(cuid())
-  sectionId           String
-  section             PageSection     @relation(fields: [sectionId], references: [id], onDelete: Cascade)
-  itemType            SectionItemType
-  slotRole            String?
-  productId           String?
-  product             Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
-  variantId           String?
-  variant             ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
-  categoryId          String?
-  category            Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  collectionId        String?
-  collection          Collection?     @relation(fields: [collectionId], references: [id], onDelete: SetNull)
-  titleOverride       String?
-  subtitleOverride    String?
-  descriptionOverride String?
-  badgeOverride       String?
-  ctaLabel            String?
-  hrefOverride        String?
-  imageOverrideUrl    String?
-  imageAlt            String?
-  sortOrder           Int             @default(0)
-  isActive            Boolean         @default(true)
-
-  @@index([sectionId, isActive, sortOrder])
-  @@index([sectionId, sortOrder])
-  @@map("section_items")
-}
-
-// ── Navigation (desktop mega-menu, mobile drawer & footers) ──────────────────
-
-model NavMenuGroup {
-  id               String               @id @default(cuid())
-  location         NavLocation
-  key              String
-  label            String
-  hindiLabel       String?
-  href             String?
-  eyebrow          String?
-  allLinkLabel     String?
-  allLinkHref      String?
-  priceHint        String?
-  badgeText        String?
-  imageUrl         String?
-  lqipGradient     String?
-  highlights       String[]             @default([])
-  nudgeTitle       String?
-  nudgeSubtitle    String?
-  nudgeHref        String?
-  nudgeImageUrl    String?
-  categoryId       String?
-  category         Category?            @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  collectionId     String?
-  collection       Collection?          @relation(fields: [collectionId], references: [id], onDelete: SetNull)
-  sortOrder        Int                  @default(0)
-  isActive         Boolean              @default(true)
-  columns          NavLinkColumn[]
-  featuredProducts NavFeaturedProduct[]
-  createdAt        DateTime             @default(now())
-  updatedAt        DateTime             @updatedAt
-
-  @@unique([location, key])
-  @@index([location, isActive, sortOrder])
-  @@index([location, sortOrder])
-  @@map("nav_menu_groups")
-}
-
-model NavLinkColumn {
-  id          String        @id @default(cuid())
-  menuGroupId String
-  menuGroup   NavMenuGroup  @relation(fields: [menuGroupId], references: [id], onDelete: Cascade)
-  kind        NavColumnKind @default(LINK_COLUMN)
-  heading     String?
-  sortOrder   Int           @default(0)
-  links       NavLinkItem[]
-
-  @@index([menuGroupId, sortOrder])
-  @@map("nav_link_columns")
-}
-
-model NavLinkItem {
-  id            String        @id @default(cuid())
-  columnId      String
-  column        NavLinkColumn @relation(fields: [columnId], references: [id], onDelete: Cascade)
-  label         String
-  href          String
-  imageUrl      String?
-  external      Boolean       @default(false)
-  desktopHidden Boolean       @default(false)
-  productId     String?
-  product       Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
-  categoryId    String?
-  category      Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  collectionId  String?
-  collection    Collection?   @relation(fields: [collectionId], references: [id], onDelete: SetNull)
-  sortOrder     Int           @default(0)
-  isActive      Boolean       @default(true)
-
-  @@index([columnId, isActive, sortOrder])
-  @@index([columnId, sortOrder])
-  @@map("nav_link_items")
-}
-
-model NavFeaturedProduct {
-  id               String          @id @default(cuid())
-  menuGroupId      String
-  menuGroup        NavMenuGroup    @relation(fields: [menuGroupId], references: [id], onDelete: Cascade)
-  productId        String
-  product          Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  variantId        String?
-  variant          ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
-  surface          String          @default("DESKTOP")
-  customTitle      String?
-  customTag        String?
-  customMeta       String?
-  customPriceLabel String?
-  customImageUrl   String?
-  aspectRatio      String          @default("1/1")
-  sortOrder        Int             @default(0)
-
-  @@index([menuGroupId, surface, sortOrder])
-  @@index([menuGroupId, sortOrder])
-  @@map("nav_featured_products")
-}
-
-// ── Collections → Categories → Products & Variants ───────────────────────────
-
-model Collection {
-  id              String              @id @default(cuid())
-  slug            String              @unique
-  title           String
-  subtitle        String?
-  description     String?
-  href            String?
-  imageUrl        String?
-  imageAlt        String?
-  imageWidth      Int?
-  imageHeight     Int?
-  seoTitle        String?
-  seoDescription  String?
-  showInDirectory Boolean             @default(true)
-  isFeatured      Boolean             @default(false)
-  sortOrder       Int                 @default(0)
-  isActive        Boolean             @default(true)
-  categories      Category[]
-  products        CollectionProduct[]
-  navMenuGroups   NavMenuGroup[]
-  navLinks        NavLinkItem[]
-  sectionItems    SectionItem[]
-  createdAt       DateTime            @default(now())
-  updatedAt       DateTime            @updatedAt
-
-  @@index([showInDirectory, isActive, sortOrder])
-  @@index([sortOrder, title])
-  @@index([title])
-  @@index([createdAt])
-  @@map("collections")
+enum ProductSpecKind {
+  HIGHLIGHT_CHIP
+  TRAIT_METER
 }
 
 model Category {
-  id                    String                @id @default(cuid())
-  slug                  String                @unique
-  name                  String
-  hindiName             String?
-  metaLabel             String?
-  priceHint             String?
-  description           String?
-  badgeText             String?
-  imageUrl              String?
-  imageAlt              String?
-  lqipGradient          String?
-  collectionId          String?
-  collection            Collection?           @relation(fields: [collectionId], references: [id], onDelete: SetNull)
-  parentId              String?
-  parent                Category?             @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
-  children              Category[]            @relation("CategoryHierarchy")
-  showInHeader          Boolean               @default(true)
-  showInRituals         Boolean               @default(true)
-  showInSearch          Boolean               @default(true)
-  sortOrder             Int                   @default(0)
-  isActive              Boolean               @default(true)
-  // Category landing page configuration (/collections/:slug)
-  seoTitle              String?
-  seoDescription        String?
-  layoutType            CategoryLayoutType    @default(STANDARD_GRID)
-  heroEyebrow           String?
-  heroTitleMain         String?
-  heroTitleEm           String?
-  heroSubtitle          String?
-  heroBannerImageUrl    String?
-  heroBannerImageAlt    String?
-  wideLayoutOnDesktop   Boolean               @default(false)
-  threeColumnOnDesktop  Boolean               @default(false)
-  preserveGridFlow      Boolean               @default(false)
-  marqueeAfterIndex     Int?
-  bannerAfterIndex      Int?
-  finderAfterIndex      Int?
-  bannerTitle           String?
-  bannerDescription     String?
-  bannerPriceText       String?
-  bannerCompareAtText   String?
-  bannerUnitPriceText   String?
-  bannerCtaLabel        String?
-  bannerHref            String?
-  bannerImageUrl        String?
-  bannerImageAlt        String?
-  bannerTargetProductId String?
-  bannerTargetProduct   Product?              @relation("CategoryBannerProduct", fields: [bannerTargetProductId], references: [id], onDelete: SetNull)
-  bannerTargetVariantId String?
-  bannerTargetVariant   ProductVariant?       @relation("CategoryBannerVariant", fields: [bannerTargetVariantId], references: [id], onDelete: SetNull)
-  finderHeading         String?
-  galleryHeading        String?
-  comparisonHeading     String?
-  comparisonLeftPrice   String?
-  comparisonLeftLines   String[]              @default([])
-  comparisonRightPrice  String?
-  comparisonRightLines  String[]              @default([])
-  reviewsHeading        String?
-  faqsHeading           String?
-  stickyIdleTitle       String?
-  stickyIdleSubtitle    String?
-  stickyIdleCtaLabel    String?
-  stickyTargetProductId String?
-  stickyTargetProduct   Product?              @relation("CategoryStickyProduct", fields: [stickyTargetProductId], references: [id], onDelete: SetNull)
-  stickyTargetVariantId String?
-  stickyTargetVariant   ProductVariant?       @relation("CategoryStickyVariant", fields: [stickyTargetVariantId], references: [id], onDelete: SetNull)
-  upsellCtaLabel        String?
-  upsellTargetProductId String?
-  upsellTargetProduct   Product?              @relation("CategoryUpsellProduct", fields: [upsellTargetProductId], references: [id], onDelete: SetNull)
-  upsellTargetVariantId String?
-  upsellTargetVariant   ProductVariant?       @relation("CategoryUpsellVariant", fields: [upsellTargetVariantId], references: [id], onDelete: SetNull)
-  products              Product[]             @relation("CategoryProducts")
-  marqueeItems          MarqueeItem[]
-  optionGroups          CategoryOptionGroup[]
-  reviews               Review[]
-  faqs                  Faq[]
-  seeWhyConfig          SeeWhyConfig?
-  navMenuGroups         NavMenuGroup[]
-  navLinks              NavLinkItem[]
-  sectionItems          SectionItem[]
-  createdAt             DateTime              @default(now())
-  updatedAt             DateTime              @updatedAt
+  id           String            @id @default(cuid())
+  slug         String            @unique
+  name         String
+  hindiName    String?
+  description  String?
+  imageUrl     String?
+  showInHeader Boolean           @default(true)
+  showOnHome   Boolean           @default(true)
+  sortOrder    Int               @default(0)
+  isActive     Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  productLinks ProductCategory[]
 
-  @@index([collectionId, isActive, sortOrder])
-  @@index([parentId])
-  @@index([showInHeader, isActive, sortOrder])
-  @@index([showInRituals, isActive, sortOrder])
-  @@index([layoutType, sortOrder, name])
-  @@index([sortOrder, name])
-  @@index([name])
-  @@index([createdAt])
+  @@index([isActive, sortOrder, id])
   @@map("categories")
 }
 
 model Product {
-  id                     String                @id @default(cuid())
-  slug                   String                @unique
-  name                   String
-  fullName               String
-  hindiName              String?
-  hindiLine              String?
-  meaning                String?
-  tagline                String?
-  shortDescription       String
-  fullDescription        String?
-  wearPrompt             String?
-  categoryId             String
-  category               Category              @relation("CategoryProducts", fields: [categoryId], references: [id], onDelete: Restrict)
-  status                 ProductStatus         @default(ACTIVE)
-  primaryImageUrl        String
-  primaryImageAlt        String?
-  secondSlideImageUrl    String?
-  secondSlideAlt         String?
-  secondSlideLabel       String?
-  notesImageUrl          String?
-  notesTagline           String?
-  accentColor            String?
-  mistColor              String?
-  badgeTag               String?
-  badgeIsTop             Boolean               @default(false)
-  badgeDesktopHidden     Boolean               @default(false)
-  isWideCard             Boolean               @default(false)
-  isFeatured             Boolean               @default(false)
-  isBestseller           Boolean               @default(false)
-  isNew                  Boolean               @default(false)
-  showInCartCrossSell    Boolean               @default(false)
-  rating                 Float                 @default(4.8)
-  reviewCount            Int                   @default(0)
-  reviewsLabel           String?
-  ratingAriaLabel        String?
-  smellNoteLabel         String?
-  smellNoteTitle         String?
-  smellStrengthPercent   Int?
-  smellStrengthLabel     String?
-  feelsLike              String?
-  notInsideText          String?
-  packSummaryLabel       String?
-  packSummaryStrike      Int?
-  boxNudgeTitle          String?
-  boxNudgeSubtitle       String?
-  boxNudgeHref           String?
-  ugcSummaryLabel        String?
-  trustBadgesImageUrl    String?
-  trustBadgesAlt         String?
-  trustBadgeLabels       String[]              @default([])
-  whatsappUrl            String?
-  searchKeywords         String[]              @default([])
-  seoTitle               String?
-  seoDescription         String?
-  sortOrder              Int                   @default(0)
-  collections            CollectionProduct[]
-  variants               ProductVariant[]
-  media                  ProductMedia[]
-  notes                  ProductNote[]
-  specs                  ProductSpec[]
-  ingredients            ProductIngredient[]
-  craftNotes             ProductCraftNote[]
-  usageSteps             ProductUsageStep[]
-  options                ProductOption[]
-  offerLinks             OfferProduct[]
-  freeGiftLinks          OfferFreeGift[]
-  reviews                Review[]
-  faqs                   Faq[]
-  seeWhyConfig           SeeWhyConfig?         @relation("ProductSeeWhy")
-  seeWhyUpsellFor        SeeWhyConfig[]        @relation("SeeWhyUpsellProduct")
-  relatedFrom            ProductRelation[]     @relation("SourceProduct")
-  relatedTo              ProductRelation[]     @relation("TargetProduct")
-  carouselSlides         CarouselSlide[]
-  actionButtons          ActionButton[]
-  sectionItems           SectionItem[]
-  navFeatured            NavFeaturedProduct[]
-  navLinks               NavLinkItem[]
-  categoryBannerTargets  Category[]            @relation("CategoryBannerProduct")
-  categoryStickyTargets  Category[]            @relation("CategoryStickyProduct")
-  categoryUpsellTargets  Category[]            @relation("CategoryUpsellProduct")
-  createdAt              DateTime              @default(now())
-  updatedAt              DateTime              @updatedAt
+  id           String              @id @default(cuid())
+  slug         String              @unique
+  name         String
+  shortTitle   String?
+  hindiName    String?
+  subtitle     String?
+  description  String
+  quote        String?
+  scentGroup   String?
+  badge        String?
+  burnTime     String?
+  stickLength  String?
+  netWeight    String?
+  cardBgColor  String?
+  status       ProductStatus       @default(ACTIVE)
+  isBestseller Boolean             @default(false)
+  showOnHome   Boolean             @default(false)
+  ratingAvg    Float               @default(4.9)
+  ratingCount  Int                 @default(0)
+  sortOrder    Int                 @default(0)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  categories   ProductCategory[]
+  variants     ProductVariant[]
+  media        ProductMedia[]
+  notes        ProductNote[]
+  specs        ProductSpec[]
+  ingredients  ProductIngredient[]
+  craftNotes   ProductCraftNote[]
+  usageSteps   ProductUsageStep[]
+  reviews      Review[]
+  faqs         Faq[]
 
-  @@index([categoryId, status, sortOrder])
-  @@index([isFeatured, status, sortOrder])
-  @@index([isBestseller, status, sortOrder])
-  @@index([status, sortOrder])
-  @@index([isNew, status, sortOrder])
-  @@index([showInCartCrossSell, status, sortOrder])
-  @@index([sortOrder, name])
-  @@index([name])
-  @@index([rating])
-  @@index([createdAt])
+  @@index([status, sortOrder, id])
+  @@index([isBestseller, status, sortOrder, id])
   @@map("products")
 }
 
-model CollectionProduct {
-  id           String     @id @default(cuid())
-  collectionId String
-  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
-  productId    String
-  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
-  isFeatured   Boolean    @default(false)
-  sortOrder    Int        @default(0)
+model ProductCategory {
+  id         String   @id @default(cuid())
+  productId  String
+  categoryId String
+  sortOrder  Int      @default(0)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
 
-  @@unique([collectionId, productId])
-  @@index([collectionId, sortOrder])
-  @@index([productId, sortOrder])
-  @@map("collection_products")
+  @@unique([productId, categoryId])
+  @@index([categoryId, sortOrder, id])
+  @@index([productId, sortOrder, id])
+  @@map("product_categories")
 }
 
 model ProductVariant {
-  id                     String               @id @default(cuid())
-  productId              String
-  product                Product              @relation(fields: [productId], references: [id], onDelete: Cascade)
-  slug                   String               @unique
-  externalVariantId      String?              @unique
-  sku                    String?              @unique
-  label                  String
-  quantity               Int                  @default(1)
-  unitName               String?
-  price                  Int
-  compareAtPrice         Int?
-  prepaidPrice           Int?
-  pricePerUnitLabel      String?
-  unitWord               String?
-  description            String?
-  freeNote               String?
-  badge                  String?
-  tooltipTitle           String?
-  whySummary             String?
-  imageUrl               String?
-  href                   String?
-  isRefillPack           Boolean              @default(false)
-  refillScentName        String?
-  isPerfume              Boolean              @default(false)
-  isDefault              Boolean              @default(false)
-  stockCount             Int                  @default(100)
-  isActive               Boolean              @default(true)
-  sortOrder              Int                  @default(0)
-  offerLinks             OfferProduct[]
-  relationTargets        ProductRelation[]
-  actionButtons          ActionButton[]
-  sectionItems           SectionItem[]
-  navFeatured            NavFeaturedProduct[]
-  seeWhyUpsellFor        SeeWhyConfig[]       @relation("SeeWhyUpsellVariant")
-  categoryBannerTargets  Category[]           @relation("CategoryBannerVariant")
-  categoryStickyTargets  Category[]           @relation("CategoryStickyVariant")
-  categoryUpsellTargets  Category[]           @relation("CategoryUpsellVariant")
-  createdAt              DateTime             @default(now())
-  updatedAt              DateTime             @updatedAt
+  id             String   @id @default(cuid())
+  productId      String
+  sku            String   @unique
+  title          String
+  stickCount     Int?
+  weightGrams    Int?
+  price          Int
+  compareAtPrice Int?
+  stockCount     Int      @default(100)
+  isDefault      Boolean  @default(false)
+  sortOrder      Int      @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  @@index([productId, isActive, sortOrder])
-  @@index([isRefillPack, isActive])
-  @@index([productId, sortOrder])
-  @@index([isActive, stockCount, productId])
+  @@index([productId, isActive, sortOrder, id])
   @@map("product_variants")
 }
 
 model ProductMedia {
   id        String           @id @default(cuid())
   productId String
-  product   Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
-  role      ProductMediaRole
+  role      ProductMediaRole @default(GALLERY)
   url       String
-  thumbUrl  String?
-  alt       String?
-  width     Int?
-  height    Int?
+  altText   String?
   sortOrder Int              @default(0)
+  product   Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  @@index([productId, role, sortOrder])
-  @@index([productId, sortOrder])
+  @@index([productId, role, sortOrder, id])
   @@map("product_media")
 }
 
 model ProductNote {
-  id             String  @id @default(cuid())
-  productId      String
-  product        Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  label          String
-  timeLabel      String?
-  value          String
-  cutoutImageUrl String?
-  topPercent     String?
-  sortOrder      Int     @default(0)
+  id          String  @id @default(cuid())
+  productId   String
+  stage       String
+  title       String
+  description String?
+  sortOrder   Int     @default(0)
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  @@index([productId, sortOrder])
+  @@index([productId, sortOrder, id])
   @@map("product_notes")
 }
 
 model ProductSpec {
-  id             String          @id @default(cuid())
-  productId      String
-  product        Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  kind           ProductSpecKind
-  iconKey        String?
-  label          String
-  value          String
-  scoreOutOfFive Float?
-  ariaLabel      String?
-  sortOrder      Int             @default(0)
+  id        String          @id @default(cuid())
+  productId String
+  kind      ProductSpecKind
+  label     String
+  value     String?
+  score     Int?
+  iconName  String?
+  sortOrder Int             @default(0)
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  @@index([productId, kind, sortOrder])
-  @@index([productId, sortOrder])
+  @@index([productId, kind, sortOrder, id])
   @@map("product_specs")
 }
 
 model ProductIngredient {
-  id        String  @id @default(cuid())
-  productId String
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  name      String
-  sortOrder Int     @default(0)
+  id          String  @id @default(cuid())
+  productId   String
+  name        String
+  role        String
+  origin      String?
+  description String?
+  sortOrder   Int     @default(0)
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  @@index([productId, sortOrder])
+  @@index([productId, sortOrder, id])
   @@map("product_ingredients")
 }
 
 model ProductCraftNote {
   id        String  @id @default(cuid())
   productId String
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  term      String
-  detail    String
+  title     String
+  body      String
+  iconName  String?
   sortOrder Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  @@index([productId, sortOrder])
+  @@index([productId, sortOrder, id])
   @@map("product_craft_notes")
 }
 
 model ProductUsageStep {
   id          String  @id @default(cuid())
   productId   String
+  stepNumber  Int
+  title       String
+  instruction String
   product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  iconKey     String
-  label       String
-  description String?
-  sortOrder   Int     @default(0)
 
-  @@index([productId, sortOrder])
+  @@index([productId, stepNumber, id])
   @@map("product_usage_steps")
 }
 
-model SeeWhyConfig {
-  id                    String            @id @default(cuid())
-  productId             String?           @unique
-  product               Product?          @relation("ProductSeeWhy", fields: [productId], references: [id], onDelete: Cascade)
-  categoryId            String?           @unique
-  category              Category?         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  title                 String
-  heading               String
-  subline               String
-  checks                String[]          @default([])
-  benefitsHeading       String?
-  benefits              String[]          @default([])
-  materialsImageUrl     String?
-  materialsImageAlt     String?
-  ingredients           String[]          @default([])
-  bullets               String[]          @default([])
-  noMaterialsNote       String?
-  upsellNote            String?
-  upsellCtaLabel        String?
-  upsellTargetProductId String?
-  upsellTargetProduct   Product?          @relation("SeeWhyUpsellProduct", fields: [upsellTargetProductId], references: [id], onDelete: SetNull)
-  upsellTargetVariantId String?
-  upsellTargetVariant   ProductVariant?   @relation("SeeWhyUpsellVariant", fields: [upsellTargetVariantId], references: [id], onDelete: SetNull)
-  craftNotes            SeeWhyCraftNote[]
-  createdAt             DateTime          @default(now())
-  updatedAt             DateTime          @updatedAt
+// ============================================================================
+// CART-ONLY OFFERS (Product Count or Cart Total -> % Off or Flat ₹ Off)
+// ============================================================================
 
-  @@map("see_why_configs")
+enum OfferConditionType {
+  PRODUCT_COUNT
+  CART_TOTAL
 }
 
-model SeeWhyCraftNote {
-  id             String       @id @default(cuid())
-  seeWhyConfigId String
-  seeWhyConfig   SeeWhyConfig @relation(fields: [seeWhyConfigId], references: [id], onDelete: Cascade)
-  term           String
-  detail         String
-  sortOrder      Int          @default(0)
-
-  @@index([seeWhyConfigId, sortOrder])
-  @@map("see_why_craft_notes")
+enum OfferDiscountType {
+  PERCENTAGE
+  FIXED_AMOUNT
 }
-
-model ProductRelation {
-  id                   String              @id @default(cuid())
-  sourceProductId      String
-  sourceProduct        Product             @relation("SourceProduct", fields: [sourceProductId], references: [id], onDelete: Cascade)
-  targetProductId      String
-  targetProduct        Product             @relation("TargetProduct", fields: [targetProductId], references: [id], onDelete: Cascade)
-  targetVariantId      String?
-  targetVariant        ProductVariant?     @relation(fields: [targetVariantId], references: [id], onDelete: SetNull)
-  relationType         ProductRelationType
-  customHeading        String?
-  customDescription    String?
-  customPrice          Int?
-  customCompareAtPrice Int?
-  customCtaLabel       String?
-  customImageUrl       String?
-  sortOrder            Int                 @default(0)
-
-  @@unique([sourceProductId, targetProductId, relationType])
-  @@index([sourceProductId, relationType, sortOrder])
-  @@index([sourceProductId, sortOrder])
-  @@map("product_relations")
-}
-
-// ── Product options & facets (Morning/Evening, Purpose, Aroma, Filters, Persona)
-
-model OptionGroup {
-  id                  String                @id @default(cuid())
-  slug                String                @unique
-  name                String
-  displayKind         OptionDisplayKind     @default(PILL)
-  equalWidthOnDesktop Boolean               @default(false)
-  sortOrder           Int                   @default(0)
-  values              OptionValue[]
-  categoryBindings    CategoryOptionGroup[]
-  offerBindings       OfferOptionGroup[]
-  createdAt           DateTime              @default(now())
-  updatedAt           DateTime              @updatedAt
-
-  @@index([sortOrder, name])
-  @@index([displayKind, sortOrder, name])
-  @@map("option_groups")
-}
-
-model OptionValue {
-  id          String          @id @default(cuid())
-  groupId     String
-  group       OptionGroup     @relation(fields: [groupId], references: [id], onDelete: Cascade)
-  slug        String
-  code        String?
-  label       String
-  subtitle    String?
-  description String?
-  imageUrl    String?
-  accentColor String?
-  sortOrder   Int             @default(0)
-  products    ProductOption[]
-
-  @@unique([groupId, slug])
-  @@index([groupId, sortOrder])
-  @@map("option_values")
-}
-
-model ProductOption {
-  id            String      @id @default(cuid())
-  productId     String
-  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
-  optionValueId String
-  optionValue   OptionValue @relation(fields: [optionValueId], references: [id], onDelete: Cascade)
-  sortOrder     Int         @default(0)
-
-  @@unique([productId, optionValueId])
-  @@index([optionValueId, productId])
-  @@map("product_options")
-}
-
-model CategoryOptionGroup {
-  id               String               @id @default(cuid())
-  categoryId       String
-  category         Category             @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  optionGroupId    String
-  optionGroup      OptionGroup          @relation(fields: [optionGroupId], references: [id], onDelete: Cascade)
-  placement        OptionGroupPlacement
-  headingOverride  String?
-  includeAllOption Boolean              @default(false)
-  allOptionLabel   String?
-  sortOrder        Int                  @default(0)
-
-  @@unique([categoryId, optionGroupId, placement])
-  @@index([categoryId, placement, sortOrder])
-  @@index([categoryId, sortOrder])
-  @@map("category_option_groups")
-}
-
-// ── Offers, Build-Your-Box & Bundles ─────────────────────────────────────────
 
 model Offer {
-  id                   String             @id @default(cuid())
-  slug                 String             @unique
-  name                 String
-  offerType            OfferType
-  eyebrow              String?
-  tagText              String?
-  headlineEmpty        String?
-  headlineInProgress   String?
-  headlineComplete     String?
-  emblemTag            String?
-  subtitle             String?
-  description          String?
-  hangingTagTitle      String?
-  hangingTagSubtitle   String?
-  desktopGiftHighlight String?
-  heroImageUrl         String?
-  heroImageAlt         String?
-  backLinkLabel        String?
-  backLinkHref         String?
-  requiredSlots        Int                @default(3)
-  allowDuplicatePicks  Boolean            @default(true)
-  offerPrice           Int
-  compareAtPrice       Int?
-  prepaidPrice         Int?
-  unitPriceText        String?
-  unitSummaryText      String?
-  valueSummaryHeading  String?
-  valueSummaryFootnote String?
-  ctaLabel             String?
-  seoTitle             String?
-  seoDescription       String?
-  isActive             Boolean            @default(true)
-  startsAt             DateTime?
-  endsAt               DateTime?
-  sortOrder            Int                @default(0)
-  products             OfferProduct[]
-  freeGifts            OfferFreeGift[]
-  valueRows            OfferValueRow[]
-  optionGroups         OfferOptionGroup[]
-  faqs                 Faq[]
-  reviews              Review[]
-  createdAt            DateTime           @default(now())
-  updatedAt            DateTime           @updatedAt
+  id                String             @id @default(cuid())
+  title             String
+  subtitle          String?
+  badgeText         String?
+  conditionType     OfferConditionType
+  minProductCount   Int?
+  minCartAmount     Int?
+  discountType      OfferDiscountType
+  discountValue     Int
+  maxDiscountAmount Int?
+  priority          Int                @default(0)
+  isActive          Boolean            @default(true)
+  startsAt          DateTime?
+  endsAt            DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
-  @@index([isActive, sortOrder])
-  @@index([offerType, sortOrder, createdAt])
-  @@index([sortOrder, createdAt])
+  @@index([isActive, priority, id])
   @@map("offers")
 }
 
-model OfferProduct {
-  id            String          @id @default(cuid())
-  offerId       String
-  offer         Offer           @relation(fields: [offerId], references: [id], onDelete: Cascade)
-  productId     String
-  product       Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  variantId     String?
-  variant       ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
-  badgeOverride String?
-  sortOrder     Int             @default(0)
+// ============================================================================
+// COMMUNITY — REVIEWS & FAQS
+// ============================================================================
 
-  @@unique([offerId, productId])
-  @@index([offerId, sortOrder])
-  @@map("offer_products")
+enum FaqScope {
+  GLOBAL
+  PRODUCTS
+  PRODUCT
 }
-
-model OfferOptionGroup {
-  id               String               @id @default(cuid())
-  offerId          String
-  offer            Offer                @relation(fields: [offerId], references: [id], onDelete: Cascade)
-  optionGroupId    String
-  optionGroup      OptionGroup          @relation(fields: [optionGroupId], references: [id], onDelete: Cascade)
-  placement        OptionGroupPlacement
-  headingOverride  String?
-  includeAllOption Boolean              @default(false)
-  allOptionLabel   String?
-  sortOrder        Int                  @default(0)
-
-  @@unique([offerId, optionGroupId, placement])
-  @@index([offerId, placement, sortOrder])
-  @@index([offerId, sortOrder])
-  @@map("offer_option_groups")
-}
-
-model OfferFreeGift {
-  id        String   @id @default(cuid())
-  offerId   String
-  offer     Offer    @relation(fields: [offerId], references: [id], onDelete: Cascade)
-  productId String?
-  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
-  title     String
-  subtitle  String?
-  badgeText String   @default("Free")
-  quantity  Int      @default(1)
-  imageUrl  String
-  imageAlt  String?
-  sortOrder Int      @default(0)
-
-  @@index([offerId, sortOrder])
-  @@map("offer_free_gifts")
-}
-
-model OfferValueRow {
-  id         String  @id @default(cuid())
-  offerId    String
-  offer      Offer   @relation(fields: [offerId], references: [id], onDelete: Cascade)
-  label      String
-  value      String
-  isEmphasis Boolean @default(false)
-  sortOrder  Int     @default(0)
-
-  @@index([offerId, sortOrder])
-  @@map("offer_value_rows")
-}
-
-// ── Customer reviews, UGC photo galleries & FAQs ─────────────────────────────
 
 model Review {
-  id              String            @id @default(cuid())
-  productId       String?
-  product         Product?          @relation(fields: [productId], references: [id], onDelete: SetNull)
-  categoryId      String?
-  category        Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  offerId         String?
-  offer           Offer?            @relation(fields: [offerId], references: [id], onDelete: SetNull)
-  authorName      String
-  authorInitial   String?
-  authorRole      String            @default("Verified buyer")
-  rating          Int               @default(5)
-  quote           String
-  photoUrl        String?
-  photoAlt        String?
-  productLabel    String?
-  reviewDateLabel String?
-  placements      ReviewPlacement[] @default([PRODUCT_REVIEWS])
-  isVerified      Boolean           @default(true)
-  isFeatured      Boolean           @default(false)
-  isApproved      Boolean           @default(true)
-  sortOrder       Int               @default(0)
-  publishedAt     DateTime          @default(now())
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  id                 String   @id @default(cuid())
+  productId          String?
+  authorName         String
+  authorCity         String?
+  rating             Int
+  title              String?
+  body               String
+  variantLabel       String?
+  mediaUrls          String[] @default([])
+  isVerifiedPurchase Boolean  @default(true)
+  isApproved         Boolean  @default(true)
+  showOnHome         Boolean  @default(false)
+  showInGallery      Boolean  @default(false)
+  sortOrder          Int      @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  product            Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
 
-  @@index([productId, isApproved, sortOrder])
-  @@index([categoryId, isApproved, sortOrder])
-  @@index([offerId, isApproved, sortOrder])
-  @@index([isFeatured, isApproved, sortOrder])
-  @@index([isApproved, sortOrder, publishedAt])
-  @@index([sortOrder, publishedAt])
-  @@index([placements], type: Gin)
-  @@index([productId, sortOrder, publishedAt])
-  @@index([categoryId, sortOrder, publishedAt])
+  @@index([isApproved, showOnHome, sortOrder, id])
+  @@index([isApproved, showInGallery, sortOrder, id])
+  @@index([productId, isApproved, sortOrder, id])
   @@map("reviews")
 }
 
 model Faq {
-  id            String    @id @default(cuid())
-  scope         FaqScope  @default(CATEGORY)
-  productId     String?
-  product       Product?  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  categoryId    String?
-  category      Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  offerId       String?
-  offer         Offer?    @relation(fields: [offerId], references: [id], onDelete: Cascade)
-  question      String
-  hindiQuestion String?
-  answer        String
-  defaultOpen   Boolean   @default(false)
-  sortOrder     Int       @default(0)
-  isActive      Boolean   @default(true)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id        String   @id @default(cuid())
+  scope     FaqScope @default(GLOBAL)
+  productId String?
+  question  String
+  answer    String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  product   Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  @@index([scope, isActive, sortOrder])
-  @@index([categoryId, isActive, sortOrder])
-  @@index([productId, isActive, sortOrder])
-  @@index([offerId, isActive, sortOrder])
-  @@index([scope, sortOrder, createdAt])
-  @@index([isActive, scope, sortOrder, createdAt])
+  @@index([scope, isActive, sortOrder, id])
+  @@index([productId, isActive, sortOrder, id])
   @@map("faqs")
 }

@@ -38,18 +38,15 @@ export const adminMediaRoutes = new Hono<AppEnv>()
     const rawEntityId = body["entityId"];
 
     if (!(rawFile instanceof File)) {
-      throw new BadRequestError("A valid image file field 'file' is required.");
+      throw new BadRequestError("Please select an image file to upload.");
     }
 
     const entity =
       typeof rawEntity === "string" ? rawEntity.trim().toLowerCase() : "general";
     const entityId = typeof rawEntityId === "string" ? rawEntityId.trim() : "shared";
 
-    if (!MEDIA_SEGMENT_RE.test(entity)) {
-      throw new BadRequestError("Invalid entity folder name.");
-    }
-    if (!MEDIA_ENTITY_ID_RE.test(entityId)) {
-      throw new BadRequestError("Invalid entityId format.");
+    if (!MEDIA_SEGMENT_RE.test(entity) || !MEDIA_ENTITY_ID_RE.test(entityId)) {
+      throw new BadRequestError("Unable to save this photo right now. Please try again.");
     }
 
     const { filename, contentType, payload } = await prepareValidatedMediaUpload({

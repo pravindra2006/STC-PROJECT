@@ -41,7 +41,15 @@ export default function LoginPage() {
           password,
         });
         if (res.error) {
-          setErrorMsg(res.error.message || "Invalid email or password.");
+          const status = (res.error as { status?: number }).status;
+          const code = (res.error as { code?: string }).code;
+          if (status === 429) {
+            setErrorMsg("Too many sign-in attempts right now. Please wait a moment and try again.");
+          } else if (status === 403 || code === "EMAIL_NOT_VERIFIED") {
+            setErrorMsg("Please verify your email from the link in your inbox before signing in.");
+          } else {
+            setErrorMsg("Incorrect email or password.");
+          }
           return;
         }
         const sessionRes = await authClient.getSession();
@@ -55,11 +63,16 @@ export default function LoginPage() {
           password,
         });
         if (res.error) {
-          setErrorMsg(res.error.message || "Could not create account.");
+          const status = (res.error as { status?: number }).status;
+          setErrorMsg(
+            status === 429
+              ? "Too many sign-up attempts right now. Please wait a moment and try again."
+              : "Could not create account. Please use a valid email and a password with at least 8 characters.",
+          );
           return;
         }
         setSuccessMsg(
-          "Account created! Check your email (or local worker logs in dev) to verify your address before signing in.",
+          "Account created! Check your inbox to verify your email address before signing in.",
         );
         setMode("signin");
       }

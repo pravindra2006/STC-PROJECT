@@ -17,9 +17,6 @@ import styles from "./WriteReviewForm.module.css";
 
 interface WriteReviewFormProps {
   productId?: string;
-  productSlug?: string;
-  categorySlug?: string;
-  offerSlug?: string;
   subjectLabel: string;
   defaultOpen?: boolean;
   hideCollapsedTrigger?: boolean;
@@ -59,9 +56,6 @@ function formatBytes(bytes: number): string {
 
 export function WriteReviewForm({
   productId,
-  productSlug,
-  categorySlug,
-  offerSlug,
   subjectLabel,
   defaultOpen = false,
   hideCollapsedTrigger = false,
@@ -211,7 +205,7 @@ export function WriteReviewForm({
         maxWidthOrHeight: 1600,
         maxSizeMB: 0.9,
       });
-      const uploaded = await uploadStorefrontReviewMedia(compressedFile);
+      const uploaded = await uploadStorefrontReviewMedia(compressedFile, productId);
       setUploadState({
         status: "uploaded",
         fileName: compressedFile.name,
@@ -221,9 +215,9 @@ export function WriteReviewForm({
       });
     } catch (err) {
       const errMsg =
-        err instanceof ApiError
-          ? err.message
-          : "Photo upload failed. Check your connection and retry.";
+        err instanceof ApiError && err.status === 429
+          ? "Too many uploads right now. Please wait a moment."
+          : "Photo upload didn't go through. Please check your connection and try again.";
       setUploadState({
         status: "failed",
         error: errMsg,
@@ -264,18 +258,11 @@ export function WriteReviewForm({
     if (uploadState.status === "invalid" || uploadState.status === "failed") return;
 
     const payload = {
-      productId,
-      productSlug,
-      categorySlug,
-      offerSlug,
+      ...(productId ? { productId } : {}),
       authorName: username,
       rating,
-      quote: message,
-      photoUrl: uploadState.status === "uploaded" ? uploadState.url : null,
-      photoAlt:
-        uploadState.status === "uploaded"
-          ? `${trimmedName} review for ${subjectLabel}`
-          : null,
+      body: message,
+      mediaUrls: uploadState.status === "uploaded" ? [uploadState.url] : [],
     };
 
     const parsed = createStorefrontReviewSchema.safeParse(payload);
@@ -293,38 +280,33 @@ export function WriteReviewForm({
       }
       setServerError({
         kind: "invalid",
-        message:
-          parsed.error.issues[0]?.message ||
-          "Please fix the highlighted fields before publishing.",
+        message: "Please check your name, star rating, and review message before posting.",
       });
       return;
     }
 
     try {
-      const res = await submitMutation.mutateAsync(parsed.data);
-      setPublishedReview(res.review);
-      onSubmitted?.(res.review);
+      const created = await submitMutation.mutateAsync(parsed.data);
+      setPublishedReview(created);
+      onSubmitted?.(created);
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) {
         setServerError({
           kind: "rate-limit",
-          message: err.message,
+          message: "You've posted several reviews recently. Please wait a bit before trying again.",
         });
         return;
       }
       if (err instanceof ApiError && err.status === 422) {
         setServerError({
           kind: "invalid",
-          message: err.message,
+          message: "Please keep your name and message clear without links or special symbols.",
         });
         return;
       }
       setServerError({
         kind: "error",
-        message:
-          err instanceof Error
-            ? err.message
-            : "We could not publish your review right now. Your text is safe—please try again.",
+        message: "We could not publish your review right now. Your text is safe—please try again.",
       });
     }
   };
@@ -379,15 +361,18 @@ export function WriteReviewForm({
             review={{
               id: publishedReview.id,
               username: publishedReview.authorName,
-              userInitial: publishedReview.authorInitial,
+              userInitial: publishedReview.authorName.trim().charAt(0).toUpperCase() || "S",
               rating: publishedReview.rating,
-              message: publishedReview.quote,
-              attachedImageUrl: publishedReview.photoUrl,
-              attachedImageAlt: publishedReview.photoAlt,
-              isVerified: publishedReview.isVerified,
-              dateLabel: publishedReview.reviewDateLabel,
-              productLabel: publishedReview.productLabel,
-              roleLabel: publishedReview.authorRole,
+              message: publishedReview.title
+                ? `${publishedReview.title} — ${publishedReview.body}`
+                : publishedReview.body,
+              attachedImageUrl: publishedReview.mediaUrls[0] ?? null,
+              attachedImageAlt:
+                publishedReview.mediaUrls.length > 0
+                  ? `${publishedReview.authorName} photo`
+                  : null,
+              isVerified: publishedReview.isVerifiedPurchase,
+              productLabel: publishedReview.productName,
             }}
           />
         </div>

@@ -73,7 +73,8 @@ src/app/            App root, router, providers
 src/layouts/        Route layouts
 src/pages/<page>/   Route components (thin: compose features)
 src/features/<f>/   api.ts (query keys, queryOptions, hooks), components/, hooks/, index.ts (public surface)
-src/features/catalog/ Unified catalog sections, filter bar, finder, marquee, gallery, comparison, FAQ, reviews, sticky bar
+src/features/products/ Unified /products catalog view, category filter bar, product cards, cart offer evaluator usage
+src/features/catalog/ Shared catalog reviews gallery, buyer reviews summary, FAQ accordion, marquee ribbon
 src/components/ui/  Generic design-system components (ModalDialog, StateFeedback) — no data fetching
 src/components/*    Shared non-UI-kit components (feedback, seo, icons, ViewportLazy)
 src/hooks/          Shared React hooks (useMediaQuery, useScrolledPast, etc.)

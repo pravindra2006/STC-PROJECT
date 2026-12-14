@@ -1,1 +1,0 @@
-export { CollectionsFooter } from "./CollectionsFooter";

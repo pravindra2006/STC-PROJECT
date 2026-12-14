@@ -8,49 +8,45 @@ import {
   ReviewPhotoDialog,
   WriteReviewForm,
 } from "@/features/reviews";
+import { resolveDisplayMediaUrl } from "@/lib/media";
 import styles from "./PdpBuyersSection.module.css";
 
 type PdpBuyersSectionProps = {
   productId: string;
-  productSlug?: string;
-  categorySlug?: string;
   productName: string;
   rating: number;
   reviewCount: number;
   reviews: StorefrontReview[];
+  galleryReviews: StorefrontReview[];
 };
 
-function toReviewCardItem(
-  r: StorefrontReview,
-  productId: string,
-): ReviewCardItem {
-  const cleanPhoto =
-    r.photoUrl && !/sgc-pdp-rv-/.test(r.photoUrl) ? r.photoUrl : null;
+function toReviewCardItem(r: StorefrontReview, productId: string): ReviewCardItem {
+  const firstPhoto = r.mediaUrls[0] ?? null;
+  const resolved = firstPhoto ? resolveDisplayMediaUrl(firstPhoto) : null;
   return {
     id: r.id,
     username: r.authorName,
-    userInitial: r.authorInitial,
+    userInitial: r.authorName.trim().charAt(0).toUpperCase() || "S",
     rating: r.rating,
-    message: r.quote,
-    attachedImageUrl: cleanPhoto,
-    attachedImageAlt: r.photoAlt,
+    message: r.title ? `${r.title} — ${r.body}` : r.body,
+    attachedImageUrl: resolved,
+    attachedImageAlt: resolved ? `${r.authorName} photo` : null,
     attachedImageEntity: "products",
     attachedImageEntityId: productId,
-    isVerified: r.isVerified,
-    dateLabel: r.reviewDateLabel,
-    productLabel: r.productLabel,
-    roleLabel: r.authorRole,
+    isVerified: r.isVerifiedPurchase,
+    dateLabel: r.variantLabel,
+    productLabel: r.productName,
+    roleLabel: r.authorCity,
   };
 }
 
 export function PdpBuyersSection({
   productId,
-  productSlug,
-  categorySlug,
   productName,
   rating,
   reviewCount,
   reviews,
+  galleryReviews,
 }: PdpBuyersSectionProps) {
   const [expanded, setExpanded] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
@@ -59,25 +55,16 @@ export function PdpBuyersSection({
     review: ReviewCardItem;
   } | null>(null);
 
-  const highlightReviews = reviews
-    .filter(
-      (r) =>
-        r.placements.includes("BUYER_HIGHLIGHT") ||
-        r.placements.includes("UGC_GALLERY"),
-    )
+  const highlightReviews = galleryReviews
+    .filter((r) => r.mediaUrls.length > 0)
     .slice(0, 12);
-  const textReviews = reviews.filter(
-    (r) =>
-      !r.placements.includes("BUYER_HIGHLIGHT") &&
-      !r.placements.includes("UGC_GALLERY"),
-  );
 
   const hasHighlights = highlightReviews.length > 0;
-  const visibleReviews = expanded ? textReviews : textReviews.slice(0, 4);
+  const visibleReviews = expanded ? reviews : reviews.slice(0, 4);
 
   return (
     <>
-      {hasHighlights && (
+      {hasHighlights ? (
         <section className={styles.sec}>
           <h2 className={styles.h2}>Real STC buyers</h2>
           <div className={styles.buyers}>
@@ -94,7 +81,7 @@ export function PdpBuyersSection({
             })}
           </div>
         </section>
-      )}
+      ) : null}
 
       <section
         className={clsx(styles.sec, !hasHighlights && styles.secFull)}
@@ -109,7 +96,7 @@ export function PdpBuyersSection({
             </span>
             <span>
               {rating.toFixed(1)} ·{" "}
-              {reviewCount > 0 ? `${reviewCount} reviews` : `${textReviews.length} reviews`}
+              {reviewCount > 0 ? `${reviewCount} reviews` : `${reviews.length} reviews`}
             </span>
           </p>
           <button
@@ -128,8 +115,6 @@ export function PdpBuyersSection({
               defaultOpen
               hideCollapsedTrigger
               productId={productId}
-              productSlug={productSlug}
-              categorySlug={categorySlug}
               subjectLabel={productName}
               onRequestClose={() => setComposerOpen(false)}
             />
@@ -160,15 +145,15 @@ export function PdpBuyersSection({
           />
         )}
 
-        {textReviews.length > 4 && !expanded && (
+        {reviews.length > 4 && !expanded ? (
           <button
             type="button"
             className={styles.moreBtn}
             onClick={() => setExpanded(true)}
           >
-            Show all {textReviews.length} reviews
+            Show all {reviews.length} reviews
           </button>
-        )}
+        ) : null}
       </section>
 
       {activePhoto ? (
