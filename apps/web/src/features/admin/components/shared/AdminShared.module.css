@@ -98,7 +98,8 @@
 }
 
 /* Control Bar (Search, Filters, Sorting) */
-.controlBar {
+.controlBar,
+.toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -152,7 +153,26 @@
 }
 
 /* Responsive Table Container */
+.tableCard,
 .tableContainer {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  background: var(--admin-surface);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--admin-border);
+  box-shadow: var(--admin-card-shadow);
+  overflow: hidden;
+}
+
+.tableContainer {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  position: relative;
+}
+
+.tableWrap {
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -160,17 +180,22 @@
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x pan-y;
   position: relative;
-  background: var(--admin-surface);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--admin-border);
-  box-shadow: var(--admin-card-shadow);
 }
 
-.tableContainer::-webkit-scrollbar {
+.tableCard .tableContainer,
+.tableCard .tableWrap {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.tableContainer::-webkit-scrollbar,
+.tableWrap::-webkit-scrollbar {
   height: 6px;
 }
 
-.tableContainer::-webkit-scrollbar-thumb {
+.tableContainer::-webkit-scrollbar-thumb,
+.tableWrap::-webkit-scrollbar-thumb {
   background: var(--admin-border-strong);
   border-radius: 4px;
 }
@@ -204,11 +229,24 @@
   white-space: nowrap;
 }
 
+.thRight,
+.tdRight {
+  text-align: right;
+}
+
+.subText {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--admin-ink-muted);
+  line-height: 1.35;
+}
+
 .table tbody tr:last-child td {
   border-bottom: none;
 }
 
-.table tr.editingRow {
+.table tr.editingRow,
+.table tr.rowEditing {
   background: var(--admin-editing-bg);
   outline: 2px solid var(--admin-accent);
   outline-offset: -2px;
@@ -533,6 +571,117 @@
   outline-offset: 1px;
   border-color: var(--admin-accent);
   background: var(--admin-surface);
+}
+
+.inputInvalid {
+  border-color: var(--color-danger);
+  background: var(--admin-danger-bg);
+}
+
+.inputValid {
+  border-color: var(--admin-success-border);
+}
+
+.inputWarning {
+  border-color: var(--admin-warning-border);
+}
+
+.fieldLabelRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.charCount {
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--admin-ink-muted);
+}
+
+.charCountNear {
+  color: var(--admin-warning-ink);
+}
+
+.charCountOver {
+  color: var(--admin-danger-ink);
+  font-weight: 700;
+}
+
+.charCountValid {
+  color: var(--admin-success-ink);
+}
+
+.inlineActionRow {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+
+.inlineActionRow > select,
+.inlineActionRow > input {
+  flex: 1 1 220px;
+}
+
+.badgeInteractive {
+  cursor: pointer;
+  background: var(--admin-info-bg);
+  color: var(--admin-info-ink);
+  border-color: var(--admin-info-border);
+  font-family: var(--font-ui);
+}
+
+.badgePrimary {
+  background: var(--admin-info-bg);
+  color: var(--admin-info-ink);
+  border-color: var(--admin-gold);
+}
+
+.badgeSecondary {
+  background: var(--admin-surface-alt);
+  color: var(--admin-ink-muted);
+  border-color: var(--admin-border-strong);
+}
+
+.catalogSectionCard {
+  display: grid;
+  gap: 1.1rem;
+  padding: 1.25rem;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--admin-card-shadow);
+  min-width: 0;
+}
+
+.catalogStepTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--admin-chrome-bg);
+  color: var(--admin-gold-light);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  width: fit-content;
+}
+
+.formSkeletonGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 1rem;
+}
+
+.formSkeletonField {
+  display: grid;
+  gap: 0.4rem;
 }
 
 /* Form Section Accordion / Fieldsets */
@@ -998,16 +1147,22 @@
     text-align: right;
   }
 
-  .table tr.editingRow td:last-child {
+  .table tr.editingRow td:last-child,
+  .table tr.rowEditing td:last-child {
     background: var(--admin-editing-bg);
   }
 }
 
 @media (max-width: 768px) {
-  .controlBar {
+  .controlBar,
+  .toolbar {
     flex-direction: column;
     align-items: stretch;
     padding: 0.8rem;
+  }
+
+  .catalogSectionCard {
+    padding: 0.9rem 0.75rem;
   }
 
   .searchInput,

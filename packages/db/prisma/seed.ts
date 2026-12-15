@@ -555,6 +555,13 @@ async function seedCategoriesAndProducts(): Promise<Map<string, string>> {
   }> = [];
 
   for (const item of SEED_PRODUCTS) {
+    const primaryCategoryId = categoryIdBySlug.get(item.primaryCategorySlug);
+    if (!primaryCategoryId) {
+      throw new Error(
+        `Missing primary category "${item.primaryCategorySlug}" for product "${item.slug}"`,
+      );
+    }
+
     const product = await db.product.create({
       data: {
         slug: item.slug,
@@ -576,11 +583,15 @@ async function seedCategoriesAndProducts(): Promise<Map<string, string>> {
         ratingAvg: item.ratingAvg,
         ratingCount: item.ratingCount,
         sortOrder: item.sortOrder,
+        primaryCategoryId,
       },
     });
     productIdBySlug.set(item.slug, product.id);
 
-    item.categorySlugs.forEach((catSlug, sortOrder) => {
+    const orderedCatSlugs = Array.from(
+      new Set([item.primaryCategorySlug, ...item.categorySlugs]),
+    );
+    orderedCatSlugs.forEach((catSlug, sortOrder) => {
       const catId = categoryIdBySlug.get(catSlug);
       if (catId) {
         allProductCategories.push({ productId: product.id, categoryId: catId, sortOrder });

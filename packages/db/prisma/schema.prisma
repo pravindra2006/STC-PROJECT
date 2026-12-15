@@ -299,58 +299,62 @@ enum ProductSpecKind {
 }
 
 model Category {
-  id           String            @id @default(cuid())
-  slug         String            @unique
-  name         String
-  hindiName    String?
-  description  String?
-  imageUrl     String?
-  showInHeader Boolean           @default(true)
-  showOnHome   Boolean           @default(true)
-  sortOrder    Int               @default(0)
-  isActive     Boolean           @default(true)
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
-  productLinks ProductCategory[]
+  id              String            @id @default(cuid())
+  slug            String            @unique
+  name            String
+  hindiName       String?
+  description     String?
+  imageUrl        String?
+  showInHeader    Boolean           @default(true)
+  showOnHome      Boolean           @default(true)
+  sortOrder       Int               @default(0)
+  isActive        Boolean           @default(true)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  primaryProducts Product[]         @relation("ProductPrimaryCategory")
+  productLinks    ProductCategory[]
 
   @@index([isActive, sortOrder, id])
   @@map("categories")
 }
 
 model Product {
-  id           String              @id @default(cuid())
-  slug         String              @unique
-  name         String
-  shortTitle   String?
-  hindiName    String?
-  subtitle     String?
-  description  String
-  quote        String?
-  scentGroup   String?
-  badge        String?
-  burnTime     String?
-  stickLength  String?
-  netWeight    String?
-  cardBgColor  String?
-  status       ProductStatus       @default(ACTIVE)
-  isBestseller Boolean             @default(false)
-  showOnHome   Boolean             @default(false)
-  ratingAvg    Float               @default(4.9)
-  ratingCount  Int                 @default(0)
-  sortOrder    Int                 @default(0)
-  createdAt    DateTime            @default(now())
-  updatedAt    DateTime            @updatedAt
-  categories   ProductCategory[]
-  variants     ProductVariant[]
-  media        ProductMedia[]
-  notes        ProductNote[]
-  specs        ProductSpec[]
-  ingredients  ProductIngredient[]
-  craftNotes   ProductCraftNote[]
-  usageSteps   ProductUsageStep[]
-  reviews      Review[]
-  faqs         Faq[]
+  id                String              @id @default(cuid())
+  slug              String              @unique
+  name              String
+  shortTitle        String?
+  hindiName         String?
+  subtitle          String?
+  description       String
+  quote             String?
+  scentGroup        String?
+  badge             String?
+  burnTime          String?
+  stickLength       String?
+  netWeight         String?
+  cardBgColor       String?
+  status            ProductStatus       @default(ACTIVE)
+  isBestseller      Boolean             @default(false)
+  showOnHome        Boolean             @default(false)
+  ratingAvg         Float               @default(4.9)
+  ratingCount       Int                 @default(0)
+  sortOrder         Int                 @default(0)
+  primaryCategoryId String
+  primaryCategory   Category            @relation("ProductPrimaryCategory", fields: [primaryCategoryId], references: [id], onDelete: Restrict)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  categories        ProductCategory[]
+  variants          ProductVariant[]
+  media             ProductMedia[]
+  notes             ProductNote[]
+  specs             ProductSpec[]
+  ingredients       ProductIngredient[]
+  craftNotes        ProductCraftNote[]
+  usageSteps        ProductUsageStep[]
+  reviews           Review[]
+  faqs              Faq[]
 
+  @@index([primaryCategoryId, status, sortOrder, id])
   @@index([status, sortOrder, id])
   @@index([isBestseller, status, sortOrder, id])
   @@map("products")

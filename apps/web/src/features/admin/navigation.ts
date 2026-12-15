@@ -1,8 +1,7 @@
 import type { AdminTabCounts } from "@repo/shared";
 
 export const ADMIN_TABS = [
-  "products",
-  "categories",
+  "catalog",
   "offers",
   "homepage",
   "reviews-faqs",
@@ -11,8 +10,9 @@ export const ADMIN_TABS = [
 ] as const;
 
 export type AdminTabId = (typeof ADMIN_TABS)[number];
+export type AdminCatalogFocus = "categories" | "products";
 
-export const DEFAULT_ADMIN_TAB: AdminTabId = "products";
+export const DEFAULT_ADMIN_TAB: AdminTabId = "catalog";
 
 export type AdminNavLayoutMode = "sidebar" | "topbar";
 
@@ -53,18 +53,11 @@ export const ADMIN_NAV_CATEGORIES: AdminNavCategoryConfig[] = [
     icon: "catalog",
     items: [
       {
-        id: "products",
-        label: "Incense Products",
-        description: "Add scents, pack sizes, prices, photos, and categories",
+        id: "catalog",
+        label: "Categories & Products",
+        description: "Create categories on top, then add products below linked via category dropdown",
         icon: "products",
-        countKey: "products",
-      },
-      {
-        id: "categories",
-        label: "Categories",
-        description: "Organize filter pills shown on the Products page",
-        icon: "categories",
-        countKey: "categories",
+        countKey: "catalog",
       },
       {
         id: "offers",
@@ -128,6 +121,22 @@ export const ADMIN_NAV_ITEMS: AdminNavItemConfig[] = ADMIN_NAV_CATEGORIES.flatMa
 export function isValidAdminTab(tab: string | null | undefined): tab is AdminTabId {
   if (!tab) return false;
   return (ADMIN_TABS as readonly string[]).includes(tab);
+}
+
+export function resolveAdminTab(rawTab: string | null | undefined): {
+  tab: AdminTabId;
+  catalogFocus?: AdminCatalogFocus;
+} {
+  if (rawTab === "categories") {
+    return { tab: "catalog", catalogFocus: "categories" };
+  }
+  if (rawTab === "products") {
+    return { tab: "catalog", catalogFocus: "products" };
+  }
+  if (isValidAdminTab(rawTab)) {
+    return { tab: rawTab };
+  }
+  return { tab: DEFAULT_ADMIN_TAB };
 }
 
 export function findCategoryForTab(tab: AdminTabId): AdminNavCategoryConfig | undefined {

@@ -10,6 +10,7 @@ import {
   type StorefrontVariant,
 } from "@repo/shared";
 import { StoreIcon } from "@/components/icons";
+import { StoreLink } from "@/features/storefront";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import styles from "./PdpBuyBox.module.css";
 
@@ -66,6 +67,18 @@ export function PdpBuyBox({
 
   return (
     <div className={styles.pad}>
+      {product.primaryCategory ? (
+        <nav className={styles.crumb} aria-label="Product category">
+          <StoreLink href="/products">Incense</StoreLink>
+          <span aria-hidden="true">/</span>
+          <StoreLink
+            href={`/products?category=${encodeURIComponent(product.primaryCategory.slug)}`}
+          >
+            {product.primaryCategory.name}
+          </StoreLink>
+        </nav>
+      ) : null}
+
       <div className={styles.nm}>
         <h1>
           {product.name}
@@ -81,13 +94,24 @@ export function PdpBuyBox({
       ) : null}
 
       <button type="button" className={styles.rv} onClick={onScrollToReviews}>
-        <span className={styles.st5} aria-hidden="true">
-          ★★★★★
-        </span>
-        <span>
-          {product.ratingAvg.toFixed(1)} ·{" "}
-          {product.ratingCount.toLocaleString("en-IN")} reviews
-        </span>
+        {product.ratingCount > 0 ? (
+          <>
+            <span className={styles.st5} aria-hidden="true">
+              ★★★★★
+            </span>
+            <span>
+              {product.ratingAvg.toFixed(1)} ·{" "}
+              {product.ratingCount.toLocaleString("en-IN")} reviews
+            </span>
+          </>
+        ) : (
+          <>
+            <span className={styles.st5} aria-hidden="true">
+              ✦
+            </span>
+            <span>New scent · Be the first to review</span>
+          </>
+        )}
       </button>
 
       <nav className={styles.sz} aria-label="Choose your pack size">

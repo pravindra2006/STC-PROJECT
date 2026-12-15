@@ -14,6 +14,7 @@ import type { AdminTabFeedbackProps } from "../../types";
 import {
   AdminChipListInput,
   AdminImageUploader,
+  AdminQueryError,
   adminSharedStyles as styles,
   AdminTabHeader,
   AdminTableSkeleton,
@@ -47,9 +48,9 @@ function toFormState(data: StorefrontSiteSettings): AdminSiteSettingsUpdateInput
 }
 
 export function SiteSettingsTab({ showAlert }: AdminTabFeedbackProps) {
-  const { data, isLoading } = useAdminSiteSettings();
+  const { data, isLoading, isError, error, refetch, isFetching } = useAdminSiteSettings();
 
-  if (isLoading || !data) {
+  if (isLoading) {
     return (
       <div className={styles.tableCard} style={{ padding: 20 }}>
         <table>
@@ -58,6 +59,17 @@ export function SiteSettingsTab({ showAlert }: AdminTabFeedbackProps) {
           </tbody>
         </table>
       </div>
+    );
+  }
+
+  if (isError || !data) {
+    return (
+      <AdminQueryError
+        title="Could not load store settings"
+        description={toAdminErrorMessage(error)}
+        isRetrying={isFetching}
+        onRetry={() => void refetch()}
+      />
     );
   }
 

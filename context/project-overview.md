@@ -9,7 +9,7 @@ STC is an artisan **Incense Sticks** e-commerce storefront and simplified operat
 1. **Focused Incense Catalog:** Showcase STC Incense Sticks clearly with pack-size switching, fragrance note previews, craft transparency, and verified customer reviews.
 2. **Unified Filtering Without Route Bloat:** All custom Categories act as filter chips (`?category=<slug>`) on `/products` and quick-filter entry points from the Header (`Products`) and Homepage, rather than separate category or collection landing pages.
 3. **Cart-Only Threshold Offers:** Automatic promotional discounts triggered strictly in the Cart Drawer based on either minimum **Product Count** or minimum **Cart Total**, supporting `% off` or `₹ flat off`, displaying the best qualified offer and smart upsell suggestions for unmet tiers.
-4. **Approachable Admin Console:** A simple 7-tab `/admin` workspace designed for quick daily management without technical CMS complexity.
+4. **Approachable Admin Console:** A simple 6-tab `/admin` workspace designed for quick daily management without technical CMS complexity, starting with a unified **Categories & Products** view (create/manage categories on top, create/edit products below with a category dropdown).
 
 ## Users & roles
 
@@ -21,7 +21,7 @@ STC is an artisan **Incense Sticks** e-commerce storefront and simplified operat
 1. **Browse & Filter:** Visit `/` or click `Products` in header -> land on `/products` -> filter dynamically by custom Categories -> flip scent notes, switch pack size, or add straight to Cart.
 2. **Product Detail:** Open `/products/:slug` -> inspect pack sizes, fragrance notes, craft/ingredients, buyer reviews & ratings, and FAQs.
 3. **Cart Offers:** Open Cart Drawer -> auto-apply the single highest-value matching rule -> view progress bars / quick-add suggestions for higher offer tiers.
-4. **Admin Management:** Sign in -> `/admin` -> manage the 7 focused tabs (`Products`, `Categories`, `Offers`, `Homepage & Banners`, `Reviews & FAQs`, `Settings`, `Users`).
+4. **Admin Management:** Sign in -> `/admin` -> manage the 6 focused tabs (`Categories & Products` where categories sit above products and products link via a primary category dropdown + optional extra filter tags, `Cart Offers`, `Homepage & Banners`, `Reviews & FAQs`, `Store Settings`, `Team & Customers`).
 
 ## Scope
 

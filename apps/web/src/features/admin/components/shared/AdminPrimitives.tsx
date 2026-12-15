@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { StateBanner } from "@/components/ui/StateFeedback";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import { ImagePlaceholderIcon } from "../AdminIcons";
 import styles from "./AdminShared.module.css";
@@ -417,5 +418,48 @@ export function AdminSectionGuide({
         </ol>
       ) : null}
     </aside>
+  );
+}
+
+export function AdminFormSkeleton({ fields = 6 }: { fields?: number }) {
+  return (
+    <div className={styles.formCard} aria-busy="true" aria-label="Loading form details">
+      <div
+        className={styles.skeleton}
+        style={{ width: 220, height: 22, marginBottom: "1.1rem" }}
+        aria-hidden="true"
+      />
+      <div className={styles.formSkeletonGrid}>
+        {Array.from({ length: fields }).map((_, idx) => (
+          <div key={idx} className={styles.formSkeletonField} aria-hidden="true">
+            <div className={styles.skeleton} style={{ width: 110, height: 13 }} />
+            <div className={styles.skeleton} style={{ width: "100%", height: 40 }} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function AdminQueryError({
+  title = "Could not load records",
+  description,
+  onRetry,
+  isRetrying = false,
+}: {
+  title?: string;
+  description: string;
+  onRetry: () => void;
+  isRetrying?: boolean;
+}) {
+  return (
+    <StateBanner
+      variant="error"
+      prominence="exaggerated"
+      title={title}
+      description={description}
+      actionLabel={isRetrying ? "Retrying…" : "Retry"}
+      onAction={onRetry}
+    />
   );
 }

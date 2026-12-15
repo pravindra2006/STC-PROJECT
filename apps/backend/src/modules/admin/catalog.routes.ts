@@ -1,5 +1,6 @@
 import {
   ADMIN_PRODUCT_STATUSES,
+  adminCategoryDeleteQuerySchema,
   adminCategoryUpsertSchema,
   adminProductUpsertSchema,
   idParamSchema,
@@ -14,6 +15,7 @@ import {
   createProduct,
   deleteCategory,
   deleteProduct,
+  getCategoryById,
   getProductById,
   listCategories,
   listProducts,
@@ -88,6 +90,11 @@ export const adminCatalogRoutes = new Hono<AppEnv>()
     const items = await listCategories(c.var.services.db);
     return ok(c, { items });
   })
+  .get("/categories/:id", validate("param", idParamSchema), async (c) => {
+    const { id } = c.req.valid("param");
+    const category = await getCategoryById(c.var.services.db, id);
+    return ok(c, category);
+  })
   .post("/categories", validate("json", adminCategoryUpsertSchema), async (c) => {
     const input = c.req.valid("json");
     const created = await createCategory(c.var.services.db, input);
@@ -118,9 +125,15 @@ export const adminCatalogRoutes = new Hono<AppEnv>()
       return ok(c, updated);
     },
   )
-  .delete("/categories/:id", validate("param", idParamSchema), async (c) => {
-    const { id } = c.req.valid("param");
-    const result = await deleteCategory(c.var.services.db, id);
-    await c.var.services.cache.invalidate(...CACHE_NAMESPACES.CATEGORY);
-    return ok(c, result);
-  });
+  .delete(
+    "/categories/:id",
+    validate("param", idParamSchema),
+    validate("query", adminCategoryDeleteQuerySchema),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const { reassignTo } = c.req.valid("query");
+      const result = await deleteCategory(c.var.services.db, id, reassignTo);
+      await c.var.services.cache.invalidate(...CACHE_NAMESPACES.CATEGORY);
+      return ok(c, result);
+    },
+  );

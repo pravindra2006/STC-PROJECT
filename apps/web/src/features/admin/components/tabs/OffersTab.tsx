@@ -20,6 +20,7 @@ import { formatInr } from "../../utils/slug";
 import {
   AdminEmptyState,
   AdminFormCard,
+  AdminQueryError,
   AdminSectionGuide,
   adminSharedStyles as styles,
   AdminTabHeader,
@@ -57,18 +58,21 @@ const EMPTY_OFFER: OfferFormState = {
 };
 
 export function OffersTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
-  const { data, isLoading } = useAdminOffers();
+  const { data, isLoading, isError, error, refetch, isFetching } = useAdminOffers();
   const saveMutation = useSaveAdminOffer();
   const toggleMutation = useToggleAdminOffer();
   const deleteMutation = useDeleteAdminOffer();
 
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [showSimulator, setShowSimulator] = useState(false);
   const [form, setForm] = useState<OfferFormState>(EMPTY_OFFER);
   const [simPackCount, setSimPackCount] = useState(2);
   const [simPackPrice, setSimPackPrice] = useState(599);
 
   const formRef = useRef<HTMLDivElement>(null);
   const offers = useMemo(() => data?.items ?? [], [data?.items]);
+  const shouldShowForm = isFormOpen || (!isLoading && !isError && offers.length === 0);
 
   const simulation = useMemo(() => {
     const activeRules = offers.filter((o) => o.isActive);
@@ -82,10 +86,12 @@ export function OffersTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
   const resetForm = () => {
     setEditingId(null);
     setForm(EMPTY_OFFER);
+    setIsFormOpen(false);
   };
 
   const handleEdit = (offer: AdminOfferRecord) => {
     setEditingId(offer.id);
+    setIsFormOpen(true);
     setForm({
       title: offer.title,
       subtitle: offer.subtitle ?? "",
@@ -100,7 +106,9 @@ export function OffersTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
       priority: offer.priority,
       isActive: offer.isActive,
     });
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -149,16 +157,37 @@ export function OffersTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
         title="Cart Offers & Discounts"
         description="Reward customers automatically inside their shopping bag when they add more packs or cross an order amount."
         actions={
-          <button
-            type="button"
-            className={styles.btnPrimary}
-            onClick={() => {
-              resetForm();
-              formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-            }}
-          >
-            + Add Offer Rule
-          </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className={styles.btnSecondary}
+              aria-expanded={showSimulator}
+              onClick={() => setShowSimulator((prev) => !prev)}
+            >
+              {showSimulator ? "Hide Bag Simulator" : "Test Bag Discounts"}
+            </button>
+            <button
+              type="button"
+              className={
+                shouldShowForm && offers.length > 0 ? styles.btnSecondary : styles.btnPrimary
+              }
+              aria-expanded={shouldShowForm}
+              onClick={() => {
+                if (shouldShowForm && offers.length > 0) {
+                  resetForm();
+                } else {
+                  setEditingId(null);
+                  setForm(EMPTY_OFFER);
+                  setIsFormOpen(true);
+                  requestAnimationFrame(() => {
+                    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  });
+                }
+              }}
+            >
+              {shouldShowForm && offers.length > 0 ? "Close Offer Form" : "+ Add Offer Rule"}
+            </button>
+          </div>
         }
       />
 
@@ -167,75 +196,86 @@ export function OffersTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
         summary="Whenever a customer opens their shopping bag, the store picks the single best discount they qualify for and suggests nearby deals if they are just short."
       />
 
-      {/* Live Cart Simulator */}
-      <div
-        className={styles.formCard}
-        style={{ background: "var(--admin-surface-soft)", marginBottom: 0 }}
-      >
-        <h3 className={styles.formTitle} style={{ marginBottom: 8 }}>
-          Test How Offers Apply in the Bag
-        </h3>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 16,
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
-            <label style={{ fontSize: 13.5, fontWeight: 600 }}>
-              Simulated Packs in Bag:{" "}
-              <input
-                type="number"
-                min={0}
-                max={20}
-                className={styles.input}
-                style={{ width: 72, display: "inline-block", marginLeft: 6 }}
-                value={simPackCount}
-                onChange={(e) => setSimPackCount(Math.max(0, Number(e.target.value) || 0))}
-              />
-            </label>
-            <label style={{ fontSize: 13.5, fontWeight: 600 }}>
-              Price / Pack (₹):{" "}
-              <input
-                type="number"
-                min={50}
-                max={5000}
-                className={styles.input}
-                style={{ width: 92, display: "inline-block", marginLeft: 6 }}
-                value={simPackPrice}
-                onChange={(e) => setSimPackPrice(Math.max(0, Number(e.target.value) || 0))}
-              />
-            </label>
-          </div>
+      {isError ? (
+        <AdminQueryError
+          title="Could not load cart offers"
+          description={toAdminErrorMessage(error)}
+          isRetrying={isFetching}
+          onRetry={() => void refetch()}
+        />
+      ) : null}
 
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: 13, color: "var(--admin-ink-muted)" }}>
-              Subtotal: {formatInr(simulation.subtotal)} → Final:{" "}
-              <strong style={{ color: "var(--admin-ink)", fontSize: 16 }}>
-                {formatInr(simulation.finalTotal)}
-              </strong>
+      {/* Live Cart Simulator */}
+      {showSimulator ? (
+        <div
+          className={styles.formCard}
+          style={{ background: "var(--admin-surface-soft)", marginBottom: 0 }}
+        >
+          <h3 className={styles.formTitle} style={{ marginBottom: 8 }}>
+            Test How Offers Apply in the Bag
+          </h3>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 16,
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center" }}>
+              <label style={{ fontSize: 13.5, fontWeight: 600 }}>
+                Simulated Packs in Bag:{" "}
+                <input
+                  type="number"
+                  min={0}
+                  max={20}
+                  className={styles.input}
+                  style={{ width: 72, display: "inline-block", marginLeft: 6 }}
+                  value={simPackCount}
+                  onChange={(e) => setSimPackCount(Math.max(0, Number(e.target.value) || 0))}
+                />
+              </label>
+              <label style={{ fontSize: 13.5, fontWeight: 600 }}>
+                Price / Pack (₹):{" "}
+                <input
+                  type="number"
+                  min={50}
+                  max={5000}
+                  className={styles.input}
+                  style={{ width: 92, display: "inline-block", marginLeft: 6 }}
+                  value={simPackPrice}
+                  onChange={(e) => setSimPackPrice(Math.max(0, Number(e.target.value) || 0))}
+                />
+              </label>
             </div>
-            {simulation.appliedOffer ? (
-              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--admin-success-ink)" }}>
-                ✓ Auto-applied: {simulation.appliedOffer.offer.title} (−
-                {formatInr(simulation.discountAmount)})
-              </div>
-            ) : (
+
+            <div style={{ textAlign: "right" }}>
               <div style={{ fontSize: 13, color: "var(--admin-ink-muted)" }}>
-                No offer triggered yet
+                Subtotal: {formatInr(simulation.subtotal)} → Final:{" "}
+                <strong style={{ color: "var(--admin-ink)", fontSize: 16 }}>
+                  {formatInr(simulation.finalTotal)}
+                </strong>
               </div>
-            )}
-            {simulation.suggestions[0] ? (
-              <div style={{ fontSize: 12.5, color: "var(--admin-accent)" }}>
-                Cart Suggestion: “{simulation.suggestions[0].headline}”
-              </div>
-            ) : null}
+              {simulation.appliedOffer ? (
+                <div style={{ fontSize: 13, fontWeight: 700, color: "var(--admin-success-ink)" }}>
+                  ✓ Auto-applied: {simulation.appliedOffer.offer.title} (−
+                  {formatInr(simulation.discountAmount)})
+                </div>
+              ) : (
+                <div style={{ fontSize: 13, color: "var(--admin-ink-muted)" }}>
+                  No offer triggered yet
+                </div>
+              )}
+              {simulation.suggestions[0] ? (
+                <div style={{ fontSize: 12.5, color: "var(--admin-accent)" }}>
+                  Cart Suggestion: “{simulation.suggestions[0].headline}”
+                </div>
+              ) : null}
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
 
       <div className={styles.tableCard}>
         <div className={styles.tableWrap}>
@@ -327,16 +367,17 @@ export function OffersTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
         </div>
       </div>
 
-      <AdminFormCard
-        formRef={formRef}
-        isEditing={Boolean(editingId)}
-        editingLabel={form.title}
-        addTitle="Create Cart Offer Rule"
-        editTitle="Edit Cart Offer Rule"
-        isSubmitting={saveMutation.isPending}
-        onCancel={resetForm}
-        onSubmit={(e) => void handleSubmit(e)}
-      >
+      {shouldShowForm ? (
+        <AdminFormCard
+          formRef={formRef}
+          isEditing={Boolean(editingId)}
+          editingLabel={form.title}
+          addTitle="Create Cart Offer Rule"
+          editTitle="Edit Cart Offer Rule"
+          isSubmitting={saveMutation.isPending}
+          onCancel={resetForm}
+          onSubmit={(e) => void handleSubmit(e)}
+        >
         <div className={styles.field}>
           <label className={styles.fieldLabel}>
             Offer Name <span style={{ color: "var(--color-danger)" }}>*</span>
@@ -503,6 +544,7 @@ export function OffersTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
           />
         </div>
       </AdminFormCard>
+      ) : null}
     </div>
   );
 }

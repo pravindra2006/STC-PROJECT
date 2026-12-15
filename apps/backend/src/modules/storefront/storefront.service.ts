@@ -108,6 +108,9 @@ function mapSettings(row: {
 }
 
 const PRODUCT_CARD_INCLUDE = {
+  primaryCategory: {
+    select: { id: true, slug: true, name: true, hindiName: true, isActive: true },
+  },
   categories: {
     include: {
       category: {
@@ -132,17 +135,20 @@ const PRODUCT_CARD_INCLUDE = {
   },
 };
 
+type CategoryMiniRow = {
+  id: string;
+  slug: string;
+  name: string;
+  hindiName: string | null;
+  isActive: boolean;
+};
+
 type ProductCardRow = Awaited<
   ReturnType<Database["product"]["findMany"]>
 >[number] & {
+  primaryCategory: CategoryMiniRow;
   categories: Array<{
-    category: {
-      id: string;
-      slug: string;
-      name: string;
-      hindiName: string | null;
-      isActive: boolean;
-    };
+    category: CategoryMiniRow;
   }>;
   variants: Array<{
     id: string;
@@ -172,10 +178,39 @@ function mapProductCard(row: ProductCardRow): StorefrontProductCard {
     galleryImages.push(m.url);
   }
 
-  const activeCategories = row.categories
-    .map((link) => link.category)
-    .filter((cat) => cat.isActive)
-    .map(({ id, slug, name, hindiName }) => ({ id, slug, name, hindiName }));
+  const primaryCatRef = row.primaryCategory.isActive
+    ? {
+        id: row.primaryCategory.id,
+        slug: row.primaryCategory.slug,
+        name: row.primaryCategory.name,
+        hindiName: row.primaryCategory.hindiName,
+      }
+    : null;
+
+  const activeCategories: Array<{
+    id: string;
+    slug: string;
+    name: string;
+    hindiName: string | null;
+  }> = [];
+  const seenCatIds = new Set<string>();
+
+  if (primaryCatRef) {
+    activeCategories.push(primaryCatRef);
+    seenCatIds.add(primaryCatRef.id);
+  }
+
+  for (const link of row.categories) {
+    const cat = link.category;
+    if (!cat.isActive || seenCatIds.has(cat.id)) continue;
+    seenCatIds.add(cat.id);
+    activeCategories.push({
+      id: cat.id,
+      slug: cat.slug,
+      name: cat.name,
+      hindiName: cat.hindiName,
+    });
+  }
 
   return {
     id: row.id,
@@ -198,6 +233,7 @@ function mapProductCard(row: ProductCardRow): StorefrontProductCard {
     primaryImage: primary,
     cardImage: card,
     galleryImages,
+    primaryCategory: primaryCatRef,
     categorySlugs: activeCategories.map((c) => c.slug),
     categories: activeCategories,
     notes: row.notes.map((n) => ({
@@ -285,24 +321,41 @@ function mapSectionRecord(
 }
 
 async function listActiveCategoriesWithCount(db: Database): Promise<StorefrontCategoryFilter[]> {
-  const [categories, links] = await Promise.all([
+  const [categories, activeProducts, links] = await Promise.all([
     db.category.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    }),
+    db.product.findMany({
+      where: { status: "ACTIVE", primaryCategory: { isActive: true } },
+      select: { id: true, primaryCategoryId: true },
+      orderBy: [{ id: "asc" }],
     }),
     db.productCategory.findMany({
       where: {
         category: { isActive: true },
         product: { status: "ACTIVE" },
       },
-      select: { categoryId: true },
+      select: { categoryId: true, productId: true },
       orderBy: [{ id: "asc" }],
     }),
   ]);
 
-  const countByCat = new Map<string, number>();
+  const countByCat = new Map<string, Set<string>>();
+  const addProd = (categoryId: string, productId: string) => {
+    let set = countByCat.get(categoryId);
+    if (!set) {
+      set = new Set<string>();
+      countByCat.set(categoryId, set);
+    }
+    set.add(productId);
+  };
+
+  for (const prod of activeProducts) {
+    addProd(prod.primaryCategoryId, prod.id);
+  }
   for (const link of links) {
-    countByCat.set(link.categoryId, (countByCat.get(link.categoryId) ?? 0) + 1);
+    addProd(link.categoryId, link.productId);
   }
 
   return categories.map((cat) => ({
@@ -314,7 +367,7 @@ async function listActiveCategoriesWithCount(db: Database): Promise<StorefrontCa
     imageUrl: cat.imageUrl,
     showInHeader: cat.showInHeader,
     showOnHome: cat.showOnHome,
-    productCount: countByCat.get(cat.id) ?? 0,
+    productCount: countByCat.get(cat.id)?.size ?? 0,
   }));
 }
 
@@ -740,6 +793,7 @@ export async function getStorefrontProductDetailSecondary(
     where: { slug, status: "ACTIVE" },
     select: {
       id: true,
+      primaryCategoryId: true,
       categories: { select: { categoryId: true } },
     },
   });
@@ -748,7 +802,9 @@ export async function getStorefrontProductDetailSecondary(
     throw new NotFoundError("Product not found");
   }
 
-  const categoryIds = product.categories.map((c) => c.categoryId);
+  const categoryIds = Array.from(
+    new Set([product.primaryCategoryId, ...product.categories.map((c) => c.categoryId)]),
+  );
 
   const [reviewRows, galleryRows, faqRows, relatedRows] = await Promise.all([
     db.review.findMany({
@@ -777,9 +833,12 @@ export async function getStorefrontProductDetailSecondary(
       where: {
         status: "ACTIVE",
         id: { not: product.id },
-        ...(categoryIds.length > 0
-          ? { categories: { some: { categoryId: { in: categoryIds } } } }
-          : {}),
+        OR: [
+          { primaryCategoryId: product.primaryCategoryId },
+          ...(categoryIds.length > 0
+            ? [{ categories: { some: { categoryId: { in: categoryIds } } } }]
+            : []),
+        ],
       },
       include: PRODUCT_CARD_INCLUDE,
       orderBy: [{ isBestseller: "desc" }, { sortOrder: "asc" }, { id: "asc" }],

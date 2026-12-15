@@ -4,6 +4,7 @@ import { formatOfferRewardLabel } from "@repo/shared";
 import { Seo } from "@/components/seo";
 import {
   CatalogSecondarySkeleton,
+  StateBanner,
   StoreCatalogSkeleton,
   StoreEmptyState,
   StoreErrorState,
@@ -136,6 +137,8 @@ export default function ProductsPage() {
     () => categories.find((c) => c.slug === activeCategorySlug) ?? null,
     [categories, activeCategorySlug],
   );
+  const isUnknownCategoryParam =
+    catalogQuery.isSuccess && activeCategorySlug !== "all" && !activeCategory;
 
   const filteredProducts = useMemo(() => {
     if (!activeCategory) return allProducts;
@@ -205,6 +208,18 @@ export default function ProductsPage() {
           activeFilter={activeCategory ? activeCategory.slug : "all"}
           onSelectFilter={handleSelectCategory}
         />
+
+        {isUnknownCategoryParam ? (
+          <div style={{ marginTop: "0.75rem" }}>
+            <StateBanner
+              variant="info"
+              title={`Category "${activeCategorySlug}" is currently unavailable`}
+              description="Showing all available bamboo-less incense sticks instead."
+              actionLabel="Show All Scents"
+              onAction={() => handleSelectCategory("all")}
+            />
+          </div>
+        ) : null}
 
         <div className={styles.catHeader}>
           <p className={styles.catDesc}>

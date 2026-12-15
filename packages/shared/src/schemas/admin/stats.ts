@@ -5,6 +5,7 @@ export const adminStatsOverviewSchema = z.object({
     products: z.number().int(),
     activeProducts: z.number().int(),
     categories: z.number().int(),
+    activeCategories: z.number().int(),
     offers: z.number().int(),
     activeOffers: z.number().int(),
     reviews: z.number().int(),
@@ -16,6 +17,7 @@ export const adminStatsOverviewSchema = z.object({
     users: z.number().int(),
   }),
   tabCounts: z.object({
+    catalog: z.number().int(),
     products: z.number().int(),
     categories: z.number().int(),
     offers: z.number().int(),
