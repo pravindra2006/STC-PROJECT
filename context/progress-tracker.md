@@ -2,9 +2,22 @@
 
 ## Current phase
 
-**Phase 8 — Incense-Sticks-Only Focus, Unified `/products`, Dynamic Categories, Cart-Only Offers & Simplified 7-Tab Admin (`dev` branch)** ✅ (2026-12-14)
+**Phase 9 — Strong Category ↔ Product Relational Integrity, Unified Catalog Admin & Route/UI Hardening (`dev` branch)** ✅ (2026-12-15)
 
 ## Done
+
+- **Phase 9 — Strong `Category ↔ Product` Schema, Migration & Seed (`packages/db`, `packages/shared`)**:
+  - Added required `Product.primaryCategoryId` foreign key referencing `Category.id` (`onDelete: Restrict`) and composite index `[primaryCategoryId, status, sortOrder, id]` in `packages/db/prisma/schema.prisma` (migration `20261215144839_add_product_primary_category` with safe SQL backfill), preventing uncategorized orphan products or accidental category deletion cascades.
+  - Updated `packages/db/prisma/seed-catalog.ts` and `seed.ts` with explicit `primaryCategorySlug` per product alongside optional cross-listing `categorySlugs`, and updated shared contracts (`packages/shared/src/schemas/admin/catalog.ts`, `stats.ts`, `storefront.ts`) with `primaryCategoryId`, `additionalCategoryIds`, `primaryProductCount`, `activeCategories`, `ADMIN_CATEGORY_LIMITS`/`ADMIN_PRODUCT_LIMITS`, unique SKU/MRP `.superRefine()` rules, and `StorefrontProductCard.primaryCategory`.
+- **Phase 9 — Backend Admin Routing, Data Integrity & Cache Consistency (`apps/backend`)**:
+  - Fixed broken `/api/admin/*` router mounts in `apps/backend/src/modules/admin/admin.routes.ts` (`/catalog`, `/offers`, `/cms`, `/community`) so all Admin UI API calls resolve without 404s.
+  - Added `"product-detail"` to `CACHE_NAMESPACES.CATEGORY` (`src/lib/cache-namespaces.ts`) and surfaced `primaryCategory` + merged category product counts in `storefront.service.ts`.
+  - Hardened `apps/backend/src/modules/admin/catalog.service.ts` under Neon HTTP (pre-mutation category/slug/SKU checks, compensating delete on failed `createProduct`, ID-preserving in-place `syncProductVariants`, case-insensitive category name uniqueness, and safe `?reassignTo=<categoryId>` migration before deleting categories with primary products).
+- **Phase 9 — Unified Categories & Products Admin Workspace, CSS & UX Simplification (`apps/web`)**:
+  - Replaced separate `CategoriesTab` / `ProductsTab` with unified `CatalogTab` (`CategoriesSection` on top -> `ProductsSection` + `ProductEditorForm` below) featuring a required **Primary Category dropdown**, inline `+ New Category` creation that returns and auto-selects the new category without losing product inputs, optional extra filter tags, a safe **Reassign & Delete** modal (`ModalDialog`), and a `"Create Product in This Category"` banner CTA that opens and pre-selects the category in `ProductEditorForm`.
+  - Applied progressive disclosure across Admin (`ProductEditorForm`, `ProductsSection`, `OffersTab`, `ReviewsFaqsTab`, `HomepageTab`) so forms stay collapsed on demand via primary `+ Create / + Add` buttons (auto-opening when empty or editing), tucked optional scent/highlight/badge/gallery fields into collapsible `<details>` sections, made the Bag Discount Simulator toggleable, fixed the `places` section key label, and added a category quick-pick dropdown on Scent Space cards (`HomepageTab`).
+  - Restored missing shared CSS module classes in `AdminShared.module.css`, added client WebP compression (`compressImageForUpload`) in `AdminImageUploader` and gallery uploads, added `AdminFormSkeleton` and `AdminQueryError` recovery states across all 6 admin tabs & `AdminStatsBar`, and improved Storefront UX (`ProductCard` and `PdpBuyBox` display truthful new-arrival copy when `ratingCount === 0` + clickable primary-category breadcrumb; `ProductsPage` shows a `StateBanner` when `?category=<slug>` is unavailable).
+  - Verified `bun run verify` (`check-types`, `lint --max-warnings 0`, `build`), Admin CSS class audit, and git branch (`dev`) status.
 
 - **Phase 8 — Domain Focus & Architecture Alignment (`context/project-overview.md`, `architecture.md`, `code-standards.md`, `ui-context.md`)**:
   - Narrowed catalog strictly to **Incense Sticks + pure incense multi-packs** (12 core incense scents + 4 pure incense multi-packs = 16 products); removed Havan cups, Dhoop cones, Attar sprays, Body perfumes, mixed Pooja kits, `/collections*`, dedicated category pages, and dedicated offers landing pages.

@@ -82,13 +82,20 @@ export function ProductCard({ product }: { product: StorefrontProductCard }) {
           {product.subtitle ?? product.quote ?? product.scentGroup ?? "Bamboo-less incense"}
         </p>
 
-        <div className={styles.ratingRow}>
-          <span aria-hidden="true">★</span>
-          <span>
-            {product.ratingAvg.toFixed(1)} ·{" "}
-            {product.ratingCount.toLocaleString("en-IN")} reviews
-          </span>
-        </div>
+        {product.ratingCount > 0 ? (
+          <div className={styles.ratingRow}>
+            <span aria-hidden="true">★</span>
+            <span>
+              {product.ratingAvg.toFixed(1)} ·{" "}
+              {product.ratingCount.toLocaleString("en-IN")} reviews
+            </span>
+          </div>
+        ) : (
+          <div className={styles.ratingRow}>
+            <span aria-hidden="true">✦</span>
+            <span>New arrival · Pure bamboo-less</span>
+          </div>
+        )}
 
         {product.variants.length > 1 ? (
           <div className={styles.variantRow} role="group" aria-label="Pack size">

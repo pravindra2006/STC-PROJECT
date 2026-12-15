@@ -24,7 +24,7 @@ export const adminRoutes = new Hono<AppEnv>()
   .use("*", adminAuditLogger)
   .route("/stats", adminStatsRoutes)
   .route("/media", adminMediaRoutes)
-  .route("/", adminCatalogRoutes)
-  .route("/", adminOffersRoutes)
-  .route("/", adminCmsRoutes)
-  .route("/", adminCommunityRoutes);
+  .route("/catalog", adminCatalogRoutes)
+  .route("/offers", adminOffersRoutes)
+  .route("/cms", adminCmsRoutes)
+  .route("/community", adminCommunityRoutes);

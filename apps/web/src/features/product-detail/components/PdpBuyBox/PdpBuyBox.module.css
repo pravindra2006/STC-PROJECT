@@ -2,6 +2,28 @@
   padding: 0 16px;
 }
 
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 10px;
+  font: 600 12.5px / 1.2 var(--font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mu);
+}
+
+.crumb a {
+  color: var(--br2);
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .crumb a:hover {
+    text-decoration: underline;
+  }
+}
+
 .nm {
   display: flex;
   align-items: center;

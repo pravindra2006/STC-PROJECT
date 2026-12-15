@@ -9,17 +9,16 @@ import { AdminStatsBar } from "@/features/admin/components/AdminStatsBar/AdminSt
 import { AdminTopNav } from "@/features/admin/components/AdminTopNav/AdminTopNav";
 import { AdminDialog, type AdminDialogState } from "@/features/admin/components/shared";
 import {
-  CategoriesTab,
+  CatalogTab,
   HomepageTab,
   OffersTab,
-  ProductsTab,
   ReviewsFaqsTab,
   SiteSettingsTab,
   UsersTab,
 } from "@/features/admin/components/tabs";
 import {
-  DEFAULT_ADMIN_TAB,
-  isValidAdminTab,
+  resolveAdminTab,
+  type AdminCatalogFocus,
   type AdminTabId,
 } from "@/features/admin/navigation";
 import type { AdminTabFeedbackProps } from "@/features/admin/types";
@@ -35,9 +34,16 @@ const INITIAL_DIALOG_STATE: AdminDialogState = {
 export default function AdminPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTabParam = searchParams.get("tab");
-  const activeTab: AdminTabId = isValidAdminTab(rawTabParam)
-    ? rawTabParam
-    : DEFAULT_ADMIN_TAB;
+  const resolved = resolveAdminTab(rawTabParam);
+  const activeTab: AdminTabId = resolved.tab;
+
+  const [catalogFocusState, setCatalogFocusState] = useState<{
+    section: AdminCatalogFocus | null;
+    nonce: number;
+  }>(() => ({
+    section: resolved.catalogFocus ?? null,
+    nonce: 0,
+  }));
 
   const {
     navLayoutMode,
@@ -81,7 +87,7 @@ export default function AdminPage() {
   );
 
   const handleSelectTab = useCallback(
-    (nextTab: AdminTabId) => {
+    (nextTab: AdminTabId, focus?: AdminCatalogFocus) => {
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
@@ -90,6 +96,9 @@ export default function AdminPage() {
         },
         { replace: false },
       );
+      if (nextTab === "catalog" && focus) {
+        setCatalogFocusState((prev) => ({ section: focus, nonce: prev.nonce + 1 }));
+      }
       setMobileNavOpen(false);
     },
     [setMobileNavOpen, setSearchParams],
@@ -130,10 +139,14 @@ export default function AdminPage() {
 
   const renderActiveTab = () => {
     switch (activeTab) {
-      case "products":
-        return <ProductsTab {...feedbackProps} />;
-      case "categories":
-        return <CategoriesTab {...feedbackProps} />;
+      case "catalog":
+        return (
+          <CatalogTab
+            {...feedbackProps}
+            focusSection={catalogFocusState.section ?? resolved.catalogFocus ?? null}
+            focusNonce={catalogFocusState.nonce}
+          />
+        );
       case "offers":
         return <OffersTab {...feedbackProps} />;
       case "homepage":

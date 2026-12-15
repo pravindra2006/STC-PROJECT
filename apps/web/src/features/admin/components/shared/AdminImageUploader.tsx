@@ -1,5 +1,7 @@
 import clsx from "clsx";
-import { useState, type ChangeEvent, type DragEvent } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { ApiError } from "@/lib/api/errors";
+import { compressImageForUpload } from "@/lib/image-compression";
 import { resolveDisplayMediaUrl } from "@/lib/media";
 import {
   deleteAdminMediaByUrl,
@@ -19,6 +21,8 @@ interface AdminImageUploaderProps {
   required?: boolean;
   fullWidth?: boolean;
   hint?: string;
+  invalid?: boolean;
+  errorText?: string;
 }
 
 export function AdminImageUploader({
@@ -31,29 +35,45 @@ export function AdminImageUploader({
   required = false,
   fullWidth = false,
   hint,
+  invalid = false,
+  errorText,
 }: AdminImageUploaderProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [showLinkInput, setShowLinkInput] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [lastFailedFile, setLastFailedFile] = useState<File | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const previewUrl = resolveDisplayMediaUrl(value, entity, entityId);
+  const displayedError = errorMsg ?? errorText ?? null;
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
     const validation = validateAdminImageFile(file);
     if (!validation.valid) {
-      setErrorMsg("Please choose a valid photo (JPG, PNG, WEBP, GIF, or SVG under 15 MB).");
+      setLastFailedFile(null);
+      setErrorMsg("Please choose a valid photo (JPG, PNG, WEBP, GIF, AVIF, or SVG under 15 MB).");
       return;
     }
 
     setErrorMsg(null);
+    setLastFailedFile(null);
     setIsUploading(true);
     try {
-      const uploaded = await uploadAdminMedia(entity, entityId, file);
+      const prepared = await compressImageForUpload(file, {
+        maxWidthOrHeight: 1920,
+        maxSizeMB: 1.2,
+      });
+      const uploaded = await uploadAdminMedia(entity, entityId, prepared);
       onChange(uploaded.url);
-    } catch {
-      setErrorMsg("We couldn't upload this photo right now. Please try a smaller image.");
+    } catch (err) {
+      setLastFailedFile(file);
+      if (err instanceof ApiError && err.status === 429) {
+        setErrorMsg("Too many uploads right now. Please wait a moment and retry.");
+      } else {
+        setErrorMsg("We couldn't upload this photo right now. Please retry or try a smaller image.");
+      }
     } finally {
       setIsUploading(false);
     }
@@ -75,6 +95,8 @@ export function AdminImageUploader({
 
   const handleClear = async () => {
     const current = value.trim();
+    setErrorMsg(null);
+    setLastFailedFile(null);
     onChange("");
     if (current.startsWith("/api/media/")) {
       await deleteAdminMediaByUrl(current).catch(() => {});
@@ -83,15 +105,7 @@ export function AdminImageUploader({
 
   return (
     <div className={clsx(styles.field, fullWidth && styles.fullSpan)}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "0.4rem",
-        }}
-      >
+      <div className={styles.fieldLabelRow}>
         <label className={styles.fieldLabel}>
           {label}{" "}
           {required ? <span style={{ color: "var(--color-danger)" }}>*</span> : null}
@@ -123,6 +137,7 @@ export function AdminImageUploader({
           className={clsx(
             styles.uploaderDropzone,
             isDragging && styles.uploaderDropzoneActive,
+            (invalid || Boolean(displayedError)) && styles.inputInvalid,
           )}
           onDragOver={(e) => {
             e.preventDefault();
@@ -133,9 +148,10 @@ export function AdminImageUploader({
         >
           <UploadCloudIcon size={16} />
           <span>
-            {isUploading ? "Uploading photo…" : value ? "Change Photo" : "Upload Photo"}
+            {isUploading ? "Optimizing & uploading…" : value ? "Change Photo" : "Upload Photo"}
           </span>
           <input
+            ref={inputRef}
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/svg+xml,.svg"
             disabled={isUploading}
@@ -152,21 +168,36 @@ export function AdminImageUploader({
         >
           {showLinkInput ? "Hide link" : "Paste image link"}
         </button>
+
+        {lastFailedFile ? (
+          <button
+            type="button"
+            className={styles.btnSecondary}
+            style={{ fontSize: "0.8rem", padding: "0.45rem 0.75rem" }}
+            disabled={isUploading}
+            onClick={() => void handleFile(lastFailedFile)}
+          >
+            Retry upload
+          </button>
+        ) : null}
       </div>
 
       {showLinkInput ? (
         <input
           type="text"
-          className={styles.input}
+          className={clsx(styles.input, invalid && styles.inputInvalid)}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            setErrorMsg(null);
+            onChange(e.target.value);
+          }}
           placeholder="Paste a photo link (optional if uploaded)"
           aria-label={`${label} image link`}
         />
       ) : null}
 
       {hint ? <span className={styles.fieldHint}>{hint}</span> : null}
-      {errorMsg ? <span className={styles.fieldError}>{errorMsg}</span> : null}
+      {displayedError ? <span className={styles.fieldError}>{displayedError}</span> : null}
     </div>
   );
 }

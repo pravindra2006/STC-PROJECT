@@ -5,6 +5,7 @@ import { toAdminErrorMessage, useAdminUsers, useUpdateAdminUserRole } from "../.
 import type { AdminTabFeedbackProps } from "../../types";
 import {
   AdminEmptyState,
+  AdminQueryError,
   adminSharedStyles as styles,
   AdminTabHeader,
   AdminTableSkeleton,
@@ -12,7 +13,7 @@ import {
 
 export function UsersTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
   const { user: currentUser } = useCurrentUser();
-  const { data, isLoading } = useAdminUsers();
+  const { data, isLoading, isError, error, refetch, isFetching } = useAdminUsers();
   const roleMutation = useUpdateAdminUserRole();
   const [search, setSearch] = useState("");
 
@@ -49,6 +50,15 @@ export function UsersTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
         title="Team & Customers"
         description="View registered customer accounts and grant Admin access to trusted team members."
       />
+
+      {isError ? (
+        <AdminQueryError
+          title="Could not load team & customer accounts"
+          description={toAdminErrorMessage(error)}
+          isRetrying={isFetching}
+          onRetry={() => void refetch()}
+        />
+      ) : null}
 
       <div className={styles.toolbar}>
         <input

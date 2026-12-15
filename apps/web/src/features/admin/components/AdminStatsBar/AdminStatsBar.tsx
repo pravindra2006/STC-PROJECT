@@ -1,8 +1,8 @@
 import clsx from "clsx";
-import { useAdminStats } from "../../api";
-import type { AdminTabId } from "../../navigation";
+import { toAdminErrorMessage, useAdminStats } from "../../api";
+import type { AdminCatalogFocus, AdminTabId } from "../../navigation";
 import { AdminNavIcon } from "../AdminIcons";
-import { adminSharedStyles as shared } from "../shared";
+import { AdminQueryError, adminSharedStyles as shared } from "../shared";
 import styles from "./AdminStatsBar.module.css";
 
 function StatCardLoadingBody({ pillWidths }: { pillWidths: readonly number[] }) {
@@ -26,10 +26,21 @@ function StatCardLoadingBody({ pillWidths }: { pillWidths: readonly number[] }) 
 export function AdminStatsBar({
   onSelectTab,
 }: {
-  onSelectTab: (tab: AdminTabId) => void;
+  onSelectTab: (tab: AdminTabId, focus?: AdminCatalogFocus) => void;
 }) {
-  const { data: stats, isLoading } = useAdminStats();
+  const { data: stats, isLoading, isError, error, refetch, isFetching } = useAdminStats();
   const counts = stats?.counts;
+
+  if (isError) {
+    return (
+      <AdminQueryError
+        title="Could not load dashboard overview"
+        description={toAdminErrorMessage(error)}
+        isRetrying={isFetching}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
 
   return (
     <section
@@ -40,7 +51,36 @@ export function AdminStatsBar({
       <button
         type="button"
         className={styles.card}
-        onClick={() => onSelectTab("products")}
+        onClick={() => onSelectTab("catalog", "categories")}
+      >
+        <div className={styles.header}>
+          <span className={styles.label}>Categories</span>
+          <span className={styles.icon}>
+            <AdminNavIcon name="categories" size={17} />
+          </span>
+        </div>
+        {isLoading ? (
+          <StatCardLoadingBody pillWidths={[76, 86]} />
+        ) : (
+          <>
+            <div className={styles.value}>{counts?.categories ?? 0}</div>
+            <div className={styles.sub}>Groups in menu &amp; product dropdown</div>
+            <div className={styles.pills}>
+              <span className={clsx(styles.pill, styles.pillSuccess)}>
+                Active: {counts?.activeCategories ?? 0}
+              </span>
+              <span className={styles.pill}>
+                Hidden: {(counts?.categories ?? 0) - (counts?.activeCategories ?? 0)}
+              </span>
+            </div>
+          </>
+        )}
+      </button>
+
+      <button
+        type="button"
+        className={styles.card}
+        onClick={() => onSelectTab("catalog", "products")}
       >
         <div className={styles.header}>
           <span className={styles.label}>Incense Products</span>
@@ -61,30 +101,6 @@ export function AdminStatsBar({
               <span className={styles.pill}>
                 Hidden: {(counts?.products ?? 0) - (counts?.activeProducts ?? 0)}
               </span>
-            </div>
-          </>
-        )}
-      </button>
-
-      <button
-        type="button"
-        className={styles.card}
-        onClick={() => onSelectTab("categories")}
-      >
-        <div className={styles.header}>
-          <span className={styles.label}>Categories</span>
-          <span className={styles.icon}>
-            <AdminNavIcon name="categories" size={17} />
-          </span>
-        </div>
-        {isLoading ? (
-          <StatCardLoadingBody pillWidths={[92, 64]} />
-        ) : (
-          <>
-            <div className={styles.value}>{counts?.categories ?? 0}</div>
-            <div className={styles.sub}>Groups in menu &amp; product filters</div>
-            <div className={styles.pills}>
-              <span className={styles.pill}>Filters the Products catalog</span>
             </div>
           </>
         )}

@@ -90,6 +90,7 @@ export const StorefrontProductCardSchema = z.object({
   primaryImage: z.string(),
   cardImage: z.string().nullable(),
   galleryImages: z.array(z.string()),
+  primaryCategory: StorefrontCategoryRefSchema.nullable(),
   categorySlugs: z.array(z.string()),
   categories: z.array(StorefrontCategoryRefSchema),
   notes: z.array(StorefrontProductNoteSchema),

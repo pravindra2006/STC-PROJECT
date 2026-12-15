@@ -22,6 +22,7 @@ import type { AdminTabFeedbackProps } from "../../types";
 import {
   AdminEmptyState,
   AdminFormCard,
+  AdminQueryError,
   adminSharedStyles as styles,
   AdminTabHeader,
   AdminTableActions,
@@ -63,11 +64,14 @@ export function ReviewsFaqsTab({ showAlert, showConfirm }: AdminTabFeedbackProps
   const deleteFaqMutation = useDeleteAdminFaq();
 
   const [editingFaqId, setEditingFaqId] = useState<string | null>(null);
+  const [isFaqFormOpen, setIsFaqFormOpen] = useState(false);
   const [faqForm, setFaqForm] = useState<FaqFormState>(EMPTY_FAQ);
   const faqFormRef = useRef<HTMLDivElement>(null);
 
   const products = productsQuery.data?.items ?? [];
   const faqs = faqsQuery.data?.items ?? [];
+  const shouldShowFaqForm =
+    isFaqFormOpen || (!faqsQuery.isLoading && !faqsQuery.isError && faqs.length === 0);
 
   const reviews = useMemo(() => {
     const all = reviewsQuery.data?.items ?? [];
@@ -90,11 +94,13 @@ export function ReviewsFaqsTab({ showAlert, showConfirm }: AdminTabFeedbackProps
   const resetFaqForm = () => {
     setEditingFaqId(null);
     setFaqForm({ ...EMPTY_FAQ, sortOrder: faqs.length });
+    setIsFaqFormOpen(false);
   };
 
   const handleEditFaq = (faq: AdminFaqRecord) => {
     setSubView("faqs");
     setEditingFaqId(faq.id);
+    setIsFaqFormOpen(true);
     setFaqForm({
       scope: faq.scope,
       productId: faq.productId ?? "",
@@ -103,7 +109,9 @@ export function ReviewsFaqsTab({ showAlert, showConfirm }: AdminTabFeedbackProps
       sortOrder: faq.sortOrder,
       isActive: faq.isActive,
     });
-    faqFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    requestAnimationFrame(() => {
+      faqFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   };
 
   const handleSaveFaq = async (e: FormEvent) => {
@@ -135,6 +143,31 @@ export function ReviewsFaqsTab({ showAlert, showConfirm }: AdminTabFeedbackProps
       <AdminTabHeader
         title="Customer Reviews & FAQs"
         description="Choose which reviews appear on your Homepage or Buyer Photo Gallery, and edit storefront questions."
+        actions={
+          subView === "faqs" ? (
+            <button
+              type="button"
+              className={
+                shouldShowFaqForm && faqs.length > 0 ? styles.btnSecondary : styles.btnPrimary
+              }
+              aria-expanded={shouldShowFaqForm}
+              onClick={() => {
+                if (shouldShowFaqForm && faqs.length > 0) {
+                  resetFaqForm();
+                } else {
+                  setEditingFaqId(null);
+                  setFaqForm({ ...EMPTY_FAQ, sortOrder: faqs.length });
+                  setIsFaqFormOpen(true);
+                  requestAnimationFrame(() => {
+                    faqFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  });
+                }
+              }}
+            >
+              {shouldShowFaqForm && faqs.length > 0 ? "Close FAQ Form" : "+ Add FAQ"}
+            </button>
+          ) : undefined
+        }
       />
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -156,6 +189,15 @@ export function ReviewsFaqsTab({ showAlert, showConfirm }: AdminTabFeedbackProps
 
       {subView === "reviews" ? (
         <>
+          {reviewsQuery.isError ? (
+            <AdminQueryError
+              title="Could not load customer reviews"
+              description={toAdminErrorMessage(reviewsQuery.error)}
+              isRetrying={reviewsQuery.isFetching}
+              onRetry={() => void reviewsQuery.refetch()}
+            />
+          ) : null}
+
           <div className={styles.toolbar}>
             <select
               className={styles.select}
@@ -256,6 +298,15 @@ export function ReviewsFaqsTab({ showAlert, showConfirm }: AdminTabFeedbackProps
         </>
       ) : (
         <>
+          {faqsQuery.isError ? (
+            <AdminQueryError
+              title="Could not load FAQs"
+              description={toAdminErrorMessage(faqsQuery.error)}
+              isRetrying={faqsQuery.isFetching}
+              onRetry={() => void faqsQuery.refetch()}
+            />
+          ) : null}
+
           <div className={styles.tableCard}>
             <div className={styles.tableWrap}>
               <table className={styles.table}>
@@ -321,16 +372,17 @@ export function ReviewsFaqsTab({ showAlert, showConfirm }: AdminTabFeedbackProps
             </div>
           </div>
 
-          <AdminFormCard
-            formRef={faqFormRef}
-            isEditing={Boolean(editingFaqId)}
-            editingLabel={faqForm.question}
-            addTitle="Add FAQ"
-            editTitle="Edit FAQ"
-            isSubmitting={saveFaqMutation.isPending}
-            onCancel={resetFaqForm}
-            onSubmit={(e) => void handleSaveFaq(e)}
-          >
+          {shouldShowFaqForm ? (
+            <AdminFormCard
+              formRef={faqFormRef}
+              isEditing={Boolean(editingFaqId)}
+              editingLabel={faqForm.question}
+              addTitle="Add FAQ"
+              editTitle="Edit FAQ"
+              isSubmitting={saveFaqMutation.isPending}
+              onCancel={resetFaqForm}
+              onSubmit={(e) => void handleSaveFaq(e)}
+            >
             <div className={styles.field}>
               <label className={styles.fieldLabel}>Where Should This Show?</label>
               <select
@@ -421,6 +473,7 @@ export function ReviewsFaqsTab({ showAlert, showConfirm }: AdminTabFeedbackProps
               />
             </div>
           </AdminFormCard>
+          ) : null}
         </>
       )}
     </div>

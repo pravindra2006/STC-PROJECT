@@ -18,9 +18,10 @@ import {
   type AdminTrustPlacement,
 } from "@repo/shared";
 import clsx from "clsx";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import {
   toAdminErrorMessage,
+  useAdminCategories,
   useAdminHomepage,
   useDeleteAnnouncement,
   useDeleteFooterLink,
@@ -47,6 +48,7 @@ import type { AdminTabFeedbackProps } from "../../types";
 import {
   AdminFormCard,
   AdminImageUploader,
+  AdminQueryError,
   adminSharedStyles as styles,
   AdminTabHeader,
   AdminTableActions,
@@ -60,6 +62,8 @@ type HomepageSectionTab = "hero" | "sections" | "banners" | "places" | "pillars-
 export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
   const [activeSub, setActiveSub] = useState<HomepageSectionTab>("hero");
   const bundleQuery = useAdminHomepage();
+  const categoriesQuery = useAdminCategories();
+  const categories = categoriesQuery.data?.items ?? [];
 
   const saveHero = useSaveHeroSlide();
   const deleteHero = useDeleteHeroSlide();
@@ -81,6 +85,8 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
 
   // Hero state
   const [heroEditId, setHeroEditId] = useState<string | null>(null);
+  const [isHeroFormOpen, setIsHeroFormOpen] = useState(false);
+  const heroFormRef = useRef<HTMLDivElement>(null);
   const [heroForm, setHeroForm] = useState({
     eyebrow: "",
     title: "",
@@ -107,6 +113,8 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
 
   // Scent place state
   const [placeEditId, setPlaceEditId] = useState<string | null>(null);
+  const [isPlaceFormOpen, setIsPlaceFormOpen] = useState(false);
+  const placeFormRef = useRef<HTMLDivElement>(null);
   const [placeForm, setPlaceForm] = useState({
     title: "",
     hindiTitle: "",
@@ -139,7 +147,7 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
     isExternal: false,
   });
 
-  if (bundleQuery.isLoading || !bundle) {
+  if (bundleQuery.isLoading) {
     return (
       <div className={styles.tableCard} style={{ padding: 20 }}>
         <table>
@@ -151,8 +159,45 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
     );
   }
 
+  if (bundleQuery.isError || !bundle) {
+    return (
+      <AdminQueryError
+        title="Could not load homepage settings"
+        description={toAdminErrorMessage(bundleQuery.error)}
+        isRetrying={bundleQuery.isFetching}
+        onRetry={() => void bundleQuery.refetch()}
+      />
+    );
+  }
+
+  const shouldShowHeroForm = isHeroFormOpen || bundle.heroSlides.length === 0;
+  const shouldShowPlaceForm = isPlaceFormOpen || bundle.scentPlaces.length === 0;
+
+  const openNewHeroForm = () => {
+    setHeroEditId(null);
+    setHeroForm({
+      eyebrow: "",
+      title: "",
+      hindiSubtitle: "",
+      subtitle: "",
+      imageUrl: "",
+      ctaLabel: "Shop All Products",
+      ctaHref: "/products",
+      secondaryCtaLabel: "",
+      secondaryCtaHref: "",
+      badgeText: "",
+      sortOrder: bundle.heroSlides.length,
+      isActive: true,
+    });
+    setIsHeroFormOpen(true);
+    requestAnimationFrame(() => {
+      heroFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
   const editHero = (slide: AdminHeroSlideRecord) => {
     setHeroEditId(slide.id);
+    setIsHeroFormOpen(true);
     setHeroForm({
       eyebrow: slide.eyebrow ?? "",
       title: slide.title,
@@ -167,10 +212,14 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
       sortOrder: slide.sortOrder,
       isActive: slide.isActive,
     });
+    requestAnimationFrame(() => {
+      heroFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   };
 
   const resetHero = () => {
     setHeroEditId(null);
+    setIsHeroFormOpen(false);
     setHeroForm({
       eyebrow: "",
       title: "",
@@ -211,8 +260,27 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
     }
   };
 
+  const openNewPlaceForm = () => {
+    setPlaceEditId(null);
+    setPlaceForm({
+      title: "",
+      hindiTitle: "",
+      scentLabel: "",
+      description: "",
+      imageUrl: "",
+      linkHref: "/products",
+      sortOrder: bundle.scentPlaces.length,
+      isActive: true,
+    });
+    setIsPlaceFormOpen(true);
+    requestAnimationFrame(() => {
+      placeFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
   const editPlace = (place: AdminScentPlaceRecord) => {
     setPlaceEditId(place.id);
+    setIsPlaceFormOpen(true);
     setPlaceForm({
       title: place.title,
       hindiTitle: place.hindiTitle ?? "",
@@ -223,10 +291,14 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
       sortOrder: place.sortOrder,
       isActive: place.isActive,
     });
+    requestAnimationFrame(() => {
+      placeFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   };
 
   const resetPlace = () => {
     setPlaceEditId(null);
+    setIsPlaceFormOpen(false);
     setPlaceForm({
       title: "",
       hindiTitle: "",
@@ -264,6 +336,51 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
       <AdminTabHeader
         title="Homepage & Banners"
         description="Update your main storefront banner, top announcement bar, section headings, scent rooms, and footer links."
+        actions={
+          activeSub === "hero" ? (
+            <button
+              type="button"
+              className={
+                shouldShowHeroForm && bundle.heroSlides.length > 0
+                  ? styles.btnSecondary
+                  : styles.btnPrimary
+              }
+              aria-expanded={shouldShowHeroForm}
+              onClick={() => {
+                if (shouldShowHeroForm && bundle.heroSlides.length > 0) {
+                  resetHero();
+                } else {
+                  openNewHeroForm();
+                }
+              }}
+            >
+              {shouldShowHeroForm && bundle.heroSlides.length > 0
+                ? "Close Banner Form"
+                : "+ Add Banner Slide"}
+            </button>
+          ) : activeSub === "places" ? (
+            <button
+              type="button"
+              className={
+                shouldShowPlaceForm && bundle.scentPlaces.length > 0
+                  ? styles.btnSecondary
+                  : styles.btnPrimary
+              }
+              aria-expanded={shouldShowPlaceForm}
+              onClick={() => {
+                if (shouldShowPlaceForm && bundle.scentPlaces.length > 0) {
+                  resetPlace();
+                } else {
+                  openNewPlaceForm();
+                }
+              }}
+            >
+              {shouldShowPlaceForm && bundle.scentPlaces.length > 0
+                ? "Close Space Form"
+                : "+ Add Scent Space"}
+            </button>
+          ) : undefined
+        }
       />
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -323,7 +440,10 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
                           onDelete={() =>
                             showConfirm(
                               "Delete this hero banner slide?",
-                              () => void deleteHero.mutate(slide.id),
+                              () => {
+                                void deleteHero.mutate(slide.id);
+                                if (heroEditId === slide.id) resetHero();
+                              },
                             )
                           }
                         />
@@ -335,15 +455,17 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
             </div>
           </div>
 
-          <AdminFormCard
-            isEditing={Boolean(heroEditId)}
-            editingLabel={heroForm.title}
-            addTitle="Add Banner Slide"
-            editTitle="Edit Banner Slide"
-            isSubmitting={saveHero.isPending}
-            onCancel={resetHero}
-            onSubmit={(e) => void submitHero(e)}
-          >
+          {shouldShowHeroForm ? (
+            <AdminFormCard
+              formRef={heroFormRef}
+              isEditing={Boolean(heroEditId)}
+              editingLabel={heroForm.title}
+              addTitle="Add Banner Slide"
+              editTitle="Edit Banner Slide"
+              isSubmitting={saveHero.isPending}
+              onCancel={resetHero}
+              onSubmit={(e) => void submitHero(e)}
+            >
             <div className={styles.field}>
               <label className={styles.fieldLabel}>Small Top Tagline</label>
               <input
@@ -429,6 +551,7 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
               />
             </div>
           </AdminFormCard>
+          ) : null}
         </div>
       ) : null}
 
@@ -645,9 +768,10 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
                         <AdminTableActions
                           onEdit={() => editPlace(pl)}
                           onDelete={() =>
-                            showConfirm(`Delete "${pl.title}"?`, () =>
-                              void deletePlace.mutate(pl.id),
-                            )
+                            showConfirm(`Delete "${pl.title}"?`, () => {
+                              void deletePlace.mutate(pl.id);
+                              if (placeEditId === pl.id) resetPlace();
+                            })
                           }
                         />
                       </td>
@@ -658,15 +782,17 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
             </div>
           </div>
 
-          <AdminFormCard
-            isEditing={Boolean(placeEditId)}
-            editingLabel={placeForm.title}
-            addTitle="Add Scent Place Card"
-            editTitle="Edit Scent Place Card"
-            isSubmitting={savePlace.isPending}
-            onCancel={resetPlace}
-            onSubmit={(e) => void submitPlace(e)}
-          >
+          {shouldShowPlaceForm ? (
+            <AdminFormCard
+              formRef={placeFormRef}
+              isEditing={Boolean(placeEditId)}
+              editingLabel={placeForm.title}
+              addTitle="Add Scent Place Card"
+              editTitle="Edit Scent Place Card"
+              isSubmitting={savePlace.isPending}
+              onCancel={resetPlace}
+              onSubmit={(e) => void submitPlace(e)}
+            >
             <div className={styles.field}>
               <label className={styles.fieldLabel}>Place Title *</label>
               <input
@@ -698,14 +824,42 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
             </div>
             <div className={clsx(styles.field, styles.fullSpan)}>
               <label className={styles.fieldLabel}>Opens Category or Page *</label>
-              <input
-                type="text"
-                className={styles.input}
-                required
-                placeholder="/products"
-                value={placeForm.linkHref}
-                onChange={(e) => setPlaceForm({ ...placeForm, linkHref: e.target.value })}
-              />
+              <div className={styles.inlineActionRow}>
+                <select
+                  aria-label="Choose a category or storefront page"
+                  className={styles.select}
+                  value={
+                    placeForm.linkHref === "/products" ||
+                    categories.some((cat) => `/products?category=${cat.slug}` === placeForm.linkHref)
+                      ? placeForm.linkHref
+                      : "__custom__"
+                  }
+                  onChange={(e) => {
+                    if (e.target.value !== "__custom__") {
+                      setPlaceForm({ ...placeForm, linkHref: e.target.value });
+                    }
+                  }}
+                >
+                  <option value="/products">All Products (/products)</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={`/products?category=${cat.slug}`}>
+                      Category: {cat.name}
+                    </option>
+                  ))}
+                  <option value="__custom__">Custom link…</option>
+                </select>
+                <input
+                  type="text"
+                  className={styles.input}
+                  required
+                  placeholder="/products or /products?category=..."
+                  value={placeForm.linkHref}
+                  onChange={(e) => setPlaceForm({ ...placeForm, linkHref: e.target.value })}
+                />
+              </div>
+              <span className={styles.fieldHint}>
+                Pick a category to link straight to its filtered shelf, or enter an internal path.
+              </span>
             </div>
             <AdminImageUploader
               label="Place Photograph"
@@ -717,6 +871,7 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
               fullWidth
             />
           </AdminFormCard>
+          ) : null}
         </div>
       ) : null}
 
@@ -964,7 +1119,7 @@ export function HomepageTab({ showAlert, showConfirm }: AdminTabFeedbackProps) {
 const SECTION_FRIENDLY_NAMES: Record<string, string> = {
   bestsellers: "Homepage — Bestsellers Section",
   categories: "Homepage — Shop by Category",
-  scent_places: "Homepage — Scent Spaces",
+  places: "Homepage — Scent Spaces",
   craft: "Homepage — Pure Craft Story",
   voices: "Homepage — Customer Stories",
   products_catalog: "Products Catalog Page Header",

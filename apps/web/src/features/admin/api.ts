@@ -57,7 +57,11 @@ export const adminKeys = {
 };
 
 const SAFE_ADMIN_MESSAGES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/already exists|different name/i, "An item with that name already exists. Please use a slightly different name."],
+  [/already exists|different name|different web link/i, "An item with that name already exists. Please use a slightly different name."],
+  [/already used by/i, "That pack item code is already used by another product. Please enter a unique code."],
+  [/primary category for/i, ""],
+  [/selected category no longer exists/i, "One or more selected categories no longer exist. Please refresh and choose a valid category."],
+  [/replacement category/i, "Please choose a valid replacement category before deleting."],
   [/cannot be updated or removed|in use|connected/i, "This item is linked to other items and cannot be deleted yet."],
   [/too large|under 18 mb/i, "That file or entry is too large. Please try a smaller photo or shorter description."],
   [/valid date/i, "Please enter a valid date."],
@@ -69,9 +73,27 @@ const SAFE_ADMIN_MESSAGES: ReadonlyArray<readonly [RegExp, string]> = [
 export function toAdminErrorMessage(err: unknown): string {
   const safeBase = toUserMessage(err);
   if (err && typeof err === "object" && "message" in err) {
-    const rawMsg = String((err as { message?: unknown }).message ?? "");
+    const rawMsg = String((err as { message?: unknown }).message ?? "").trim();
     for (const [pattern, friendly] of SAFE_ADMIN_MESSAGES) {
-      if (pattern.test(rawMsg)) return friendly;
+      if (pattern.test(rawMsg)) {
+        return friendly || rawMsg;
+      }
+    }
+    if (
+      rawMsg.length > 0 &&
+      rawMsg.length <= 220 &&
+      !/prisma|sql|stack|select\s|insert\s|update\s|delete\s|database|postgres|redis/i.test(rawMsg)
+    ) {
+      if (
+        err instanceof Error &&
+        "status" in err &&
+        typeof (err as { status?: unknown }).status === "number"
+      ) {
+        const status = (err as { status: number }).status;
+        if (status === 400 || status === 404 || status === 409 || status === 422 || status === 429) {
+          return rawMsg;
+        }
+      }
     }
   }
   return safeBase;
@@ -258,8 +280,17 @@ export function useQuickPatchAdminCategory() {
 
 export function useDeleteAdminCategory() {
   const invalidate = useInvalidateAdmin([adminKeys.categories(), adminKeys.products()]);
-  return useMutation<{ deleted: true; id: string }, Error, string>({
-    mutationFn: (id) => adminMutate("DELETE", `/catalog/categories/${id}`),
+  return useMutation<
+    { deleted: true; id: string },
+    Error,
+    { id: string; reassignTo?: string } | string
+  >({
+    mutationFn: (arg) => {
+      const id = typeof arg === "string" ? arg : arg.id;
+      const reassignTo = typeof arg === "string" ? undefined : arg.reassignTo;
+      const query = reassignTo ? `?reassignTo=${encodeURIComponent(reassignTo)}` : "";
+      return adminMutate("DELETE", `/catalog/categories/${id}${query}`);
+    },
     onSuccess: invalidate,
   });
 }
